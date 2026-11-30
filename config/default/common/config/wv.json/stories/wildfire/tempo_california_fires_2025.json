@@ -21,10 +21,6 @@
           "link": "https://www.earthdata.nasa.gov/news/worldview-image-archive/palisades-eaton-fires-los-angeles-california"
         },
         {
-          "title": "NASA Earthdata - Fire Information for Resource Management System (FIRMS) - Download MODIS/VIIRS Fire Data",
-          "link": "https://www.earthdata.nasa.gov/data/tools/firms"
-        },
-        {
           "title": "NASA Disasters Program - Southern California Wildfires (January 2025)",
           "link": "https://science.data.nasa.gov/disasters/news-events-stories/southern-california-fire-jan-2025"
         }
@@ -44,7 +40,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-123.99732658106109,30.889044687962517,-114.34870564812093,35.28057441363203&as=2025-01-07-T00%3A00%3A00Z&ae=2025-01-11-T00%3A00%3A00Z&l=Reference_Labels_15m,Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on"
+          "stepLink": "v=-123.99732658106109,30.889044687962517,-114.34870564812093,35.28057441363203&as=2025-01-07-T00%3A00%3A00Z&ae=2025-01-11-T00%3A00%3A00Z&l=Reference_Labels_15m,Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&t=2025-01-07-T00%3A00%3A00Z"
         },
         {
           "description": "step003.html",
@@ -76,7 +72,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-159.46760098107058,11.296700718755108,-49.471290175339135,60.97990833058759&z=4&i=4&as=2025-01-09-T13%3A00%3A00Z&ae=2025-01-09-T23%3A00%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&ab=on&t=2025-01-09-T13%3A00%3A59Z"
+          "stepLink": "v=-159.46760098107058,11.296700718755108,-49.471290175339135,60.97990833058759&z=4&i=4&as=2025-01-09-T13%3A00%3A00Z&ae=2025-01-09-T23%3A00%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&ab=on&t=2025-01-09-T13%3A00%3A59Z"
         },
         {
           "description": "step007.html",
