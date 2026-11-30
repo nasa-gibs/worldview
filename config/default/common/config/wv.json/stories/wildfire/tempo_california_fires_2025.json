@@ -1,32 +1,32 @@
 {
   "stories": {
-    "california_fires_2025": {
-      "id": "california_fires_2025",
+    "tempo_california_fires_2025": {
+      "id": "tempo_california_fires_2025",
       "type": "wildfire",
-      "title": "Wildfires in California (2025)",
-      "description": "Satellite views of California fires shows extent of burning.",
-      "backgroundImage": "california_fires_falsecolor.png",
+      "title": "Southern California Wildfires (January 2025)",
+      "description": "Emissions from the fires as observed by the TEMPO satellite",
+      "backgroundImage": "california_fires_truecolor.png",
       "backgroundImageHover": "",
       "readMoreLinks": [
         {
-          "title": "NASA Earth Observatory - Explosive Fire Activity in Australia",
-          "link": "https://earthobservatory.nasa.gov/images/146125/explosive-fire-activity-in-australia"
+          "title": "NASA Earth Observatory - Unhealthy Skies over Los Angeles County",
+          "link": "https://science.nasa.gov/earth/earth-observatory/unhealthy-skies-over-los-angeles-county-153838/"
         },
         {
-          "title": "NASA Earth Observatory - Fires and Smoke Engulf Southeastern Australia",
-          "link": "https://earthobservatory.nasa.gov/images/146110/fires-and-smoke-engulf-southeastern-australia"
+          "title": "NASA Earth Observatory - Smoke Streams from Palisades and Eaton Fires",
+          "link": "https://science.nasa.gov/earth/earth-observatory/smoke-streams-from-palisades-and-eaton-fires-153813/"
         },
         {
-          "title": "NASA Earthdata - Wildfires",
-          "link": "https://www.earthdata.nasa.gov/topics/human-dimensions/wildfires"
+          "title": "NASA Earthdata - The Palisades and Eaton Fires, Los Angeles, California",
+          "link": "https://www.earthdata.nasa.gov/news/worldview-image-archive/palisades-eaton-fires-los-angeles-california"
         },
         {
           "title": "NASA Earthdata - Fire Information for Resource Management System (FIRMS) - Download MODIS/VIIRS Fire Data",
           "link": "https://www.earthdata.nasa.gov/data/tools/firms"
         },
         {
-          "title": "NASA Disasters Program - Australia Fires 2020",
-          "link": "https://disasters.nasa.gov/what-we-do/disasters/disasters-activations/australia-fires-2020"
+          "title": "NASA Disasters Program - Southern California Wildfires (January 2025)",
+          "link": "https://science.data.nasa.gov/disasters/news-events-stories/southern-california-fire-jan-2025"
         }
       ],
       "steps": [
@@ -36,15 +36,15 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-176.05702382441402,-85.39552080689997,138.95226037247355,57.97964596845834&l=Reference_Labels_15m(hidden),Admin_Boundaries(hidden),DoS_International_Boundaries(hidden),Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-07-T00%3A00%3A00Z"
+          "stepLink": "v=-123.99732658106109,30.889044687962517,-114.34870564812093,35.28057441363203&l=Reference_Labels_15m(hidden),Admin_Boundaries(hidden),DoS_International_Boundaries(hidden),Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-09-T00%3A00%3A00Z"
         },
         {
           "description": "step002.html",
           "transition": {
-            "element": "animation",
-            "action": "play"
+            "element": "",
+            "action": ""
           },
-          "stepLink": "v=-123.99732658106109,30.889044687962517,-114.34870564812093,35.28057441363203&as=2025-01-07-T00%3A00%3A00Z&ae=2025-01-11-T00%3A00%3A00Z&l=Reference_Labels_15m,Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&tr=california_fires_2025&al=true&ab=on&aa=true"
+          "stepLink": "v=-123.99732658106109,30.889044687962517,-114.34870564812093,35.28057441363203&as=2025-01-07-T00%3A00%3A00Z&ae=2025-01-11-T00%3A00%3A00Z&l=Reference_Labels_15m,Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on"
         },
         {
           "description": "step003.html",
@@ -52,7 +52,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_UV_Aerosol_Index,TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-08-T21%3A00%3A59Z"
+          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_UV_Aerosol_Index(palette=cb_safe_2),TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-08-T21%3A00%3A59Z"
         },
         {
           "description": "step004.html",
@@ -60,7 +60,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&ias=true&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_Profile_Troposphere_Column(hidden),TEMPO_L3_Ozone_UV_Aerosol_Index,TEMPO_L3_NO2_Vertical_Column_Troposphere(hidden),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&l1=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_Profile_Troposphere_Column(hidden),TEMPO_L3_Ozone_UV_Aerosol_Index(hidden),TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg1=true&ca=true&cv=59&t=2025-01-09-T21%3A00%3A59Z&t1=2025-01-09-T21%3A00%3A59Z"
+          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&ias=true&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_UV_Aerosol_Index(palette=cb_safe_2),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&l1=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg1=true&ca=true&cv=59&t=2025-01-09-T21%3A00%3A59Z&t1=2025-01-09-T21%3A00%3A59Z"
         },
         {
           "description": "step005.html",
@@ -68,7 +68,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-146.89909193987947,13.982516173478295,-54.50005713431138,55.71737433145548&z=4&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_Profile_Troposphere_Column(hidden),TEMPO_L3_Ozone_UV_Aerosol_Index(hidden),TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-09-T18%3A00%3A59Z"
+          "stepLink": "v=-146.89909193987947,13.982516173478295,-54.50005713431138,55.71737433145548&z=4&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-09-T18%3A00%3A59Z"
         },
         {
           "description": "step006.html",
@@ -76,7 +76,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-159.46760098107058,11.296700718755108,-49.471290175339135,60.97990833058759&z=4&i=4&as=2025-01-09-T13%3A00%3A00Z&ae=2025-01-09-T23%3A00%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_Profile_Troposphere_Column(hidden),TEMPO_L3_Ozone_UV_Aerosol_Index(hidden),TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&ab=on&t=2025-01-09-T13%3A00%3A59Z"
+          "stepLink": "v=-159.46760098107058,11.296700718755108,-49.471290175339135,60.97990833058759&z=4&i=4&as=2025-01-09-T13%3A00%3A00Z&ae=2025-01-09-T23%3A00%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&ab=on&t=2025-01-09-T13%3A00%3A59Z"
         },
         {
           "description": "step007.html",
@@ -84,7 +84,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-160.80314618507333,12.423893388593328,-77.03548506456379,50.26012687789912&z=4&i=5&ics=true&ici=5&icd=10&as=2025-01-16-T16%3A00%3A00Z&ae=2025-01-16-T16%3A50%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=1),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&t=2025-01-16-T16%3A00%3A59Z"
+          "stepLink": "v=-164.27520306545807,12.423893388593331,-73.56342818417905,50.26012687789911&z=5&i=5&ias=true&as=2025-01-16-T15%3A59%3A00Z&ae=2025-01-16-T16%3A49%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&t=2025-01-16-T16%3A19%3A30Z"
         },
         {
           "description": "step008.html",
@@ -92,7 +92,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-160.80314618507333,12.423893388593328,-77.03548506456379,50.26012687789912&z=4&i=5&ics=true&ici=5&icd=10&as=2025-01-16-T18%3A00%3A00Z&ae=2025-01-16-T18%3A50%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=1),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&t=2025-01-16-T18%3A00%3A59Z"
+          "stepLink": "v=-130.59182822941654,27.574021553457392,-104.65273944236918,38.393316194434654&z=5&i=5&ias=true&as=2025-01-19-T20%3A00%3A59Z&ae=2025-01-19-T20%3A50%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&t=2025-01-19-T20%3A50%3A59Z"
         },
         {
           "description": "step009.html",
@@ -100,7 +100,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-160.80314618507333,12.423893388593328,-77.03548506456379,50.26012687789912&z=4&i=5&ics=true&ici=5&icd=10&as=2025-01-16-T20%3A00%3A00Z&ae=2025-01-16-T20%3A50%3A00Z&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=1),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&t=2025-01-16-T20%3A00%3A59Z"
+          "stepLink": "v=-119.13732821236566,33.83561968551891,-117.74162275458706,34.414131593200864&l=Reference_Labels_15m,HLS_Shortwave_Infrared_Sentinel(bandCombo=%7B%22r%22%3A%22B12%22;%22g%22%3A%22B8A%22;%22b%22%3A%22B04%22;%22color_formula%22%3A%22Gamma%20RGB%202.5%20Saturation%201.2%20Sigmoidal%20RGB%2010%200.35%22;%22bands_regex%22%3A%22B%5B0-9%5D%5B0-9A-Za-z%5D%22%7D)&lg=true&l1=Reference_Labels_15m,HLS_Shortwave_Infrared_Sentinel(bandCombo=%7B%22r%22%3A%22B12%22;%22g%22%3A%22B8A%22;%22b%22%3A%22B04%22;%22color_formula%22%3A%22Gamma%20RGB%202.5%20Saturation%201.2%20Sigmoidal%20RGB%2010%200.35%22;%22bands_regex%22%3A%22B%5B0-9%5D%5B0-9A-Za-z%5D%22%7D)&lg1=true&ca=false&cv=52&t=2025-01-02-T05%3A00%3A00Z&t1=2025-01-12-T05%3A00%3A00Z"
         },
         {
           "description": "step010.html",
@@ -108,7 +108,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-119.39709171214199,33.61732834329404,-117.29769150715069,34.565586839246&l=Reference_Labels_15m,Coastlines_15m,VIIRS_NOAA21_Thermal_Anomalies_375m_Day(hidden),NOAA_2025_ERI_WMTS,VIIRS_NOAA21_CorrectedReflectance_TrueColor(hidden)&lg=true&t=2025-01-09-T04%3A20%3A59Z"
+          "stepLink": "v=-118.54919888821992,34.04259864013481,-118.53475757827808,34.04862216657959&l=Reference_Labels_15m,NOAA_2025_ERI_WMTS&lg=true&t=2025-01-28-T00%3A00%3A00Z"
         }
       ]
     }

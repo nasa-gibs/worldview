@@ -1,3 +1,1 @@
-In response to the ongoing wildfire crisis in Southern California, the TEMPO satellite was tasked to conduct a special operation candence over Los Angeles, with increased coverage over the area. Move to Jan 16 to highlight the 10-minute special operations cadence over LA, showing the high-frequency temporal resolution of the mission.
-
-16:00 - 16:50 UTC / 9am - 9:50am PT
+In response to the wildfire crisis in Southern California, the TEMPO satellite was tasked to conduct a special operation candence over the west coast, increasing the observations of the area. Instead of only hourly scans of North America during daylight hours, the scan pattern was 1 hourly scan of North America followed by 6 shorter (10 minute) scans of the West Coast. Press the "Play" button to view an animation of the level 2 nitrogen dioxide layer showing two granules at a time covering the west coast for January 16, 2025 from 15:59 to 16:49 UTC / 8:59am to 9:49am PT.

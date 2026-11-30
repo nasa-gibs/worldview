@@ -1,1 +1,1 @@
-Jan 16 18:00 - 18:50 UTC /11am - 11:50am PT
+The special operations scan pattern lasted until January 19, 2025 showing the ability of the TEMPO satellite for high-frequency, increased temporal resolution. Press the "Play" button to view an animation of the level 2 nitrogen dioxide layer between 20:00 - 20:50 UTC / 1pm - 1:50pm PT on Jnauary 19, 2025.

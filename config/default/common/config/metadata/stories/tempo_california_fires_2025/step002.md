@@ -1,1 +1,1 @@
-Extreme drought and strong winds caused extremely dry vegetation to be readily burned.
+Satellite imagery easily show the extensive smoke from the Palisades and Eaton fires, which both started on January 7, 2025. Press the "Play" button to view an animation of the smoke from the fires (shown as red points) lasting days after the fires initially began.

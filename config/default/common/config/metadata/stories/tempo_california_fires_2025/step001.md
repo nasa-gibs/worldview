@@ -1,1 +1,1 @@
-In January 2025, southern California experienced one of the worst wildfire disasters in California's recorded history.
+In January 2025, southern California experienced one of the worst wildfire disasters in California's recorded history. Extreme drought and strong Santa Ana winds caused extremely dry vegetation to be readily burned.
