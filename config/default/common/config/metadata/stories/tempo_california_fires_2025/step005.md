@@ -1,1 +1,1 @@
-Zooming out to the broader US region, varying sources of nitrogen dioxide can be seen on the map. These include wildfires, factories, cities, and cars.
+Zooming out to focus on continental United States as a whole, varying sources of nitrogen dioxide can be seen on the map. These can include wildfires, factories, cities, and vehicle emissions from cars.

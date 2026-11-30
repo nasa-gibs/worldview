@@ -1,1 +1,3 @@
-add January 2025 California fires layer by MXR and NOAA to show the buildings.
+The devastating fires burned more than 50,000 acres, destroyed more than 16,000 structures, and caused 31 deaths. Aerial imagery from January 28, 2025 was acquired to support response efforts for the California fires. The aerial photography missions were conducted by the NOAA Remote Sensing Division. The images were acquired using a Digital Sensor System (DSS) version 6. The spatial resolution determined by the ground sample distance (GSD) for each pixel is approximately 7.5 cm.
+
+References: National Geodetic Survey, 2025: [2025 NOAA NGS Emergency Response Imagery: California Fires](https://www.fisheries.noaa.gov/inport/item/74399).
