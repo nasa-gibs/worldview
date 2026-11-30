@@ -52,7 +52,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_Profile_Troposphere_Column,TEMPO_L3_Ozone_UV_Aerosol_Index,TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-08-T21%3A00%3A59Z"
+          "stepLink": "v=-123.99732658106109,30.905761756068138,-114.34870564812093,35.26385734552641&z=4&l=VIIRS_NOAA21_Thermal_Anomalies_375m_Day,Reference_Labels_15m,Coastlines_15m,TEMPO_L3_Ozone_UV_Aerosol_Index,TEMPO_L3_NO2_Vertical_Column_Troposphere,VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-08-T21%3A00%3A59Z"
         },
         {
           "description": "step004.html",
