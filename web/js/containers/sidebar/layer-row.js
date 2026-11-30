@@ -14,7 +14,7 @@ import googleTagManager from 'googleTagManager';
 import PaletteLegend from '../../components/sidebar/paletteLegend';
 import LayerRowSlider from '../../components/sidebar/layer-row-slider';
 import util from '../../util/util';
-import { buildGranulesUrl, cmrFetch } from '../../util/cmr';
+import { fetchGranulesAcrossConcepts, getConceptIds } from '../../util/cmr';
 import {
   getPalette as getPaletteSelector,
   getPaletteLegends,
@@ -177,7 +177,7 @@ function LayerRow (props) {
     let cancelled = false;
     const asyncFunc = async () => {
       if (layer.enableCMRDataFinder && isVisible) {
-        const conceptID = layer?.conceptIds?.[0]?.value || layer?.collectionConceptID;
+        const conceptIds = getConceptIds(layer);
         const dateTime = selectedDate?.toISOString().split('T');
         dateTime.pop();
         dateTime.push('00:00:00.000Z');
@@ -191,32 +191,25 @@ function LayerRow (props) {
           }
           return maxExtent[i];
         });
-        const olderUrl = buildGranulesUrl(cmrBaseUrl, {
-          conceptId: conceptID,
+        const olderParams = {
           bbox: extent.join(','),
           temporal: `P0Y0M${lookbackDays}DT0H0M/${zeroedDate}`,
           sortKey: '-start_date',
           pageSize: 1,
-        });
-        const newerUrl = buildGranulesUrl(cmrBaseUrl, {
-          conceptId: conceptID,
+        };
+        const newerParams = {
           bbox: extent.join(','),
           temporal: `${zeroedDate}/P0Y0M1DT0H0M`,
           sortKey: '-start_date',
           pageSize: 1,
-        });
-        const requests = [cmrFetch(olderUrl), cmrFetch(newerUrl)];
+        };
+        const [olderResult, newerResult] = await Promise.all([
+          fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, olderParams),
+          fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, newerParams),
+        ]);
         if (cancelled) return;
-        const responses = await Promise.allSettled(requests);
-        const [olderRes, newerRes] = responses.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
-        if (!olderRes?.ok || !newerRes?.ok) return;
-        const jsonRequests = [olderRes.json(), newerRes.json()];
-        const jsonResponses = await Promise.allSettled(jsonRequests);
-        if (cancelled) return;
-        const [olderGranules, newerGranules] = jsonResponses.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
-        const olderEntries = olderGranules?.feed?.entry || [];
-        const newerEntries = newerGranules?.feed?.entry || [];
-        const granules = [...olderEntries, ...newerEntries];
+        if (!olderResult.ok || !newerResult.ok) return;
+        const granules = [...olderResult.entries, ...newerResult.entries];
         if (zot?.underZoomValue > 0) {
           setShowZoomAlert(true);
         } else {

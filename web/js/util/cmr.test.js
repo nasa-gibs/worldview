@@ -4,6 +4,8 @@ import {
   buildGranulesUrl,
   buildCollectionsUrl,
   buildConceptUrl,
+  getConceptIds,
+  fetchGranulesAcrossConcepts,
   CMR_CLIENT_ID,
 } from './cmr';
 
@@ -154,5 +156,61 @@ describe('buildConceptUrl', () => {
   test('builds concept URL', () => {
     const url = buildConceptUrl('https://cmr.earthdata.nasa.gov/search/', 'C123-PROVIDER');
     expect(url).toBe('https://cmr.earthdata.nasa.gov/search/concepts/C123-PROVIDER');
+  });
+});
+
+describe('getConceptIds', () => {
+  test('maps conceptIds entries to their value', () => {
+    const layer = {
+      conceptIds: [
+        { value: 'C1-VALIDATED' },
+        { value: 'C2-PROVISIONAL' },
+      ],
+    };
+    expect(getConceptIds(layer)).toEqual(['C1-VALIDATED', 'C2-PROVISIONAL']);
+  });
+
+  test('falls back to collectionConceptID when conceptIds is absent', () => {
+    expect(getConceptIds({ collectionConceptID: 'C123-PROVIDER' })).toEqual(['C123-PROVIDER']);
+  });
+
+  test('returns an empty array when neither is present', () => {
+    expect(getConceptIds({})).toEqual([]);
+  });
+});
+
+describe('fetchGranulesAcrossConcepts', () => {
+  const baseUrl = 'https://cmr.earthdata.nasa.gov/search/';
+
+  test('queries each concept ID and merges entries', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ feed: { entry: [{ id: 'G1' }] } }), { init: { status: 200 } });
+    fetch.mockResponseOnce(JSON.stringify({ feed: { entry: [{ id: 'G2' }] } }), { init: { status: 200 } });
+
+    const result = await fetchGranulesAcrossConcepts(baseUrl, ['C1-VALIDATED', 'C2-PROVISIONAL'], { pageSize: 25 });
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[0][0]).toContain('collection_concept_id=C1-VALIDATED');
+    expect(fetch.mock.calls[1][0]).toContain('collection_concept_id=C2-PROVISIONAL');
+    expect(result.ok).toBe(true);
+    expect(result.entries).toEqual([{ id: 'G1' }, { id: 'G2' }]);
+  });
+
+  test('uses the surviving concept ID when another request rejects', async () => {
+    fetch.mockRejectOnce(new Error('network error'));
+    fetch.mockResponseOnce(JSON.stringify({ feed: { entry: [{ id: 'G2' }] } }), { init: { status: 200 } });
+
+    const result = await fetchGranulesAcrossConcepts(baseUrl, ['C1-VALIDATED', 'C2-PROVISIONAL'], {});
+
+    expect(result.ok).toBe(true);
+    expect(result.entries).toEqual([{ id: 'G2' }]);
+  });
+
+  test('reports not ok when every concept ID fails', async () => {
+    fetch.mockResponseOnce('', { status: 500 });
+    fetch.mockRejectOnce(new Error('network error'));
+
+    const result = await fetchGranulesAcrossConcepts(baseUrl, ['C1-VALIDATED', 'C2-PROVISIONAL'], {});
+
+    expect(result.ok).toBe(false);
   });
 });
