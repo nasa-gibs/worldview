@@ -80,7 +80,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-164.27520306545807,12.423893388593331,-73.56342818417905,50.26012687789911&z=5&i=5&ias=true&as=2025-01-16-T15%3A59%3A00Z&ae=2025-01-16-T16%3A49%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&t=2025-01-16-T16%3A19%3A30Z"
+          "stepLink": "v=-164.27520306545807,12.423893388593331,-73.56342818417905,50.26012687789911&z=5&i=5&ias=true&as=2025-01-16-T15%3A59%3A00Z&ae=2025-01-16-T16%3A49%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&av=1&t=2025-01-16-T16%3A19%3A30Z"
         },
         {
           "description": "step008.html",
@@ -88,7 +88,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-130.59182822941654,27.574021553457392,-104.65273944236918,38.393316194434654&z=5&i=5&ias=true&as=2025-01-19-T20%3A00%3A59Z&ae=2025-01-19-T20%3A50%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&t=2025-01-19-T20%3A50%3A59Z"
+          "stepLink": "v=-130.59182822941654,27.574021553457392,-104.65273944236918,38.393316194434654&z=5&i=5&ias=true&as=2025-01-19-T20%3A00%3A59Z&ae=2025-01-19-T20%3A50%3A00Z&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L2_NO2_Vertical_Column_Troposphere_Granule(count=2,palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&al=true&ab=on&aa=true&av=1&t=2025-01-19-T20%3A51%3A59Z"
         },
         {
           "description": "step009.html",
