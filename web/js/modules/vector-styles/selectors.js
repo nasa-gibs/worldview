@@ -21,7 +21,7 @@ import { fetchVectorstyle } from '../layers/util';
 
 // Array of vector layer IDs to have their vectorstyle live fetched from `web/config`
 // * For use in local dev environment only *
-const liveFetchLayers = [];
+const liveFetchLayers = ['Roads', 'DoS_International_Boundaries', 'Admin_Boundaries', 'Reference_Labels_15m'];
 
 /**
  * Get OpenLayers layers from state that were created from WV vector
