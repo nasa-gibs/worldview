@@ -112,9 +112,9 @@ function mergeDomains(domains, timeBuffer, keepDateIntervals = false) {
     let endTime = makeTime(end);
     const formattedPeriod = keepDateIntervals ? [period.match(/\d+/)[0]] : [];
 
-    // if start and end are the same, add period
-    if (startTime === endTime) {
-      endTime += periodToTime(period);
+    // if start and end are the same, or period is >= 1 day, add period - 1 millesecond
+    if (startTime === endTime || period.includes('D')) {
+      endTime += periodToTime(period) - 1;
     }
 
     if (!acc.length) {
