@@ -191,25 +191,20 @@ function LayerRow (props) {
           }
           return maxExtent[i];
         });
-        const olderParams = {
+        const rangeStart = new Date(zeroedDate);
+        rangeStart.setUTCDate(rangeStart.getUTCDate() - lookbackDays);
+        const rangeEnd = new Date(zeroedDate);
+        rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1);
+        const params = {
           bbox: extent.join(','),
-          temporal: `P0Y0M${lookbackDays}DT0H0M/${zeroedDate}`,
+          temporal: `${rangeStart.toISOString()}/${rangeEnd.toISOString()}`,
           sortKey: '-start_date',
           pageSize: 1,
         };
-        const newerParams = {
-          bbox: extent.join(','),
-          temporal: `${zeroedDate}/P0Y0M1DT0H0M`,
-          sortKey: '-start_date',
-          pageSize: 1,
-        };
-        const [olderResult, newerResult] = await Promise.all([
-          fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, olderParams),
-          fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, newerParams),
-        ]);
+        const result = await fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, params);
         if (cancelled) return;
-        if (!olderResult.ok || !newerResult.ok) return;
-        const granules = [...olderResult.entries, ...newerResult.entries];
+        if (!result.ok) return;
+        const { entries: granules } = result;
         if (zot?.underZoomValue > 0) {
           setShowZoomAlert(true);
         } else {

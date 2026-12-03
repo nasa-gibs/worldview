@@ -1334,11 +1334,12 @@ describe('Async CMR effect', () => {
     expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument();
   });
 
-  it('widens the older CMR query to cover for aggregated day ranges', async () => {
+  it('widens the CMR query range to cover for aggregated day ranges', async () => {
     const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: true, dayCount: 5 });
     await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
-    expect(fetchGranulesAcrossConcepts.mock.calls[0][2].temporal).toMatch(/^P0Y0M4DT0H0M\//);
+    expect(fetchGranulesAcrossConcepts.mock.calls[0][2].temporal)
+      .toBe('2020-12-28T00:00:00.000Z/2021-01-02T00:00:00.000Z');
   });
 
   it('re-runs the CMR check and clears the granule alert when dayCount grows into data', async () => {
