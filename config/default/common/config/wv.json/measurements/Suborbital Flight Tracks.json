@@ -3,7 +3,7 @@
       "Suborbital Flight Tracks": {
           "id": "Suborbital Flight Tracks",
           "title":    "Suborbital Flight Tracks",
-          "subtitle": "ACTIVATE, AJAX, ARCSIX, ASIA-AQ, DCOTSS, DISCOVER-AQ, FIREX-AQ,KORUS-AQ, STAQS, TRACER, PACE-PAX",
+          "subtitle": "ACTIVATE, AJAX, ARCSIX, ASIA-AQ, CPEX-CV, DCOTSS, DISCOVER-AQ, FIREX-AQ,KORUS-AQ, STAQS, TRACER, PACE-PAX",
           "sources": {
             "ACTIVATE": {
                   "id": "activate",
@@ -46,6 +46,15 @@
 
                   ]
               },
+              "CPEX-CV": {
+                  "id": "cpex-cv",
+                  "title": "CPEX-CV",
+                  "description": "",
+                  "image": "",
+                  "settings": [
+                  "CPEX-CV_DC8_Flight_Track"
+                  ]
+              },
               "DCOTSS": {
                   "id": "dcotss",
                   "title": "DCOTSS",
@@ -57,7 +66,7 @@
                   ]
               },
                 "DISCOVER-AQ": {
-                  "id": "DISCOVER-AQ",
+                  "id": "discover-aq",
                   "title": "DISCOVER-AQ",
                   "description": "",
                   "image": "",
@@ -69,7 +78,7 @@
                   ]
               },
                 "FIREX-AQ": {
-                  "id": "FIREXAQ",
+                  "id": "firex-aq",
                   "title": "FIREX-AQ",
                   "description": "",
                   "image": "",
