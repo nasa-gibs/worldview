@@ -96,8 +96,11 @@ jest.mock('../../util/util', () => ({
 }));
 
 jest.mock('../../util/cmr', () => ({
-  buildGranulesUrl: jest.fn(() => 'http://mock-cmr'),
-  cmrFetch: jest.fn(() => Promise.resolve({ ok: false })),
+  getConceptIds: jest.fn((layer) => {
+    if (layer?.conceptIds?.length) return layer.conceptIds.map((c) => c.value);
+    return layer?.collectionConceptID ? [layer.collectionConceptID] : [];
+  }),
+  fetchGranulesAcrossConcepts: jest.fn(() => Promise.resolve({ ok: false, entries: [] })),
 }));
 
 jest.mock('lodash', () => ({
@@ -1247,23 +1250,20 @@ describe('Async CMR effect', () => {
   };
 
   beforeEach(() => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
-    cmrFetch.mockResolvedValue({
-      ok: true,
-      json: jest.fn().mockResolvedValue({ feed: { entry: [] } }),
-    });
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
   });
 
   it('does not run CMR fetch when layer.enableCMRDataFinder is false', () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: { ...defaultLayer, enableCMRDataFinder: false }, isVisible: true });
-    expect(cmrFetch).not.toHaveBeenCalled();
+    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
   });
 
   it('does not run CMR fetch when isVisible is false', () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: false });
-    expect(cmrFetch).not.toHaveBeenCalled();
+    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
   });
 
   it('shows granule alert when CMR returns empty entries', async () => {
@@ -1327,34 +1327,45 @@ describe('Async CMR effect', () => {
   });
 
   it('does not show alerts when CMR response is not ok', async () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
-    cmrFetch.mockResolvedValue({ ok: false });
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: false, entries: [] });
     const { queryByTestId } = renderComponent({ layer: cmrLayer, isVisible: true });
-    await waitFor(() => expect(cmrFetch).toHaveBeenCalled());
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
     expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument();
   });
 
-  it('widens the older CMR query to cover for aggregated day ranges', async () => {
-    const { buildGranulesUrl } = jest.requireMock('../../util/cmr');
+  it('widens the CMR query range to cover for aggregated day ranges', async () => {
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: true, dayCount: 5 });
-    await waitFor(() => expect(buildGranulesUrl).toHaveBeenCalled());
-    expect(buildGranulesUrl.mock.calls[0][1].temporal).toMatch(/^P0Y0M4DT0H0M\//);
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
+    expect(fetchGranulesAcrossConcepts.mock.calls[0][2].temporal)
+      .toBe('2020-12-28T00:00:00.000Z/2021-01-02T00:00:00.000Z');
   });
 
   it('re-runs the CMR check and clears the granule alert when dayCount grows into data', async () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     const props = {layer: cmrLayer, isVisible: true, zot: null, dayCount: 1};
     const {findByTestId, queryByTestId, rerender} = renderComponent(props);
     await findByTestId('alert-granule-alert');
 
-    cmrFetch.mockResolvedValue({
-      ok: true,
-      json: jest.fn().mockResolvedValue({feed: {entry: [{id: 'G1'}]}}),
-    });
-    const callsBefore = cmrFetch.mock.calls.length;
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [{ id: 'G1' }] });
+    const callsBefore = fetchGranulesAcrossConcepts.mock.calls.length;
     rerender(<LayerRow {...defaultProps} {...props} dayCount={5} />);
-    await waitFor(() => expect(cmrFetch.mock.calls.length).toBeGreaterThan(callsBefore));
+    await waitFor(() => {
+      expect(fetchGranulesAcrossConcepts.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
     await waitFor(() => expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument());
+  });
+
+  it('queries all of the layer\'s concept IDs, not just the first', async () => {
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const multiConceptLayer = {
+      ...cmrLayer,
+      conceptIds: [{ value: 'C1-VALIDATED' }, { value: 'C2-PROVISIONAL' }],
+    };
+    renderComponent({ layer: multiConceptLayer, isVisible: true });
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
+    expect(fetchGranulesAcrossConcepts.mock.calls[0][1]).toEqual(['C1-VALIDATED', 'C2-PROVISIONAL']);
   });
 });
 
