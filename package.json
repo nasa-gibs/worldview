@@ -118,7 +118,7 @@
     "eslint-plugin-promise": "^7.3.0",
     "eslint-plugin-react": "^7.37.5",
     "express": "^5.3.0",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
     "identity-obj-proxy": "^3.0.0",
