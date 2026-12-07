@@ -1,0 +1,47 @@
+{
+  "layers": {
+    "CPEX-CV_DC8_Flight_Track": {
+      "id": "CPEX-CV_DC8_Flight_Track",
+      "title": "DC-8 Flight Tracks (Per Flight)",
+      "subtitle": "CPEX-CV/DC-8",
+      "description": "cpex-cv/CPEX-CV_DC8_Flight_Track",
+      "group": "overlays",
+      "type": "vector",
+      "tags": "vector cabo verde cape verde",
+      "ongoing": false,
+      "dataAvailability": "dd",
+      "disableCharting": true,
+      "disableGIF": true,
+      "disableCustomPalettes": true,
+      "layergroup": "Ozone",
+      "vectorStyle": {
+        "id": "CPEX-CV_DC8_Flight_Track",
+        "geographic": {
+          "id": "CPEX-CV_DC8_Flight_Track"
+        }
+      },
+      "palette": {
+        "id": "CPEX-CV_DC8_Flight_Track",
+        "immutable": true
+      },
+      "wrapX": false,
+      "wrapadjacentdays": false,
+      "renderOrder": {
+        "property": "Altitude",
+        "order": "descending"
+      },
+      "breakPointLayer": {
+        "id": "CPEX-CV_DC8_Flight_Track",
+        "type": "wms",
+        "format": "image/png",
+        "breakPointType": "max",
+        "projections": {
+          "geographic": {
+            "source": "GIBS:wms",
+            "resolutionBreakPoint": 0.017578125
+          }
+        }
+      }
+    }
+  }
+}
