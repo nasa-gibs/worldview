@@ -21,8 +21,12 @@
           "link": "https://www.earthdata.nasa.gov/news/worldview-image-archive/palisades-eaton-fires-los-angeles-california"
         },
         {
-          "title": "NASA Disasters Program - Southern California Wildfires (January 2025)",
-          "link": "https://science.data.nasa.gov/disasters/news-events-stories/southern-california-fire-jan-2025"
+          "title": "NASA Earthdata - TEMPO Data Access and Tools",
+          "link": "https://www.earthdata.nasa.gov/data/instruments/tempo/data-access-tools"
+        },
+        {
+          "title": "Air Quality (AQ) Monitoring from Space by NASA using TEMPO",
+          "link": "https://storymaps.arcgis.com/stories/01e82aefbc8b4d7a951fe089c818bc0c"
         }
       ],
       "steps": [
@@ -64,7 +68,7 @@
             "element": "",
             "action": ""
           },
-          "stepLink": "v=-146.89909193987947,13.982516173478295,-54.50005713431138,55.71737433145548&z=4&l=Reference_Labels_15m,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg=true&t=2025-01-09-T18%3A00%3A59Z"
+          "stepLink": "v=-105.50864734832716,26.47949456784671,-86.75775849621768,34.64394408886939&z=4&i=5&ias=true&l=Reference_Labels_15m,DoS_International_Boundaries,Admin_Boundaries,Coastlines_15m,World_Imagery&lg=true&l1=Reference_Labels_15m,DoS_International_Boundaries,Admin_Boundaries,Coastlines_15m,TEMPO_L3_NO2_Vertical_Column_Troposphere(palette=rainbow_5),VIIRS_NOAA21_CorrectedReflectance_TrueColor&lg1=true&ca=false&cv=13&t=2025-01-24-T17%3A20%3A59Z&t1=2025-01-24-T17%3A20%3A59Z"
         },
         {
           "description": "step006.html",
