@@ -63,9 +63,13 @@
                   "image": "",
                   "settings": [
                   	"DISCOVER-AQ_MD_P3B_Ozone",
+                    "DISCOVER-AQ_MD_UC12_Flight_Track",
 		            "DISCOVER-AQ_CA_P3B_Ozone",
+                    "DISCOVER-AQ_CA_B200_Flight_Track",
 		            "DISCOVER-AQ_TX_P3B_Ozone",
-		            "DISCOVER-AQ_CO_P3B_Ozone"
+                    "DISCOVER-AQ_TX_B200_Flight_Track",
+		            "DISCOVER-AQ_CO_P3B_Ozone",
+                    "DISCOVER-AQ_CO_B200_Flight_Track"
                   ]
               },
                 "FIREX-AQ": {
