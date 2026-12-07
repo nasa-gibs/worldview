@@ -13,10 +13,6 @@
           "link": "https://science.nasa.gov/earth/earth-observatory/unhealthy-skies-over-los-angeles-county-153838/"
         },
         {
-          "title": "NASA Earth Observatory - Smoke Streams from Palisades and Eaton Fires",
-          "link": "https://science.nasa.gov/earth/earth-observatory/smoke-streams-from-palisades-and-eaton-fires-153813/"
-        },
-        {
           "title": "NASA Earthdata - The Palisades and Eaton Fires, Los Angeles, California",
           "link": "https://www.earthdata.nasa.gov/news/worldview-image-archive/palisades-eaton-fires-los-angeles-california"
         },
@@ -25,7 +21,7 @@
           "link": "https://www.earthdata.nasa.gov/data/instruments/tempo/data-access-tools"
         },
         {
-          "title": "Air Quality (AQ) Monitoring from Space by NASA using TEMPO",
+          "title": "Story Map - Air Quality (AQ) Monitoring from Space by NASA using TEMPO",
           "link": "https://storymaps.arcgis.com/stories/01e82aefbc8b4d7a951fe089c818bc0c"
         }
       ],
