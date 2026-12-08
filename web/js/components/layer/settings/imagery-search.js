@@ -6,7 +6,7 @@ import {
 import PropTypes from 'prop-types';
 import { selectDate as selectDateAction } from '../../../modules/date/actions';
 import { getBaseCmrUrl } from '../../../modules/smart-handoff/selectors';
-import { buildGranulesUrl, cmrFetch } from '../../../util/cmr';
+import { fetchGranulesAcrossConcepts, getConceptIds } from '../../../util/cmr';
 
 const dateOptions = {
   year: 'numeric',
@@ -39,8 +39,6 @@ export default function ImagerySearch({ layer, underZoomValue }) {
     selectedDate = date.selectedB;
   }
 
-  const conceptID = layer?.conceptIds?.[0]?.value || layer?.collectionConceptID;
-
   const getSmallerExtent = () => {
     // clamp extent to maximum extent allowed by the CMR api
     const extent = map.extent.map((coord, i) => {
@@ -64,44 +62,26 @@ export default function ImagerySearch({ layer, underZoomValue }) {
 
   const getOlderGranules = async (layerArg, refDate = selectedDate, pageNum = 1) => {
     const smallerExtent = getSmallerExtent();
-    try {
-      const olderUrl = buildGranulesUrl(cmrBaseUrl, {
-        conceptId: conceptID,
-        bbox: smallerExtent.join(','),
-        temporal: `,${refDate.toISOString()}`,
-        sortKey: '-start_date',
-        pageSize: 25,
-        pageNum,
-      });
-      const olderResponse = await cmrFetch(olderUrl);
-      const olderGranules = await olderResponse.json();
-      const olderDates = olderGranules.feed.entry.map(parseGranuleTimestamp);
-
-      return olderDates;
-    } catch {
-      return [];
-    }
+    const { entries } = await fetchGranulesAcrossConcepts(cmrBaseUrl, getConceptIds(layerArg), {
+      bbox: smallerExtent.join(','),
+      temporal: `,${refDate.toISOString()}`,
+      sortKey: '-start_date',
+      pageSize: 25,
+      pageNum,
+    });
+    return entries.map(parseGranuleTimestamp);
   };
 
   const getNewerGranules = async (layerArg, refDate = selectedDate, pageNum = 1) => {
     const smallerExtent = getSmallerExtent();
-    try {
-      const newerUrl = buildGranulesUrl(cmrBaseUrl, {
-        conceptId: conceptID,
-        bbox: smallerExtent.join(','),
-        temporal: `${refDate.toISOString()},`,
-        sortKey: 'start_date',
-        pageSize: 25,
-        pageNum,
-      });
-      const newerResponse = await cmrFetch(newerUrl);
-      const newerGranules = await newerResponse.json();
-      const newerDates = newerGranules.feed.entry.map(parseGranuleTimestamp);
-
-      return newerDates;
-    } catch {
-      return [];
-    }
+    const { entries } = await fetchGranulesAcrossConcepts(cmrBaseUrl, getConceptIds(layerArg), {
+      bbox: smallerExtent.join(','),
+      temporal: `${refDate.toISOString()},`,
+      sortKey: 'start_date',
+      pageSize: 25,
+      pageNum,
+    });
+    return entries.map(parseGranuleTimestamp);
   };
 
   const loadNewerDates = async (layerArg, pageNum = 1) => {

@@ -72,6 +72,42 @@ export function buildGranulesUrl(baseUrl, params = {}) {
 }
 
 /**
+ * Resolve the list of CMR collection concept IDs for a layer, e.g. both the
+ * Validated and Provisional collections for a layer that has both.
+ * @param {object} layer
+ * @returns {string[]}
+ */
+export function getConceptIds(layer) {
+  if (Array.isArray(layer?.conceptIds) && layer.conceptIds.length) {
+    return layer.conceptIds.map((c) => c.value).filter(Boolean);
+  }
+  return layer?.collectionConceptID ? [layer.collectionConceptID] : [];
+}
+
+/**
+ * Query CMR granules once per concept ID and merge the results, so a failed
+ * request for one collection (e.g. Provisional) doesn't block using results
+ * from another (e.g. Validated).
+ * @param {string} cmrBaseUrl
+ * @param {string[]} conceptIds
+ * @param {object} params - same shape as buildGranulesUrl's params, minus conceptId
+ * @returns {Promise<{ok: boolean, entries: object[]}>}
+ */
+export async function fetchGranulesAcrossConcepts(cmrBaseUrl, conceptIds, params = {}) {
+  const results = await Promise.allSettled(conceptIds.map(async (conceptId) => {
+    const res = await cmrFetch(buildGranulesUrl(cmrBaseUrl, { ...params, conceptId }));
+    const data = await res.json();
+    return { ok: res.ok, entries: data?.feed?.entry || [] };
+  }));
+
+  const succeeded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  return {
+    ok: succeeded.some((r) => r.ok),
+    entries: succeeded.flatMap((r) => r.entries),
+  };
+}
+
+/**
  * Build a CMR collections search URL.
  * @param {string} baseUrl - CMR base URL
  * @param {string} conceptId - Collection concept ID
