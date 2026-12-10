@@ -992,6 +992,7 @@ export default function mapLayerBuilder(config, cache, store) {
     const cmrSource = new OlSourceVector({
       format: new GeoJSON(),
       projection: get(crs),
+      wrapX: false,
       loader: async (extent, resolution, projection, success, failure) => {
         // clamp extent to maximum extent allowed by the CMR api
         const clampedExtent = extent.map((coord, i) => {
