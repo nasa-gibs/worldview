@@ -53,6 +53,6 @@
 
 \*\* *Time fields will only be shown when subdaily layers are active.*
 
-\*\*\* *For layers with multiple palettes, multiple values can be provided, seperated by a semicolon (e.g. `param=value1;value2`)`.*
+\*\*\* *For layers with multiple palettes, multiple values can be provided, separated by a semicolon (e.g. `param=value1;value2`).*
 
 For debugging with URL parameters, see: [Testing / Debug Parameters](testing.md#debug-parameters)
