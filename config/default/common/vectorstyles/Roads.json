@@ -274,126 +274,33 @@
       "minzoom": 12,
       "layout": {
         "line-join": "round",
-        "visibility": "none"
+        "visibility": "visible"
       },
       "paint": {
-        "line-color": "#191919",
+        "line-color": "#FCFCE8",
         "line-opacity": {
           "base": 1,
           "stops": [
             [
-              12,
+              10,
               0.2
             ],
             [
-              13,
-              0.2
+              12,
+              0.25
             ]
           ]
         },
         "line-width": {
-          "base": 1.2,
+          "base": 1.4,
           "stops": [
             [
-              12,
-              3.33
+              7,
+              2.9
             ],
             [
               14,
               4
-            ],
-            [
-              15,
-              4.67
-            ],
-            [
-              16,
-              6
-            ],
-            [
-              17,
-              10
-            ],
-            [
-              18,
-              27
-            ],
-            [
-              22,
-              42
-            ]
-          ]
-        }
-      }
-    },
-    {
-      "id": "Road tunnel/Minor, ramp or traffic circle/casing",
-      "type": "line",
-      "source": "esri",
-      "source-layer": "Road tunnel",
-      "filter": [
-        "all",
-        [
-          "==",
-          "_symbol",
-          6
-        ],
-        [
-          "!in",
-          "Viz",
-          3
-        ]
-      ],
-      "minzoom": 12,
-      "layout": {
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-color": "#191919",
-        "line-opacity": {
-          "base": 1,
-          "stops": [
-            [
-              12,
-              0.2
-            ],
-            [
-              13,
-              0.2
-            ]
-          ]
-        },
-        "line-width": {
-          "base": 1.2,
-          "stops": [
-            [
-              12,
-              3.33
-            ],
-            [
-              14,
-              4
-            ],
-            [
-              15,
-              4.67
-            ],
-            [
-              16,
-              6
-            ],
-            [
-              17,
-              10
-            ],
-            [
-              18,
-              17
-            ],
-            [
-              22,
-              32
             ]
           ]
         }
@@ -418,72 +325,37 @@
         ]
       ],
       "minzoom": 12,
+      "maxzoom": 12,
       "layout": {
         "line-cap": "round",
         "line-join": "round",
-        "visibility": "none"
+        "visibility": "visible"
       },
       "paint": {
         "line-color": {
-          "base": 1.2,
+          "base": 1.0,
           "stops": [
             [
-              12,
-              "#fffaf0"
+              10,
+              "#332823"
             ],
             [
-              13,
-              "#ffdb8c"
+              12,
+              "#332823"
             ]
           ]
         },
-        "line-opacity": {
-          "base": 1,
-          "stops": [
-            [
-              12,
-              0.35
-            ],
-            [
-              13,
-              0.25
-            ],
-            [
-              17,
-              0.15
-            ]
-          ]
-        },
+        "line-opacity": 1,
         "line-width": {
-          "base": 1.2,
+          "base": 1.4,
           "stops": [
             [
-              12,
-              1.33
+              7,
+              0.25
             ],
             [
               14,
               2
-            ],
-            [
-              15,
-              2.67
-            ],
-            [
-              16,
-              4
-            ],
-            [
-              17,
-              8
-            ],
-            [
-              18,
-              24
-            ],
-            [
-              22,
-              39
             ]
           ]
         }
@@ -622,11 +494,11 @@
           "stops": [
             [
               7,
-              2.9
+              3
             ],
             [
               14,
-              4
+              5
             ]
           ]
         }
@@ -730,11 +602,11 @@
           "stops": [
             [
               7,
-              0.25
+              0.3
             ],
             [
               14,
-              2
+              3
             ]
           ]
         }
@@ -1562,13 +1434,13 @@
           3
         ]
       ],
-      "minzoom": 10,
+      "minzoom": 11,
       "layout": {
         "line-join": "round",
-        "visibility": "none"
+        "visibility": "visible"
       },
       "paint": {
-        "line-color": "#191919",
+        "line-color": "#FCFCE8",
         "line-opacity": {
           "base": 1,
           "stops": [
@@ -1583,35 +1455,15 @@
           ]
         },
         "line-width": {
-          "base": 1.2,
+          "base": 1.4,
           "stops": [
             [
-              12,
-              3.33
+              7,
+              2.9
             ],
             [
               14,
               4
-            ],
-            [
-              15,
-              4.67
-            ],
-            [
-              16,
-              6
-            ],
-            [
-              17,
-              10
-            ],
-            [
-              18,
-              27
-            ],
-            [
-              22,
-              42
             ]
           ]
         }
@@ -1635,13 +1487,13 @@
           3
         ]
       ],
-      "minzoom": 10,
+      "minzoom": 12,
       "layout": {
         "line-join": "round",
-        "visibility": "none"
+        "visibility": "visible"
       },
       "paint": {
-        "line-color": "#332C29",
+        "line-color": "#FCFCE8",
         "line-opacity": {
           "base": 1,
           "stops": [
@@ -1656,245 +1508,21 @@
           ]
         },
         "line-width": {
-          "base": 1.2,
+          "base": 1.4,
           "stops": [
             [
-              12,
-              3.33
+              7,
+              2.9
             ],
             [
               14,
               4
-            ],
-            [
-              15,
-              4.67
-            ],
-            [
-              16,
-              6
-            ],
-            [
-              17,
-              10
-            ],
-            [
-              18,
-              17
-            ],
-            [
-              22,
-              32
             ]
           ]
         }
       }
     },
-    {
-      "id": "Road/Minor/line",
-      "type": "line",
-      "source": "esri",
-      "source-layer": "Road",
-      "filter": [
-        "all",
-        [
-          "==",
-          "_symbol",
-          5
-        ],
-        [
-          "!in",
-          "Viz",
-          3
-        ]
-      ],
-      "minzoom": 10,
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-color": {
-          "base": 1.2,
-          "stops": [
-            [
-              10,
-              "#332C29"
-            ],
-            [
-              12,
-              "#fffaf0"
-            ],
-            [
-              13,
-              "#ffdb8c"
-            ]
-          ]
-        },
-        "line-opacity": {
-          "base": 1,
-          "stops": [
-            [
-              10,
-              0.2
-            ],
-            [
-              11,
-              0.3
-            ],
-            [
-              12,
-              0.45
-            ],
-            [
-              13,
-              0.35
-            ],
-            [
-              17,
-              0.3
-            ]
-          ]
-        },
-        "line-width": {
-          "base": 1.2,
-          "stops": [
-            [
-              10,
-              1.33
-            ],
-            [
-              14,
-              2
-            ],
-            [
-              15,
-              2.67
-            ],
-            [
-              16,
-              4
-            ],
-            [
-              17,
-              8
-            ],
-            [
-              18,
-              24
-            ],
-            [
-              22,
-              39
-            ]
-          ]
-        }
-      }
-    },
-    {
-      "id": "Road/Minor, ramp or traffic circle/line",
-      "type": "line",
-      "source": "esri",
-      "source-layer": "Road",
-      "filter": [
-        "all",
-        [
-          "==",
-          "_symbol",
-          6
-        ],
-        [
-          "!in",
-          "Viz",
-          3
-        ]
-      ],
-      "minzoom": 10,
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "none"
-      },
-      "paint": {
-        "line-color": {
-          "base": 1.2,
-          "stops": [
-            [
-              10,
-              "#333333"
-            ],
-            [
-              12,
-              "#333333"
-            ],
-            [
-              13,
-              "#333333"
-            ]
-          ]
-        },
-        "line-opacity": {
-          "base": 1,
-          "stops": [
-            [
-              10,
-              0.2
-            ],
-            [
-              11,
-              0.3
-            ],
-            [
-              12,
-              0.45
-            ],
-            [
-              13,
-              0.35
-            ],
-            [
-              17,
-              0.3
-            ]
-          ]
-        },
-        "line-width": {
-          "base": 1.2,
-          "stops": [
-            [
-              10,
-              1.33
-            ],
-            [
-              14,
-              2
-            ],
-            [
-              15,
-              2.67
-            ],
-            [
-              16,
-              4
-            ],
-            [
-              17,
-              8
-            ],
-            [
-              18,
-              14
-            ],
-            [
-              22,
-              29
-            ]
-          ]
-        }
-      }
-    },
-    {
+        {
       "id": "Road/Major/casing",
       "type": "line",
       "source": "esri",
@@ -1938,11 +1566,11 @@
           "stops": [
             [
               7,
-              2.9
+              2.95
             ],
             [
               14,
-              4
+              5
             ]
           ]
         }
@@ -2002,91 +1630,7 @@
         }
       }
     },
-    {
-      "id": "Road/Major/line",
-      "type": "line",
-      "source": "esri",
-      "source-layer": "Road",
-      "filter": [
-        "all",
-        [
-          "==",
-          "_symbol",
-          3
-        ],
-        [
-          "!in",
-          "Viz",
-          3
-        ]
-      ],
-      "minzoom": 10,
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "#332C29",
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.4,
-          "stops": [
-            [
-              7,
-              0.25
-            ],
-            [
-              14,
-              2
-            ]
-          ]
-        }
-      }
-    },
-    {
-      "id": "Road/Major, ramp or traffic circle/line",
-      "type": "line",
-      "source": "esri",
-      "source-layer": "Road",
-      "filter": [
-        "all",
-        [
-          "==",
-          "_symbol",
-          4
-        ],
-        [
-          "!in",
-          "Viz",
-          3
-        ]
-      ],
-      "minzoom": 12,
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round",
-        "visibility": "visible"
-      },
-      "paint": {
-        "line-color": "#332C29",
-        "line-opacity": 1,
-        "line-width": {
-          "base": 1.4,
-          "stops": [
-            [
-              7,
-              0.25
-            ],
-            [
-              14,
-              2
-            ]
-          ]
-        }
-      }
-    },
-    {
+        {
       "id": "Road/Highway/casing",
       "type": "line",
       "source": "esri",
@@ -2235,6 +1779,174 @@
             [
               14,
               4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          6
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Major/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.3
+            ],
+            [
+              14,
+              3
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Major, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
             ]
           ]
         }
@@ -2792,10 +2504,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon brown white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -2834,10 +2543,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -2876,10 +2582,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon red white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -2918,10 +2621,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon blue white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -2960,10 +2660,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon brown white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3002,10 +2699,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3044,10 +2738,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon red white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3086,10 +2777,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle hexagon blue white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3124,15 +2812,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Octagon green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3167,15 +2852,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon orange black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3208,15 +2890,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3251,15 +2930,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon red white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3294,15 +2970,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3339,10 +3012,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon green yellow (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3381,10 +3051,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3419,15 +3086,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon yellow black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3460,15 +3124,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon blue white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3507,10 +3168,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.3
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3547,10 +3205,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon inverse white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.3
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3587,10 +3242,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle green yellow (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3625,15 +3277,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3668,15 +3317,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle yellow black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3709,15 +3355,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon blue white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "visibility": "visible"
       },
@@ -3751,15 +3394,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle red white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3798,10 +3438,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle blue white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3828,7 +3465,7 @@
           3
         ]
       ],
-      "minzoom": 10,
+      "minzoom": 11,
       "layout": {
         "symbol-placement": "line",
         "symbol-avoid-edges": true,
@@ -3836,15 +3473,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3881,10 +3515,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/V-shaped white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3919,15 +3550,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped blue white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -3966,10 +3594,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped red white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4004,15 +3629,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped yellow black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4049,10 +3671,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped green leaf (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4091,10 +3710,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped white green (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4131,10 +3747,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4171,10 +3784,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy red white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4213,10 +3823,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy green white (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4255,10 +3862,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy white black (Alt)/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4335,6 +3939,7 @@
         "icon-rotation-alignment": "viewport",
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
+        "text-offset": [0, -0.1],
         "visibility": "visible"
       },
       "paint": {
@@ -4367,15 +3972,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Octagon green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4410,15 +4012,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon orange black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4451,15 +4050,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4494,15 +4090,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon red white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4537,15 +4130,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4582,10 +4172,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon green yellow/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4624,10 +4211,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4662,15 +4246,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon yellow black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4703,15 +4284,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon blue white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4750,10 +4328,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.3
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4790,10 +4365,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Pentagon inverse white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.3
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4830,10 +4402,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle green yellow/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4868,15 +4437,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4911,15 +4477,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle yellow black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -4952,15 +4515,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.03,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Hexagon blue white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "visibility": "visible"
       },
@@ -4994,15 +4554,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle red white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5041,10 +4598,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle blue white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5071,7 +4625,7 @@
           3
         ]
       ],
-      "minzoom": 10,
+      "minzoom": 11,
       "layout": {
         "symbol-placement": "line",
         "symbol-avoid-edges": true,
@@ -5079,15 +4633,12 @@
           "Arial Regular"
         ],
         "text-size": 8.67,
-        "text-letter-spacing": 0.05,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/Rectangle white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.2
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5124,10 +4675,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/V-shaped white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5162,15 +4710,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped blue white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5209,10 +4754,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped red white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5247,15 +4789,12 @@
           "Arial Regular"
         ],
         "text-size": 9.33,
-        "text-letter-spacing": 0.02,
+        
         "text-max-width": 8,
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped yellow black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5292,10 +4831,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped green leaf/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5334,10 +4870,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped white green/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5374,10 +4907,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/U-shaped white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5414,10 +4944,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy red white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5456,10 +4983,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy green white/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5498,10 +5022,7 @@
         "text-field": "{_name}",
         "icon-image": "Road/Secondary Hwy white black/{_len}",
         "icon-rotation-alignment": "viewport",
-        "text-offset": [
-          0,
-          0.1
-        ],
+        
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
         "visibility": "visible"
@@ -5593,6 +5114,7 @@
             ]
           ]
         },
+        "text-offset": [0, -0.1],
         "visibility": "visible"
       },
       "paint": {
