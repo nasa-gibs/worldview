@@ -4,7 +4,7 @@
       "id": "Land_Mask",
       "description": "reference/Land_Mask",
       "title": "Land Mask",
-      "tags": "borders mask",
+      "tags": "borders mask reference",
       "group": "overlays",
       "format": "image/png",
       "type": "wmts",
