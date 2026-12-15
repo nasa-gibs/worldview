@@ -1,47 +1,70 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, esModule } from '#test/mock';
 import { render } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-let capturedMapState;
-let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
   },
-}));
-
-let capturedIconListProps;
-jest.mock('../components/util/icon-list', () => (props) => {
-  capturedIconListProps = props;
-  return <div data-testid="icon-list" />;
+});
+mock.module('../components/util/icon-list', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      capturedIconListProps = props;
+      return <div data-testid="icon-list" />;
+    },
+  },
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: esModule({
+    default: { pushEvent: mock.fn() },
+  }),
+});
+mock.module('../modules/projection/actions', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn((id) => ({ type: 'CHANGE_PROJECTION', id })),
+  }),
+});
+mock.module('../modules/modal/actions', {
+  cache: true,
+  exports: {
+    onToggle: mock.fn(() => ({ type: 'MODAL_TOGGLE' })),
+  },
+});
+mock.module('../modules/date/actions', {
+  cache: true,
+  exports: {
+    changeTimeScale: mock.fn((val) => ({ type: 'CHANGE_TIME_SCALE', val })),
+    selectInterval: mock.fn(() => ({ type: 'SELECT_INTERVAL' })),
+    changeAutoInterval: mock.fn((val) => ({ type: 'CHANGE_AUTO_INTERVAL', val })),
+  },
 });
 
-jest.mock('googleTagManager', () => ({
-  __esModule: true,
-  default: { pushEvent: jest.fn() },
-}));
+let capturedMapState;
 
-jest.mock('../modules/projection/actions', () => ({
-  __esModule: true,
-  default: jest.fn((id) => ({ type: 'CHANGE_PROJECTION', id })),
-}));
+let capturedMapDispatch;
 
-jest.mock('../modules/modal/actions', () => ({
-  onToggle: jest.fn(() => ({ type: 'MODAL_TOGGLE' })),
-}));
-
-jest.mock('../modules/date/actions', () => ({
-  changeTimeScale: jest.fn((val) => ({ type: 'CHANGE_TIME_SCALE', val })),
-  selectInterval: jest.fn(() => ({ type: 'SELECT_INTERVAL' })),
-  changeAutoInterval: jest.fn((val) => ({ type: 'CHANGE_AUTO_INTERVAL', val })),
-}));
+let capturedIconListProps;
 
 const ProjectionList = require('./projection').default;
+
 const googleTagManager = require('googleTagManager').default;
+
 const changeProjection = require('../modules/projection/actions').default;
+
 const { onToggle } = require('../modules/modal/actions');
+
 const {
   changeTimeScale: changeTimeScaleAction,
   changeAutoInterval: changeAutoIntervalAction,
@@ -52,10 +75,10 @@ const defaultProps = {
   projectionArray: [],
   isMobile: false,
   layers: [],
-  updateProjection: jest.fn(),
-  onCloseModal: jest.fn(),
-  changeTimeScale: jest.fn(),
-  changeAutoInterval: jest.fn(),
+  updateProjection: mock.fn(),
+  onCloseModal: mock.fn(),
+  changeTimeScale: mock.fn(),
+  changeAutoInterval: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -63,49 +86,49 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   capturedIconListProps = null;
 });
 
 describe('ProjectionList component', () => {
   it('renders IconList with small size on desktop', () => {
     renderComponent();
-    expect(capturedIconListProps.size).toBe('small');
-    expect(capturedIconListProps.active).toBe('geographic');
+    assert.equal(capturedIconListProps.size, 'small');
+    assert.equal(capturedIconListProps.active, 'geographic');
   });
 
   it('renders IconList with large size on mobile', () => {
     renderComponent({ isMobile: true });
-    expect(capturedIconListProps.size).toBe('large');
+    assert.equal(capturedIconListProps.size, 'large');
   });
 
   it('only closes the modal when the same projection is clicked', () => {
-    const updateProjection = jest.fn();
-    const onCloseModal = jest.fn();
+    const updateProjection = mock.fn();
+    const onCloseModal = mock.fn();
     renderComponent({ updateProjection, onCloseModal });
     capturedIconListProps.onClick('geographic');
-    expect(updateProjection).not.toHaveBeenCalled();
-    expect(onCloseModal).toHaveBeenCalled();
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assert.equal(updateProjection.mock.callCount(), 0);
+    assert.ok(onCloseModal.mock.callCount() > 0);
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'change_projection',
       projection: 'geographic',
     });
   });
 
   it('updates projection with daily defaults when no TEMPO layers exist', () => {
-    const updateProjection = jest.fn();
-    const changeTimeScale = jest.fn();
-    const changeAutoInterval = jest.fn();
+    const updateProjection = mock.fn();
+    const changeTimeScale = mock.fn();
+    const changeAutoInterval = mock.fn();
     renderComponent({ updateProjection, changeTimeScale, changeAutoInterval });
     capturedIconListProps.onClick('arctic');
-    expect(updateProjection).toHaveBeenCalledWith('arctic');
-    expect(changeAutoInterval).toHaveBeenCalledWith(false);
-    expect(changeTimeScale).toHaveBeenCalledWith(3);
+    assertCalledWith(updateProjection, 'arctic');
+    assertCalledWith(changeAutoInterval, false);
+    assertCalledWith(changeTimeScale, 3);
   });
 
   it('enables auto interval when visible TEMPO layers support the projection', () => {
-    const changeTimeScale = jest.fn();
-    const changeAutoInterval = jest.fn();
+    const changeTimeScale = mock.fn();
+    const changeAutoInterval = mock.fn();
     const layers = [{
       id: 'TEMPO_NO2',
       visible: true,
@@ -115,8 +138,8 @@ describe('ProjectionList component', () => {
       projection: 'arctic', layers, changeTimeScale, changeAutoInterval,
     });
     capturedIconListProps.onClick('geographic');
-    expect(changeAutoInterval).toHaveBeenCalledWith(true);
-    expect(changeTimeScale).toHaveBeenCalledWith(4);
+    assertCalledWith(changeAutoInterval, true);
+    assertCalledWith(changeTimeScale, 4);
   });
 });
 
@@ -131,11 +154,11 @@ describe('mapStateToProps', () => {
 
   it('uses the default projection array when config has none', () => {
     const result = capturedMapState(makeState());
-    expect(result.projectionArray).toHaveLength(3);
-    expect(result.projectionArray[0].key).toBe('arctic');
-    expect(result.projection).toBe('arctic');
-    expect(result.isMobile).toBe(true);
-    expect(result.layers).toEqual([{ id: 'x' }]);
+    assert.equal(result.projectionArray.length, 3);
+    assert.equal(result.projectionArray[0].key, 'arctic');
+    assert.equal(result.projection, 'arctic');
+    assert.equal(result.isMobile, true);
+    assert.deepEqual(result.layers, [{ id: 'x' }]);
   });
 
   it('builds the projection array from config.ui.projections', () => {
@@ -147,7 +170,7 @@ describe('mapStateToProps', () => {
       },
     };
     const result = capturedMapState(makeState(config));
-    expect(result.projectionArray).toEqual([{
+    assert.deepEqual(result.projectionArray, [{
       text: 'Custom',
       iconClass: ' ui-icon icon-large',
       iconName: 'star',
@@ -161,28 +184,28 @@ describe('mapDispatchToProps', () => {
   let dispatch;
   let props;
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     props = capturedMapDispatch(dispatch);
   });
 
   it('updateProjection dispatches changeProjection', () => {
     props.updateProjection('antarctic');
-    expect(changeProjection).toHaveBeenCalledWith('antarctic');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CHANGE_PROJECTION', id: 'antarctic' });
+    assertCalledWith(changeProjection, 'antarctic');
+    assertCalledWith(dispatch, { type: 'CHANGE_PROJECTION', id: 'antarctic' });
   });
 
   it('onCloseModal dispatches onToggle', () => {
     props.onCloseModal();
-    expect(onToggle).toHaveBeenCalled();
+    assert.ok(onToggle.mock.callCount() > 0);
   });
 
   it('changeTimeScale dispatches the time scale action', () => {
     props.changeTimeScale(3);
-    expect(changeTimeScaleAction).toHaveBeenCalledWith(3);
+    assertCalledWith(changeTimeScaleAction, 3);
   });
 
   it('changeAutoInterval dispatches the auto interval action', () => {
     props.changeAutoInterval(true);
-    expect(changeAutoIntervalAction).toHaveBeenCalledWith(true);
+    assertCalledWith(changeAutoIntervalAction, true);
   });
 });

@@ -2,9 +2,15 @@
 // ---------------------------------------------------------------------------
 // Helpers — reset module between tests that need different localStorage states
 // ---------------------------------------------------------------------------
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { mockImplementationOnce, restoreAllMocks } from '#test/mock';
 
+// local-storage.js checks for a working localStorage when it loads, so load a
+// new copy of it each time.
 function getFreshModule() {
-  jest.resetModules();
+  delete require.cache[require.resolve('./local-storage')];
   return require('./local-storage').default;
 }
 
@@ -15,26 +21,26 @@ function getFreshModule() {
 describe('enabled', () => {
   it('is true when localStorage is available and functional', () => {
     const storage = getFreshModule();
-    expect(storage.enabled).toBe(true);
+    assert.equal(storage.enabled, true);
   });
 
   it('is false when localStorage.setItem throws', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    mock.method(Storage.prototype, 'setItem', () => {
       throw new Error('Storage disabled');
     });
     const storage = getFreshModule();
-    expect(storage.enabled).toBe(false);
-    jest.restoreAllMocks();
+    assert.equal(storage.enabled, false);
+    restoreAllMocks();
   });
 
   it('logs a warning when localStorage throws', () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const warnSpy = mock.method(console, 'warn', () => {});
+    mock.method(Storage.prototype, 'setItem', () => {
       throw new Error('Storage disabled');
     });
     getFreshModule();
-    expect(warnSpy).toHaveBeenCalledWith('Local storage disabled.');
-    jest.restoreAllMocks();
+    assertCalledWith(warnSpy, 'Local storage disabled.');
+    restoreAllMocks();
   });
 
   it('is undefined when window.localStorage is falsy', () => {
@@ -45,7 +51,7 @@ describe('enabled', () => {
       writable: true,
     });
     const storage = getFreshModule();
-    expect(storage.enabled).toBeUndefined();
+    assert.equal(storage.enabled, undefined);
     Object.defineProperty(window, 'localStorage', originalLocalStorage);
   });
 });
@@ -59,75 +65,75 @@ describe('keys', () => {
   beforeEach(() => { storage = getFreshModule(); });
 
   it('exports RECENT_LAYERS key', () => {
-    expect(storage.keys.RECENT_LAYERS).toBe('recentLayers');
+    assert.equal(storage.keys.RECENT_LAYERS, 'recentLayers');
   });
 
   it('exports LOCATION_SEARCH_COLLAPSED key', () => {
-    expect(storage.keys.LOCATION_SEARCH_COLLAPSED).toBe('locationSearchState');
+    assert.equal(storage.keys.LOCATION_SEARCH_COLLAPSED, 'locationSearchState');
   });
 
   it('exports DISMISSED_EVENT_VIS_ALERT key', () => {
-    expect(storage.keys.DISMISSED_EVENT_VIS_ALERT).toBe('dismissedEventVisibilityAlert');
+    assert.equal(storage.keys.DISMISSED_EVENT_VIS_ALERT, 'dismissedEventVisibilityAlert');
   });
 
   it('exports DISMISSED_COMPARE_ALERT key', () => {
-    expect(storage.keys.DISMISSED_COMPARE_ALERT).toBe('dismissedCompareAlert');
+    assert.equal(storage.keys.DISMISSED_COMPARE_ALERT, 'dismissedCompareAlert');
   });
 
   it('exports DISMISSED_DISTRACTION_FREE_ALERT key', () => {
-    expect(storage.keys.DISMISSED_DISTRACTION_FREE_ALERT).toBe('dismissedDistractionFreeAlert');
+    assert.equal(storage.keys.DISMISSED_DISTRACTION_FREE_ALERT, 'dismissedDistractionFreeAlert');
   });
 
   it('exports DISSMISSED_DDV_ZOOM_ALERT key', () => {
-    expect(storage.keys.DISSMISSED_DDV_ZOOM_ALERT).toBe('dismissedDDVZoomAlert');
+    assert.equal(storage.keys.DISSMISSED_DDV_ZOOM_ALERT, 'dismissedDDVZoomAlert');
   });
 
   it('exports DISSMISSED_DDV_LOCATION_ALERT key', () => {
-    expect(storage.keys.DISSMISSED_DDV_LOCATION_ALERT).toBe('dismissedDDVLocationAlert');
+    assert.equal(storage.keys.DISSMISSED_DDV_LOCATION_ALERT, 'dismissedDDVLocationAlert');
   });
 
   it('exports GLOBAL_TEMPERATURE_UNIT key', () => {
-    expect(storage.keys.GLOBAL_TEMPERATURE_UNIT).toBe('globalTemperatureUnit');
+    assert.equal(storage.keys.GLOBAL_TEMPERATURE_UNIT, 'globalTemperatureUnit');
   });
 
   it('exports HIDE_TOUR key', () => {
-    expect(storage.keys.HIDE_TOUR).toBe('hideTour');
+    assert.equal(storage.keys.HIDE_TOUR, 'hideTour');
   });
 
   it('exports HIDE_EDS_WARNING key', () => {
-    expect(storage.keys.HIDE_EDS_WARNING).toBe('hideEDS');
+    assert.equal(storage.keys.HIDE_EDS_WARNING, 'hideEDS');
   });
 
   it('exports SIDEBAR_COLLAPSED key', () => {
-    expect(storage.keys.SIDEBAR_COLLAPSED).toBe('sidebarState');
+    assert.equal(storage.keys.SIDEBAR_COLLAPSED, 'sidebarState');
   });
 
   it('exports COORDINATE_FORMAT key', () => {
-    expect(storage.keys.COORDINATE_FORMAT).toBe('coordinateFormat');
+    assert.equal(storage.keys.COORDINATE_FORMAT, 'coordinateFormat');
   });
 
   it('exports NOTIFICATION_OUTAGE key', () => {
-    expect(storage.keys.NOTIFICATION_OUTAGE).toBe('outage');
+    assert.equal(storage.keys.NOTIFICATION_OUTAGE, 'outage');
   });
 
   it('exports NOTIFICATION_ALERT key', () => {
-    expect(storage.keys.NOTIFICATION_ALERT).toBe('alert');
+    assert.equal(storage.keys.NOTIFICATION_ALERT, 'alert');
   });
 
   it('exports NOTIFICATION_MSG key', () => {
-    expect(storage.keys.NOTIFICATION_MSG).toBe('message');
+    assert.equal(storage.keys.NOTIFICATION_MSG, 'message');
   });
 
   it('exports GROUP_OVERLAYS key', () => {
-    expect(storage.keys.GROUP_OVERLAYS).toBe('groupOverlays');
+    assert.equal(storage.keys.GROUP_OVERLAYS, 'groupOverlays');
   });
 
   it('exports ALWAYS_SHOW_DATELINES key', () => {
-    expect(storage.keys.ALWAYS_SHOW_DATELINES).toBe('alwaysShowDatelines');
+    assert.equal(storage.keys.ALWAYS_SHOW_DATELINES, 'alwaysShowDatelines');
   });
 
   it('exports ALLOW_GRANULE_REORDER key', () => {
-    expect(storage.keys.ALLOW_GRANULE_REORDER).toBe('allowGranuleReorder');
+    assert.equal(storage.keys.ALLOW_GRANULE_REORDER, 'allowGranuleReorder');
   });
 });
 
@@ -141,23 +147,23 @@ describe('getItem()', () => {
   it('returns the stored value when localStorage is enabled', () => {
     const storage = getFreshModule();
     localStorage.setItem('testKey', 'testValue');
-    expect(storage.getItem('testKey')).toBe('testValue');
+    assert.equal(storage.getItem('testKey'), 'testValue');
   });
 
   it('returns null when key does not exist', () => {
     const storage = getFreshModule();
-    expect(storage.getItem('nonexistent')).toBeNull();
+    assert.equal(storage.getItem('nonexistent'), null);
   });
 
   it('returns false when localStorage is disabled', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    mockImplementationOnce(mock.method(Storage.prototype, 'setItem'), () => {
       throw new Error('disabled');
     });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
     const storage = getFreshModule();
-    jest.restoreAllMocks();
+    restoreAllMocks();
     // enabled is false so getItem returns false (false && ...)
-    expect(storage.getItem('anyKey')).toBe(false);
+    assert.equal(storage.getItem('anyKey'), false);
   });
 });
 
@@ -171,30 +177,30 @@ describe('setItem()', () => {
   it('stores a value in localStorage when enabled', () => {
     const storage = getFreshModule();
     storage.setItem('myKey', 'myValue');
-    expect(localStorage.getItem('myKey')).toBe('myValue');
+    assert.equal(localStorage.getItem('myKey'), 'myValue');
   });
 
   it('does not throw when localStorage is disabled', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    mockImplementationOnce(mock.method(Storage.prototype, 'setItem'), () => {
       throw new Error('disabled');
     });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
     const storage = getFreshModule();
-    jest.restoreAllMocks();
-    expect(() => storage.setItem('key', 'value')).not.toThrow();
+    restoreAllMocks();
+    assert.doesNotThrow(() => storage.setItem('key', 'value'));
   });
 
   it('does not write to localStorage when disabled', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    mockImplementationOnce(mock.method(Storage.prototype, 'setItem'), () => {
       throw new Error('disabled');
     });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
     const storage = getFreshModule();
-    jest.restoreAllMocks();
-    const setItemSpy = jest.spyOn(Storage.prototype, 'setItem');
+    restoreAllMocks();
+    const setItemSpy = mock.method(Storage.prototype, 'setItem');
     storage.setItem('key', 'value');
-    expect(setItemSpy).not.toHaveBeenCalled();
-    setItemSpy.mockRestore();
+    assert.equal(setItemSpy.mock.callCount(), 0);
+    setItemSpy.mock.restore();
   });
 });
 
@@ -209,29 +215,29 @@ describe('removeItem()', () => {
     const storage = getFreshModule();
     localStorage.setItem('removeMe', 'yes');
     storage.removeItem('removeMe');
-    expect(localStorage.getItem('removeMe')).toBeNull();
+    assert.equal(localStorage.getItem('removeMe'), null);
   });
 
   it('does not throw when localStorage is disabled', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    mockImplementationOnce(mock.method(Storage.prototype, 'setItem'), () => {
       throw new Error('disabled');
     });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
     const storage = getFreshModule();
-    jest.restoreAllMocks();
-    expect(() => storage.removeItem('key')).not.toThrow();
+    restoreAllMocks();
+    assert.doesNotThrow(() => storage.removeItem('key'));
   });
 
   it('does not call localStorage.removeItem when disabled', () => {
-    jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    mockImplementationOnce(mock.method(Storage.prototype, 'setItem'), () => {
       throw new Error('disabled');
     });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
     const storage = getFreshModule();
-    jest.restoreAllMocks();
-    const removeItemSpy = jest.spyOn(Storage.prototype, 'removeItem');
+    restoreAllMocks();
+    const removeItemSpy = mock.method(Storage.prototype, 'removeItem');
     storage.removeItem('key');
-    expect(removeItemSpy).not.toHaveBeenCalled();
-    removeItemSpy.mockRestore();
+    assert.equal(removeItemSpy.mock.callCount(), 0);
+    removeItemSpy.mock.restore();
   });
 });

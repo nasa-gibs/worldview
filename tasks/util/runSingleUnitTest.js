@@ -1,4 +1,4 @@
-const { execSync } = require('child_process')
+const { execFileSync } = require('child_process')
 const { globSync } = require('glob')
 const fs = require('fs')
 
@@ -8,14 +8,11 @@ if (!tag) {
   throw new Error('Please provide a tag to run the test.')
 }
 
-const testMatchPattern = '**/?(*.)test.js'
-
-const testFiles = globSync(testMatchPattern)
+const testFiles = globSync('web/js/**/*.test.js')
 
 const filesContainingTag = testFiles.filter((file) => {
   const fileContent = fs.readFileSync(file, 'utf8')
-  const regex = new RegExp(`\\[${tag}\\]`, 'g')
-  return regex.test(fileContent)
+  return fileContent.includes(`[${tag}]`)
 })
 
 if (filesContainingTag.length === 0) {
@@ -23,10 +20,12 @@ if (filesContainingTag.length === 0) {
 }
 
 try {
-  const testPathPatterns = filesContainingTag.map(file => `"${file.replace(/\\/g, '\\\\')}"`).join('|')
-  const testNamePattern = tag
-  const command = `jest --testPathPatterns="${testPathPatterns}" --testNamePattern="${testNamePattern}"`
-  execSync(command, { stdio: 'inherit' })
+  const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  execFileSync(process.execPath, [
+    'tasks/util/runUnitTests.js',
+    ...filesContainingTag,
+    `--test-name-pattern=\\[${escapedTag}\\]`,
+  ], { stdio: 'inherit' })
 } catch (error) {
   throw new Error(error.status)
 }

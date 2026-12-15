@@ -1,7 +1,19 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import configureStore from 'redux-mock-store';
 import {thunk} from 'redux-thunk';
 
-import toggleDistractionFreeMode, {
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+
+const {
+  default: toggleDistractionFreeMode,
   toggleKioskMode,
   toggleStaticMap,
   toggleReadyForKioskAnimation,
@@ -10,9 +22,8 @@ import toggleDistractionFreeMode, {
   setEICMeasurementAborted,
   setTravelMode,
   setEICLegacy,
-} from './actions';
-
-import {
+} = require('./actions');
+const {
   TOGGLE_DISTRACTION_FREE_MODE,
   TOGGLE_KIOSK_MODE,
   DISPLAY_STATIC_MAP,
@@ -22,22 +33,17 @@ import {
   SET_EIC_MEASUREMENT_ABORTED,
   SET_TRAVELING_HYPERWALL,
   SET_EIC_LEGACY,
-} from './constants';
-
-import { CLOSE as CLOSE_MODAL } from '../modal/constants';
-
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
-
-import googleTagManager from 'googleTagManager';
+} = require('./constants');
+const { CLOSE: CLOSE_MODAL } = require('../modal/constants');
+const googleTagManager = require('googleTagManager');
 
 const middleware = [thunk];
+
 const mockStore = configureStore(middleware);
 
 describe('toggleDistractionFreeMode', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('dispatches TOGGLE_DISTRACTION_FREE_MODE with true when distraction free mode is inactive and modal is closed', () => {
@@ -49,8 +55,8 @@ describe('toggleDistractionFreeMode', () => {
     store.dispatch(toggleDistractionFreeMode());
 
     const actions = store.getActions();
-    expect(actions).toHaveLength(1);
-    expect(actions[0]).toEqual({
+    assert.equal(actions.length, 1);
+    assert.deepEqual(actions[0], {
       type: TOGGLE_DISTRACTION_FREE_MODE,
       isDistractionFreeModeActive: true,
     });
@@ -64,7 +70,7 @@ describe('toggleDistractionFreeMode', () => {
 
     store.dispatch(toggleDistractionFreeMode());
 
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'init_distraction_free_mode',
     });
   });
@@ -77,7 +83,7 @@ describe('toggleDistractionFreeMode', () => {
 
     store.dispatch(toggleDistractionFreeMode());
 
-    expect(googleTagManager.pushEvent).not.toHaveBeenCalled();
+    assert.equal(googleTagManager.pushEvent.mock.callCount(), 0);
   });
 
   it('dispatches TOGGLE_DISTRACTION_FREE_MODE with false when distraction free mode is active', () => {
@@ -89,8 +95,8 @@ describe('toggleDistractionFreeMode', () => {
     store.dispatch(toggleDistractionFreeMode());
 
     const actions = store.getActions();
-    expect(actions).toHaveLength(1);
-    expect(actions[0]).toEqual({
+    assert.equal(actions.length, 1);
+    assert.deepEqual(actions[0], {
       type: TOGGLE_DISTRACTION_FREE_MODE,
       isDistractionFreeModeActive: false,
     });
@@ -105,12 +111,12 @@ describe('toggleDistractionFreeMode', () => {
     store.dispatch(toggleDistractionFreeMode());
 
     const actions = store.getActions();
-    expect(actions).toHaveLength(2);
-    expect(actions[0]).toEqual({
+    assert.equal(actions.length, 2);
+    assert.deepEqual(actions[0], {
       type: TOGGLE_DISTRACTION_FREE_MODE,
       isDistractionFreeModeActive: true,
     });
-    expect(actions[1]).toEqual({ type: CLOSE_MODAL });
+    assert.deepEqual(actions[1], { type: CLOSE_MODAL });
   });
 
   it('does not dispatch CLOSE_MODAL when distraction free mode is active and modal is open', () => {
@@ -122,8 +128,8 @@ describe('toggleDistractionFreeMode', () => {
     store.dispatch(toggleDistractionFreeMode());
 
     const actions = store.getActions();
-    expect(actions).toHaveLength(1);
-    expect(actions[0].type).toBe(TOGGLE_DISTRACTION_FREE_MODE);
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].type, TOGGLE_DISTRACTION_FREE_MODE);
   });
 
   it('does not dispatch CLOSE_MODAL when distraction free mode is inactive and modal is closed', () => {
@@ -135,21 +141,21 @@ describe('toggleDistractionFreeMode', () => {
     store.dispatch(toggleDistractionFreeMode());
 
     const actions = store.getActions();
-    expect(actions).toHaveLength(1);
-    expect(actions[0].type).toBe(TOGGLE_DISTRACTION_FREE_MODE);
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].type, TOGGLE_DISTRACTION_FREE_MODE);
   });
 });
 
 describe('toggleKioskMode', () => {
   it('returns the correct action when isActive is true', () => {
-    expect(toggleKioskMode(true)).toEqual({
+    assert.deepEqual(toggleKioskMode(true), {
       type: TOGGLE_KIOSK_MODE,
       isActive: true,
     });
   });
 
   it('returns the correct action when isActive is false', () => {
-    expect(toggleKioskMode(false)).toEqual({
+    assert.deepEqual(toggleKioskMode(false), {
       type: TOGGLE_KIOSK_MODE,
       isActive: false,
     });
@@ -158,14 +164,14 @@ describe('toggleKioskMode', () => {
 
 describe('toggleStaticMap', () => {
   it('returns the correct action when isActive is true', () => {
-    expect(toggleStaticMap(true)).toEqual({
+    assert.deepEqual(toggleStaticMap(true), {
       type: DISPLAY_STATIC_MAP,
       isActive: true,
     });
   });
 
   it('returns the correct action when isActive is false', () => {
-    expect(toggleStaticMap(false)).toEqual({
+    assert.deepEqual(toggleStaticMap(false), {
       type: DISPLAY_STATIC_MAP,
       isActive: false,
     });
@@ -174,14 +180,14 @@ describe('toggleStaticMap', () => {
 
 describe('toggleReadyForKioskAnimation', () => {
   it('returns the correct action when toggleAnimation is true', () => {
-    expect(toggleReadyForKioskAnimation(true)).toEqual({
+    assert.deepEqual(toggleReadyForKioskAnimation(true), {
       type: READY_FOR_KIOSK_ANIMATION,
       toggleAnimation: true,
     });
   });
 
   it('returns the correct action when toggleAnimation is false', () => {
-    expect(toggleReadyForKioskAnimation(false)).toEqual({
+    assert.deepEqual(toggleReadyForKioskAnimation(false), {
       type: READY_FOR_KIOSK_ANIMATION,
       toggleAnimation: false,
     });
@@ -190,14 +196,14 @@ describe('toggleReadyForKioskAnimation', () => {
 
 describe('toggleCheckedAnimationAvailability', () => {
   it('returns the correct action when toggleCheck is true', () => {
-    expect(toggleCheckedAnimationAvailability(true)).toEqual({
+    assert.deepEqual(toggleCheckedAnimationAvailability(true), {
       type: CHECK_ANIMATION_AVAILABILITY,
       toggleCheck: true,
     });
   });
 
   it('returns the correct action when toggleCheck is false', () => {
-    expect(toggleCheckedAnimationAvailability(false)).toEqual({
+    assert.deepEqual(toggleCheckedAnimationAvailability(false), {
       type: CHECK_ANIMATION_AVAILABILITY,
       toggleCheck: false,
     });
@@ -206,7 +212,7 @@ describe('toggleCheckedAnimationAvailability', () => {
 
 describe('setEICMeasurementComplete', () => {
   it('returns the correct action', () => {
-    expect(setEICMeasurementComplete()).toEqual({
+    assert.deepEqual(setEICMeasurementComplete(), {
       type: SET_EIC_MEASUREMENT_COMPLETE,
     });
   });
@@ -214,7 +220,7 @@ describe('setEICMeasurementComplete', () => {
 
 describe('setEICMeasurementAborted', () => {
   it('returns the correct action', () => {
-    expect(setEICMeasurementAborted()).toEqual({
+    assert.deepEqual(setEICMeasurementAborted(), {
       type: SET_EIC_MEASUREMENT_ABORTED,
     });
   });
@@ -222,14 +228,14 @@ describe('setEICMeasurementAborted', () => {
 
 describe('setTravelMode', () => {
   it('returns the correct action with a travelMode value', () => {
-    expect(setTravelMode('hyperwall')).toEqual({
+    assert.deepEqual(setTravelMode('hyperwall'), {
       type: SET_TRAVELING_HYPERWALL,
       travelMode: 'hyperwall',
     });
   });
 
   it('returns the correct action with a falsy travelMode value', () => {
-    expect(setTravelMode(false)).toEqual({
+    assert.deepEqual(setTravelMode(false), {
       type: SET_TRAVELING_HYPERWALL,
       travelMode: false,
     });
@@ -238,14 +244,14 @@ describe('setTravelMode', () => {
 
 describe('setEICLegacy', () => {
   it('returns the correct action when isLegacy is true', () => {
-    expect(setEICLegacy(true)).toEqual({
+    assert.deepEqual(setEICLegacy(true), {
       type: SET_EIC_LEGACY,
       isLegacy: true,
     });
   });
 
   it('returns the correct action when isLegacy is false', () => {
-    expect(setEICLegacy(false)).toEqual({
+    assert.deepEqual(setEICLegacy(false), {
       type: SET_EIC_LEGACY,
       isLegacy: false,
     });

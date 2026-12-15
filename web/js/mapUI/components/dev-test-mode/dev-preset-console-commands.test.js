@@ -1,69 +1,83 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertHasClass, assertHasStyle, assertInDocument } from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import PresetConsoleCommands from './dev-preset-console-commands';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ id, className }) => (
-    <span id={id} className={className} data-testid="font-awesome-icon" />
-  ),
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ id, className }) => (
+      <span id={id} className={className} data-testid="font-awesome-icon" />
+    ),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({
+      children, onClick, style, className,
+    }) => (
+      <button
+        type="button"
+        onClick={onClick}
+        style={style}
+        className={className}
+        data-testid={`button-${children.toString().trim()
+          .toLowerCase()
+          .replace(/\s+/g, '-')}`}
+      >
+        {children}
+      </button>
+    ),
+    UncontrolledTooltip: ({
+      children, id, target, placement,
+    }) => (
+      <div
+        data-testid="uncontrolled-tooltip"
+        data-id={id}
+        data-target={target}
+        data-placement={placement}
+      >
+        {children}
+      </div>
+    ),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transformExtent: mock.fn((extent) => extent),
+  },
+});
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => [{ id: 'layer-1' }, { id: 'layer-2' }]),
+  },
+});
 
-jest.mock('reactstrap', () => ({
-  Button: ({
-    children, onClick, style, className,
-  }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      style={style}
-      className={className}
-      data-testid={`button-${children.toString().trim()
-        .toLowerCase()
-        .replace(/\s+/g, '-')}`}
-    >
-      {children}
-    </button>
-  ),
-  UncontrolledTooltip: ({
-    children, id, target, placement,
-  }) => (
-    <div
-      data-testid="uncontrolled-tooltip"
-      data-id={id}
-      data-target={target}
-      data-placement={placement}
-    >
-      {children}
-    </div>
-  ),
-}));
-
-jest.mock('ol/proj', () => ({
-  transformExtent: jest.fn((extent) => extent),
-}));
-
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => [{ id: 'layer-1' }, { id: 'layer-2' }]),
-}));
-
-import { transformExtent } from 'ol/proj';
+const { default: PresetConsoleCommands } = require('./dev-preset-console-commands');
+const { transformExtent } = require('ol/proj');
 
 const mockStore = configureMockStore();
 
 const mockView = {
-  getZoom: jest.fn(() => 5),
-  calculateExtent: jest.fn(() => [-180, -90, 180, 90]),
+  getZoom: mock.fn(() => 5),
+  calculateExtent: mock.fn(() => [-180, -90, 180, 90]),
 };
 
 const mockMap = {
-  getView: jest.fn(() => mockView),
-  getSize: jest.fn(() => [800, 600]),
+  getView: mock.fn(() => mockView),
+  getSize: mock.fn(() => [800, 600]),
 };
 
 const mockActiveLayers = [{ id: 'layer-1' }, { id: 'layer-2' }];
+
 const mockParameters = { proj: 'geographic', t: '2024-01-01' };
 
 function buildStore(overrides = {}) {
@@ -87,126 +101,126 @@ function renderComponent(storeOverride) {
 
 describe('PresetConsoleCommands', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-    jest.spyOn(console, 'table').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'log', () => {});
+    mock.method(console, 'table', () => {});
   });
 
   afterEach(() => {
-    console.log.mockRestore();
-    console.table.mockRestore();
+    console.log.mock.restore();
+    console.table.mock.restore();
   });
 
   describe('Rendering', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders the "Preset Console Commands" heading', () => {
       renderComponent();
-      expect(screen.getByText('Preset Console Commands')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Preset Console Commands'));
     });
 
     it('renders the heading as an h5 element', () => {
       renderComponent();
-      expect(screen.getByText('Preset Console Commands').tagName).toBe('H5');
+      assert.equal(screen.getByText('Preset Console Commands').tagName, 'H5');
     });
 
     it('renders the info icon', () => {
       renderComponent();
-      expect(screen.getByTestId('font-awesome-icon')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('font-awesome-icon'));
     });
 
     it('renders the tooltip with correct id', () => {
       renderComponent();
-      expect(screen.getByTestId('uncontrolled-tooltip')).toHaveAttribute('data-id', 'console-test-tooltip');
+      assertHasAttribute(screen.getByTestId('uncontrolled-tooltip'), 'data-id', 'console-test-tooltip');
     });
 
     it('renders the tooltip with correct target', () => {
       renderComponent();
-      expect(screen.getByTestId('uncontrolled-tooltip')).toHaveAttribute('data-target', 'console-test-info-icon');
+      assertHasAttribute(screen.getByTestId('uncontrolled-tooltip'), 'data-target', 'console-test-info-icon');
     });
 
     it('renders the tooltip with placement "right"', () => {
       renderComponent();
-      expect(screen.getByTestId('uncontrolled-tooltip')).toHaveAttribute('data-placement', 'right');
+      assertHasAttribute(screen.getByTestId('uncontrolled-tooltip'), 'data-placement', 'right');
     });
 
     it('renders the tooltip with the correct content', () => {
       renderComponent();
-      expect(screen.getByText('Print preset commands to the console.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Print preset commands to the console.'));
     });
 
     it('renders the "Get Zoom" button', () => {
       renderComponent();
-      expect(screen.getByText('Get Zoom')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Get Zoom'));
     });
 
     it('renders the "Get Visible Extent" button', () => {
       renderComponent();
-      expect(screen.getByText('Get Visible Extent')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Get Visible Extent'));
     });
 
     it('renders the "Get Active Layers" button', () => {
       renderComponent();
-      expect(screen.getByText('Get Active Layers')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Get Active Layers'));
     });
 
     it('renders the "Get Parameters" button', () => {
       renderComponent();
-      expect(screen.getByText('Get Parameters')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Get Parameters'));
     });
 
     it('renders all four buttons', () => {
       renderComponent();
-      expect(screen.getAllByRole('button')).toHaveLength(4);
+      assert.equal(screen.getAllByRole('button').length, 4);
     });
 
     it('renders the horizontal divider span', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('span.border-top')).toBeInTheDocument();
+      assertInDocument(container.querySelector('span.border-top'));
     });
   });
 
   describe('Layout and CSS classes', () => {
     it('renders the outer wrapper with correct flex classes', () => {
       const { container } = renderComponent();
-      expect(container.firstChild).toHaveClass('d-flex', 'flex-column', 'justify-content-center', 'align-items-center', 'w-100', 'mt-3');
+      assertHasClass(container.firstChild, 'd-flex', 'flex-column', 'justify-content-center', 'align-items-center', 'w-100', 'mt-3');
     });
 
     it('renders the inner header row with correct flex classes', () => {
       const { container } = renderComponent();
       const innerRow = container.querySelector('.d-flex.flex-row');
-      expect(innerRow).toBeInTheDocument();
-      expect(innerRow).toHaveClass('justify-content-center', 'align-items-center');
+      assertInDocument(innerRow);
+      assertHasClass(innerRow, 'justify-content-center', 'align-items-center');
     });
 
     it('renders the heading with correct classes', () => {
       renderComponent();
-      expect(screen.getByText('Preset Console Commands')).toHaveClass('h5', 'fw-bold', 'd-inline-block', 'me-1');
+      assertHasClass(screen.getByText('Preset Console Commands'), 'h5', 'fw-bold', 'd-inline-block', 'me-1');
     });
 
     it('renders "Get Zoom" button with mb-3 class', () => {
       renderComponent();
-      expect(screen.getByTestId('button-get-zoom')).toHaveClass('mb-3');
+      assertHasClass(screen.getByTestId('button-get-zoom'), 'mb-3');
     });
 
     it('renders "Get Visible Extent" button with mb-3 class', () => {
       renderComponent();
-      expect(screen.getByTestId('button-get-visible-extent')).toHaveClass('mb-3');
+      assertHasClass(screen.getByTestId('button-get-visible-extent'), 'mb-3');
     });
 
     it('renders all buttons with the correct background color', () => {
       renderComponent();
       screen.getAllByRole('button').forEach((button) => {
-        expect(button).toHaveStyle({ backgroundColor: '#d54e21' });
+        assertHasStyle(button, { backgroundColor: '#d54e21' });
       });
     });
 
     it('renders all buttons with 48% width', () => {
       renderComponent();
       screen.getAllByRole('button').forEach((button) => {
-        expect(button).toHaveStyle({ width: '48%' });
+        assertHasStyle(button, { width: '48%' });
       });
     });
   });
@@ -215,25 +229,25 @@ describe('PresetConsoleCommands', () => {
     it('calls map.getView().getZoom() when "Get Zoom" is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Zoom'));
-      expect(mockView.getZoom).toHaveBeenCalledTimes(1);
+      assert.equal(mockView.getZoom.mock.callCount(), 1);
     });
 
     it('logs the zoom level when "Get Zoom" is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Zoom'));
-      expect(console.log).toHaveBeenCalledWith(5);
+      assertCalledWith(console.log, 5);
     });
 
     it('logs the correct zoom value from the map view', () => {
-      mockView.getZoom.mockReturnValue(8);
+      mockView.getZoom.mock.mockImplementation(() => 8);
       renderComponent();
       fireEvent.click(screen.getByText('Get Zoom'));
-      expect(console.log).toHaveBeenCalledWith(8);
+      assertCalledWith(console.log, 8);
     });
 
     it('does not call console.log before "Get Zoom" is clicked', () => {
       renderComponent();
-      expect(console.log).not.toHaveBeenCalled();
+      assert.equal(console.log.mock.callCount(), 0);
     });
   });
 
@@ -241,46 +255,46 @@ describe('PresetConsoleCommands', () => {
     it('calls map.getView().calculateExtent() with map size when "Get Visible Extent" is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(mockView.calculateExtent).toHaveBeenCalledWith([800, 600]);
+      assertCalledWith(mockView.calculateExtent, [800, 600]);
     });
 
     it('logs the EPSG:4326 header', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(console.log).toHaveBeenCalledWith('------ESPG:4326------');
+      assertCalledWith(console.log, '------ESPG:4326------');
     });
 
     it('logs the EPSG:3857 header', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(console.log).toHaveBeenCalledWith('------ESPG:3857------');
+      assertCalledWith(console.log, '------ESPG:3857------');
     });
 
     it('calls console.table with the raw extent', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(console.table).toHaveBeenCalledWith([-180, -90, 180, 90]);
+      assertCalledWith(console.table, [-180, -90, 180, 90]);
     });
 
     it('calls transformExtent with correct arguments', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(transformExtent).toHaveBeenCalledWith([-180, -90, 180, 90], 'EPSG:4326', 'EPSG:3857');
+      assertCalledWith(transformExtent, [-180, -90, 180, 90], 'EPSG:4326', 'EPSG:3857');
     });
 
     it('calls console.table with the transformed extent', () => {
       const transformed = [100, 200, 300, 400];
-      transformExtent.mockReturnValue(transformed);
+      transformExtent.mock.mockImplementation(returns(transformed));
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(console.table).toHaveBeenCalledWith(transformed);
+      assertCalledWith(console.table, transformed);
     });
 
     it('calls console.log twice and console.table twice', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Visible Extent'));
-      expect(console.log).toHaveBeenCalledTimes(2);
-      expect(console.table).toHaveBeenCalledTimes(2);
+      assert.equal(console.log.mock.callCount(), 2);
+      assert.equal(console.table.mock.callCount(), 2);
     });
   });
 
@@ -288,18 +302,18 @@ describe('PresetConsoleCommands', () => {
     it('logs activeLayers when "Get Active Layers" is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Active Layers'));
-      expect(console.log).toHaveBeenCalledWith(mockActiveLayers);
+      assertCalledWith(console.log, mockActiveLayers);
     });
 
     it('does not call console.log before "Get Active Layers" is clicked', () => {
       renderComponent();
-      expect(console.log).not.toHaveBeenCalled();
+      assert.equal(console.log.mock.callCount(), 0);
     });
 
     it('calls console.log exactly once when clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Active Layers'));
-      expect(console.log).toHaveBeenCalledTimes(1);
+      assert.equal(console.log.mock.callCount(), 1);
     });
   });
 
@@ -307,25 +321,25 @@ describe('PresetConsoleCommands', () => {
     it('logs parameters when "Get Parameters" is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Parameters'));
-      expect(console.log).toHaveBeenCalledWith(mockParameters);
+      assertCalledWith(console.log, mockParameters);
     });
 
     it('does not call console.log before "Get Parameters" is clicked', () => {
       renderComponent();
-      expect(console.log).not.toHaveBeenCalled();
+      assert.equal(console.log.mock.callCount(), 0);
     });
 
     it('logs updated parameters when the store has different values', () => {
       const customParams = { proj: 'arctic', t: '2020-06-15' };
       renderComponent(buildStore({ parameters: customParams }));
       fireEvent.click(screen.getByText('Get Parameters'));
-      expect(console.log).toHaveBeenCalledWith(customParams);
+      assertCalledWith(console.log, customParams);
     });
 
     it('calls console.log exactly once when clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByText('Get Parameters'));
-      expect(console.log).toHaveBeenCalledTimes(1);
+      assert.equal(console.log.mock.callCount(), 1);
     });
   });
 });

@@ -1,60 +1,82 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasClass, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <svg data-testid={`icon-${icon}`} />,
-}));
-
-jest.mock('../../util/monospace-date', () => function MockMonospaceDate({ date }) {
-  return <span data-testid="monospace-date">{date}</span>;
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <svg data-testid={`icon-${icon}`} />,
+  },
+});
+mock.module('../../util/monospace-date', {
+  cache: true,
+  exports: {
+    default: function MockMonospaceDate({ date }) {
+      return <span data-testid="monospace-date">{date}</span>;
+    },
+  },
+});
+mock.module('../../../modules/date/util', {
+  cache: true,
+  exports: {
+    formatDisplayDate: mock.fn((date) => `FMT:${date.toISOString().slice(0, 10)}`),
+  },
+});
+mock.module('../../../modules/layers/util', {
+  cache: true,
+  exports: {
+    datesInDateRanges: mock.fn(() => []),
+  },
+});
+mock.module('../../../util/util', {
+  cache: true,
+  exports: {
+    events: { on: mock.fn(), off: mock.fn() },
+    getUTCNumbers: mock.fn((date, prefix) => ({
+      [`${prefix}Year`]: date.getUTCFullYear(),
+      [`${prefix}Month`]: date.getUTCMonth(),
+      [`${prefix}Day`]: date.getUTCDate(),
+      [`${prefix}Hour`]: date.getUTCHours(),
+      [`${prefix}Minute`]: date.getUTCMinutes(),
+    })),
+    getTimezoneOffsetDate: mock.fn(
+      (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000),
+    ),
+    encodeId: mock.fn((id) => id),
+  },
+});
+mock.module('./coverage-item-container', {
+  cache: true,
+  exports: {
+    default: function MockCIC(props) {
+      capturedContainerProps = props;
+      return (
+        <div
+          data-testid="coverage-item-container"
+          data-layer-id={props.layer.id}
+          data-need-date-range={String(props.needDateRangeBuilt)}
+          data-layer-period={props.layerPeriod}
+          data-axis-width={String(props.axisWidth)}
+          data-position-transform={String(props.positionTransformX)}
+        />
+      );
+    },
+  },
 });
 
-jest.mock('../../../modules/date/util', () => ({
-  formatDisplayDate: jest.fn((date) => `FMT:${date.toISOString().slice(0, 10)}`),
-}));
-
-jest.mock('../../../modules/layers/util', () => ({
-  datesInDateRanges: jest.fn(() => []),
-}));
-
-jest.mock('../../../util/util', () => ({
-  events: { on: jest.fn(), off: jest.fn() },
-  getUTCNumbers: jest.fn((date, prefix) => ({
-    [`${prefix}Year`]: date.getUTCFullYear(),
-    [`${prefix}Month`]: date.getUTCMonth(),
-    [`${prefix}Day`]: date.getUTCDate(),
-    [`${prefix}Hour`]: date.getUTCHours(),
-    [`${prefix}Minute`]: date.getUTCMinutes(),
-  })),
-  getTimezoneOffsetDate: jest.fn(
-    (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000),
-  ),
-  encodeId: jest.fn((id) => id),
-}));
+const util = require('../../../util/util');
+const { datesInDateRanges } = require('../../../modules/layers/util');
+const { default: CoverageItemList } = require('./coverage-item-list');
 
 // Capture the last set of props passed to CoverageItemContainer.
 // Assignment happens during React render (not at mock-factory time), so
 // `let` here is TDZ-safe — the variable is initialized before any render runs.
 let capturedContainerProps = null;
-jest.mock('./coverage-item-container', () => function MockCIC(props) {
-  capturedContainerProps = props;
-  return (
-    <div
-      data-testid="coverage-item-container"
-      data-layer-id={props.layer.id}
-      data-need-date-range={String(props.needDateRangeBuilt)}
-      data-layer-period={props.layerPeriod}
-      data-axis-width={String(props.axisWidth)}
-      data-position-transform={String(props.positionTransformX)}
-    />
-  );
-});
-
-import util from '../../../util/util';
-import { datesInDateRanges } from '../../../modules/layers/util';
-import CoverageItemList from './coverage-item-list';
 
 const appNow = new Date('2021-01-01T00:00:00Z');
 
@@ -76,7 +98,7 @@ const defaultProps = {
   axisWidth: 800,
   backDate: '2020-12-31',
   frontDate: '2020-01-01',
-  getMatchingCoverageLineDimensions: jest.fn(() => []),
+  getMatchingCoverageLineDimensions: mock.fn(() => []),
   positionTransformX: 50,
   timeScale: 'day',
 };
@@ -87,7 +109,7 @@ const renderComponent = (props = {}) => render(
 
 describe('CoverageItemList', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     capturedContainerProps = null;
   });
 
@@ -95,20 +117,20 @@ describe('CoverageItemList', () => {
 
   describe('getFormattedTimePeriod', () => {
     it('maps "daily" → "day"', () => {
-      expect(CoverageItemList.getFormattedTimePeriod('daily')).toBe('day');
+      assert.equal(CoverageItemList.getFormattedTimePeriod('daily'), 'day');
     });
 
     it('maps "monthly" → "monthly"', () => {
-      expect(CoverageItemList.getFormattedTimePeriod('monthly')).toBe('monthly');
+      assert.equal(CoverageItemList.getFormattedTimePeriod('monthly'), 'monthly');
     });
 
     it('maps "yearly" → "year"', () => {
-      expect(CoverageItemList.getFormattedTimePeriod('yearly')).toBe('year');
+      assert.equal(CoverageItemList.getFormattedTimePeriod('yearly'), 'year');
     });
 
     it('maps anything else → "minute"', () => {
-      expect(CoverageItemList.getFormattedTimePeriod('subdaily')).toBe('minute');
-      expect(CoverageItemList.getFormattedTimePeriod(undefined)).toBe('minute');
+      assert.equal(CoverageItemList.getFormattedTimePeriod('subdaily'), 'minute');
+      assert.equal(CoverageItemList.getFormattedTimePeriod(undefined), 'minute');
     });
   });
 
@@ -117,12 +139,12 @@ describe('CoverageItemList', () => {
   describe('rendering', () => {
     it('renders outer container with layer-coverage-layer-list class', () => {
       const { container } = renderComponent();
-      expect(container.firstChild).toHaveClass('layer-coverage-layer-list');
+      assertHasClass(container.firstChild, 'layer-coverage-layer-list');
     });
 
     it('renders empty message when activeLayers is empty', () => {
       const { getByTestId } = renderComponent({ activeLayers: [] });
-      expect(getByTestId('icon-exclamation-triangle')).toBeInTheDocument();
+      assertInDocument(getByTestId('icon-exclamation-triangle'));
     });
 
     it('renders one layer item per active layer', () => {
@@ -131,48 +153,46 @@ describe('CoverageItemList', () => {
         { ...defaultLayer, id: 'layer-2' },
       ];
       const { getAllByTestId } = renderComponent({ activeLayers: layers });
-      expect(getAllByTestId('coverage-item-container')).toHaveLength(2);
+      assert.equal(getAllByTestId('coverage-item-container').length, 2);
     });
 
     it('returns null (no container) for a layer without dateRanges and startDate', () => {
       const layerWithNothing = { ...defaultLayer, dateRanges: undefined, startDate: undefined };
       const { queryByTestId } = renderComponent({ activeLayers: [layerWithNothing] });
-      expect(queryByTestId('coverage-item-container')).not.toBeInTheDocument();
+      assertNotInDocument(queryByTestId('coverage-item-container'));
     });
 
     it('renders a layer that has startDate but no dateRanges', () => {
       const layer = { ...defaultLayer, dateRanges: undefined, startDate: '2020-01-01' };
       const { getByTestId } = renderComponent({ activeLayers: [layer] });
-      expect(getByTestId('coverage-item-container')).toBeInTheDocument();
+      assertInDocument(getByTestId('coverage-item-container'));
     });
 
     it('passes axisWidth to CoverageItemContainer', () => {
       const { getByTestId } = renderComponent({ axisWidth: 640 });
-      expect(getByTestId('coverage-item-container').dataset.axisWidth).toBe('640');
+      assert.equal(getByTestId('coverage-item-container').dataset.axisWidth, '640');
     });
 
     it('passes positionTransformX to CoverageItemContainer', () => {
       const { getByTestId } = renderComponent({ positionTransformX: 123 });
-      expect(getByTestId('coverage-item-container').dataset.positionTransform).toBe('123');
+      assert.equal(getByTestId('coverage-item-container').dataset.positionTransform, '123');
     });
 
     it('appends "s" to layerPeriod before passing to CoverageItemContainer', () => {
       // period='daily' → getFormattedTimePeriod → 'day' → 'days'
       const { getByTestId } = renderComponent();
-      expect(getByTestId('coverage-item-container').dataset.layerPeriod).toBe('days');
+      assert.equal(getByTestId('coverage-item-container').dataset.layerPeriod, 'days');
     });
 
     it('applies visible layer background style', () => {
       const { container } = renderComponent({ activeLayers: [{ ...defaultLayer, visible: true }] });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(204, 204, 204)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(204, 204, 204)');
     });
 
     it('applies invisible layer background style', () => {
       const layer = { ...defaultLayer, visible: false };
       const { container } = renderComponent({ activeLayers: [layer] });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(79, 79, 79)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(79, 79, 79)');
     });
   });
 
@@ -188,7 +208,7 @@ describe('CoverageItemList', () => {
           dateRanges: [{ startDate: '2020-01-01', endDate: '2020-12-31', dateInterval: '1' }],
         }],
       });
-      expect(getByTestId('coverage-item-container').dataset.needDateRange).toBe('false');
+      assert.equal(getByTestId('coverage-item-container').dataset.needDateRange, 'false');
     });
 
     it('is true when period=daily, timeScale=day, interval=2 (equal zoom, interval >1)', () => {
@@ -200,7 +220,7 @@ describe('CoverageItemList', () => {
           dateRanges: [{ startDate: '2020-01-01', endDate: '2020-12-31', dateInterval: '2' }],
         }],
       });
-      expect(getByTestId('coverage-item-container').dataset.needDateRange).toBe('true');
+      assert.equal(getByTestId('coverage-item-container').dataset.needDateRange, 'true');
     });
 
     it('is true when layer period is coarser than zoom level (year < day)', () => {
@@ -212,7 +232,7 @@ describe('CoverageItemList', () => {
           dateRanges: [{ startDate: '2020-01-01', endDate: '2020-12-31', dateInterval: '1' }],
         }],
       });
-      expect(getByTestId('coverage-item-container').dataset.needDateRange).toBe('true');
+      assert.equal(getByTestId('coverage-item-container').dataset.needDateRange, 'true');
     });
 
     it('is false for an id in the ignored-layer list', () => {
@@ -223,7 +243,7 @@ describe('CoverageItemList', () => {
           dateRanges: [{ startDate: '2020-01-01', endDate: '2020-12-31', dateInterval: '2' }],
         }],
       });
-      expect(getByTestId('coverage-item-container').dataset.needDateRange).toBe('false');
+      assert.equal(getByTestId('coverage-item-container').dataset.needDateRange, 'false');
     });
 
     it('is false when dateRanges is falsy', () => {
@@ -234,7 +254,7 @@ describe('CoverageItemList', () => {
           startDate: '2020-01-01',
         }],
       });
-      expect(getByTestId('coverage-item-container').dataset.needDateRange).toBe('false');
+      assert.equal(getByTestId('coverage-item-container').dataset.needDateRange, 'false');
     });
   });
 
@@ -243,25 +263,25 @@ describe('CoverageItemList', () => {
   describe('layer header', () => {
     it('renders layer title', () => {
       const { getByText } = renderComponent({ activeLayers: [{ ...defaultLayer, title: 'My Layer' }] });
-      expect(getByText('My Layer')).toBeInTheDocument();
+      assertInDocument(getByText('My Layer'));
     });
 
     it('renders layer subtitle', () => {
       const { getByText } = renderComponent({ activeLayers: [{ ...defaultLayer, subtitle: 'v2' }] });
-      expect(getByText('v2')).toBeInTheDocument();
+      assertInDocument(getByText('v2'));
     });
 
     it('shows formatted startDate from formatDisplayDate', () => {
       const { getAllByTestId } = renderComponent();
       const dates = getAllByTestId('monospace-date').map((el) => el.textContent);
-      expect(dates.some((d) => d.startsWith('FMT:'))).toBe(true);
+      assert.equal(dates.some((d) => d.startsWith('FMT:')), true);
     });
 
     it('shows " Start " placeholder when layer has no startDate', () => {
       const { getAllByTestId } = renderComponent({
         activeLayers: [{ ...defaultLayer, startDate: undefined }],
       });
-      expect(getAllByTestId('monospace-date')[0].textContent).toBe(' Start ');
+      assert.equal(getAllByTestId('monospace-date')[0].textContent, ' Start ');
     });
 
     it('shows " Present " placeholder when layer has no endDate', () => {
@@ -269,7 +289,7 @@ describe('CoverageItemList', () => {
         activeLayers: [{ ...defaultLayer, endDate: undefined }],
       });
       const texts = getAllByTestId('monospace-date').map((el) => el.textContent);
-      expect(texts).toContain(' Present ');
+      assert.ok(texts.includes(' Present '));
     });
 
     it('date range container width is 205px when any layer is not ongoing', () => {
@@ -278,14 +298,14 @@ describe('CoverageItemList', () => {
         activeLayers: [{ ...defaultLayer, ongoing: false }],
       });
       const dateRangeEl = container.querySelector('.layer-coverage-item-date-range');
-      expect(dateRangeEl.style.width).toBe('205px');
+      assert.equal(dateRangeEl.style.width, '205px');
     });
 
     it('date range container width is 175px when all ongoing and no endDate', () => {
       const layer = { ...defaultLayer, ongoing: true, endDate: undefined };
       const { container } = renderComponent({ activeLayers: [layer] });
       const dateRangeEl = container.querySelector('.layer-coverage-item-date-range');
-      expect(dateRangeEl.style.width).toBe('175px');
+      assert.equal(dateRangeEl.style.width, '175px');
     });
   });
 
@@ -294,48 +314,44 @@ describe('CoverageItemList', () => {
   describe('lifecycle', () => {
     it('registers SIDEBAR_LAYER_HOVER callback on mount', () => {
       renderComponent();
-      expect(util.events.on).toHaveBeenCalledWith('sidebar:layer-hover', expect.any(Function));
+      assertCalledWith(util.events.on, 'sidebar:layer-hover', match.any(Function));
     });
 
     it('unregisters SIDEBAR_LAYER_HOVER callback on unmount', () => {
       const { unmount } = renderComponent();
       unmount();
-      expect(util.events.off).toHaveBeenCalledWith('sidebar:layer-hover', expect.any(Function));
+      assertCalledWith(util.events.off, 'sidebar:layer-hover', match.any(Function));
     });
   });
 
   // ── layerHoverCallback ────────────────────────────────────────────────────
 
   describe('layerHoverCallback', () => {
-    const getHoverCallback = () => util.events.on.mock.calls[0][1];
+    const getHoverCallback = () => util.events.on.mock.calls[0].arguments[1];
 
     it('hovering a matching layer id sets lighter background', () => {
       const { container } = renderComponent();
       act(() => { getHoverCallback()('layer-test', true); });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(230, 230, 230)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(230, 230, 230)');
     });
 
     it('hovering a matching layer adds an outline', () => {
       const { container } = renderComponent();
       act(() => { getHoverCallback()('layer-test', true); });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.outline)
-        .toBe('1px solid rgb(204, 204, 204)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.outline, '1px solid rgb(204, 204, 204)');
     });
 
     it('deactivating hover (active=false) restores standard background', () => {
       const { container } = renderComponent();
       act(() => { getHoverCallback()('layer-test', true); });
       act(() => { getHoverCallback()('layer-test', false); });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(204, 204, 204)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(204, 204, 204)');
     });
 
     it('hovering a different id does not lighten this layer', () => {
       const { container } = renderComponent();
       act(() => { getHoverCallback()('other-layer', true); });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(204, 204, 204)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(204, 204, 204)');
     });
 
     it('invisible hovered layer uses gray lighter color', () => {
@@ -343,8 +359,7 @@ describe('CoverageItemList', () => {
         activeLayers: [{ ...defaultLayer, visible: false }],
       });
       act(() => { getHoverCallback()('layer-test', true); });
-      expect(container.querySelector('.layer-coverage-layer-list-item').style.background)
-        .toBe('rgb(101, 101, 101)');
+      assert.equal(container.querySelector('.layer-coverage-layer-list-item').style.background, 'rgb(101, 101, 101)');
     });
   });
 
@@ -354,19 +369,19 @@ describe('CoverageItemList', () => {
     it('visible=true gives blue lineBackgroundColor', () => {
       renderComponent();
       const styles = capturedContainerProps.getLayerItemStyles(true, 'layer-test');
-      expect(styles.lineBackgroundColor).toBe('rgb(0, 69, 123)');
+      assert.equal(styles.lineBackgroundColor, 'rgb(0, 69, 123)');
     });
 
     it('visible=false gives gray lineBackgroundColor', () => {
       renderComponent();
       const styles = capturedContainerProps.getLayerItemStyles(false, 'layer-test');
-      expect(styles.lineBackgroundColor).toBe('rgb(116, 116, 116)');
+      assert.equal(styles.lineBackgroundColor, 'rgb(116, 116, 116)');
     });
 
     it('non-hovered layer has no outline', () => {
       renderComponent();
       const styles = capturedContainerProps.getLayerItemStyles(true, 'layer-test');
-      expect(styles.layerItemOutline).toBe('');
+      assert.equal(styles.layerItemOutline, '');
     });
   });
 
@@ -379,21 +394,21 @@ describe('CoverageItemList', () => {
       // backDate='2020-12-31', appNow='2021-01-01' → backDate < appNow → keep backDate
       renderComponent({ backDate: '2020-12-31', appNow: new Date('2021-01-01T00:00:00Z') });
       const result = capturedContainerProps.getMaxEndDate(simpleLayer, false);
-      expect(result).toEqual(new Date('2020-12-31'));
+      assert.deepEqual(result, new Date('2020-12-31'));
     });
 
     it('caps at appNow when backDate > appNow and no futureTime', () => {
       const testAppNow = new Date('2020-06-01T00:00:00Z');
       renderComponent({ backDate: '2021-01-01', appNow: testAppNow });
       const result = capturedContainerProps.getMaxEndDate(simpleLayer, false);
-      expect(result).toEqual(testAppNow);
+      assert.deepEqual(result, testAppNow);
     });
 
     it('keeps backDate when futureTime=true even if backDate > appNow', () => {
       renderComponent({ backDate: '2022-01-01', appNow: new Date('2020-06-01T00:00:00Z') });
       const futureLayer = { ...simpleLayer, futureTime: true };
       const result = capturedContainerProps.getMaxEndDate(futureLayer, false);
-      expect(result).toEqual(new Date('2022-01-01'));
+      assert.deepEqual(result, new Date('2022-01-01'));
     });
 
     it('ongoing + isLastInRange + futureTime + endDateLimit > layerEndDate → caps at layerEndDate', () => {
@@ -402,7 +417,7 @@ describe('CoverageItemList', () => {
       renderComponent({ backDate: '2022-01-01', appNow: new Date('2020-06-01T00:00:00Z') });
       const layer = { endDate: '2020-12-31', futureTime: true, ongoing: true };
       const result = capturedContainerProps.getMaxEndDate(layer, true);
-      expect(result).toEqual(new Date('2020-12-31'));
+      assert.deepEqual(result, new Date('2020-12-31'));
     });
 
     it('ongoing + isLastInRange + futureTime + endDateLimit <= layerEndDate → keeps endDateLimit', () => {
@@ -411,7 +426,7 @@ describe('CoverageItemList', () => {
       renderComponent({ backDate: '2020-06-01', appNow: new Date('2021-01-01T00:00:00Z') });
       const layer = { endDate: '2022-01-01', futureTime: true, ongoing: true };
       const result = capturedContainerProps.getMaxEndDate(layer, true);
-      expect(result).toEqual(new Date('2020-06-01'));
+      assert.deepEqual(result, new Date('2020-06-01'));
     });
 
     it('ongoing + isLastInRange + no futureTime + endDateLimit > appNow → caps at appNow', () => {
@@ -423,7 +438,7 @@ describe('CoverageItemList', () => {
       // The first if already set endDateLimit=appNow; the else-if won't change it.
       const layer = { endDate: '2020-12-31', futureTime: false, ongoing: true };
       const result = capturedContainerProps.getMaxEndDate(layer, true);
-      expect(result).toEqual(testAppNow);
+      assert.deepEqual(result, testAppNow);
     });
 
     it('ongoing + isLastInRange + futureTime=true + no endDate → caps at appNow', () => {
@@ -433,7 +448,7 @@ describe('CoverageItemList', () => {
       // false → else-if fires → caps endDateLimit at appNow
       const layer = { endDate: undefined, futureTime: true, ongoing: true };
       const result = capturedContainerProps.getMaxEndDate(layer, true);
-      expect(result).toEqual(testAppNow);
+      assert.deepEqual(result, testAppNow);
     });
 
     it('isLastInRange=false skips ongoing checks', () => {
@@ -441,7 +456,7 @@ describe('CoverageItemList', () => {
       renderComponent({ backDate: '2020-12-31', appNow: testAppNow });
       const layer = { endDate: '2019-01-01', futureTime: false, ongoing: true };
       const result = capturedContainerProps.getMaxEndDate(layer, false);
-      expect(result).toEqual(new Date('2020-12-31'));
+      assert.deepEqual(result, new Date('2020-12-31'));
     });
   });
 
@@ -461,7 +476,7 @@ describe('CoverageItemList', () => {
         365,
         undefined,
       );
-      expect(result).toBe(earlyNow.toISOString());
+      assert.equal(result, earlyNow.toISOString());
     });
 
     it('caps at endDate when futureTime=true and endDate is before rangeDateEnd', () => {
@@ -477,7 +492,7 @@ describe('CoverageItemList', () => {
       );
       // appNow (2020-01-15) < rangeDateEnd (2020+365days) → enter if
       // futureTime=true → new Date('2020-01-05') > rangeDateEnd? No → use new Date(endDate)
-      expect(result).toBe(new Date(endDate).toISOString());
+      assert.equal(result, new Date(endDate).toISOString());
     });
 
     it('uses nextDate when nextDate is before computed rangeDateEnd', () => {
@@ -492,7 +507,7 @@ describe('CoverageItemList', () => {
         nextDate,
       );
       // nextDate (2020-01-03) < rangeDateEnd (2021-01-01) → use nextDate
-      expect(result).toBe(new Date(nextDate.date).toISOString());
+      assert.equal(result, new Date(nextDate.date).toISOString());
     });
 
     it('adds years when layerPeriod=years', () => {
@@ -507,7 +522,7 @@ describe('CoverageItemList', () => {
         undefined,
       );
       // new Date(2020+2, 0, 1, ...) = Jan 1 2022 local; result contains '2022'
-      expect(result).toContain('2022');
+      assert.ok(result.includes('2022'));
     });
 
     it('does not use nextDate when nextDate is after computed rangeDateEnd', () => {
@@ -524,8 +539,8 @@ describe('CoverageItemList', () => {
       );
       // nextDate (2022) > computed end (Dec 2020) → nextDate not used
       // appNow (2025) >= computed end → no appNow cap → result is computed end
-      expect(result).not.toBe(new Date(nextDate.date).toISOString());
-      expect(result).toContain('2020');
+      assert.notEqual(result, new Date(nextDate.date).toISOString());
+      assert.ok(result.includes('2020'));
     });
 
     it('adds months when layerPeriod=months', () => {
@@ -538,7 +553,7 @@ describe('CoverageItemList', () => {
         3,
         undefined,
       );
-      expect(result).toContain('2020');
+      assert.ok(result.includes('2020'));
     });
 
     it('adds hours when layerPeriod=hours', () => {
@@ -551,7 +566,7 @@ describe('CoverageItemList', () => {
         6,
         undefined,
       );
-      expect(result).toContain('2020');
+      assert.ok(result.includes('2020'));
     });
 
     it('adds minutes when layerPeriod=minutes', () => {
@@ -564,7 +579,7 @@ describe('CoverageItemList', () => {
         30,
         undefined,
       );
-      expect(result).toContain('2020');
+      assert.ok(result.includes('2020'));
     });
 
     it('keeps computed rangeDateEnd when appNow is after it (no cap applied)', () => {
@@ -578,7 +593,7 @@ describe('CoverageItemList', () => {
         undefined,
       );
       // appNow (2025) >= rangeDateEnd (2020-01-02) → no cap → contains '2020'
-      expect(result).toContain('2020');
+      assert.ok(result.includes('2020'));
     });
 
     it('futureTime=true: keeps rangeDateEnd when endDate is greater than rangeDateEnd', () => {
@@ -593,8 +608,8 @@ describe('CoverageItemList', () => {
       );
       // appNow (2020-01-15) < computed end → futureTime=true
       // endDate (2025) > computed end → keep computed end (not capped to endDate)
-      expect(result).not.toContain('2025');
-      expect(result).toContain('2020');
+      assert.ok(!result.includes('2025'));
+      assert.ok(result.includes('2020'));
     });
   });
 
@@ -615,7 +630,7 @@ describe('CoverageItemList', () => {
     it('calls datesInDateRanges when range overlaps axis window', () => {
       renderComponent();
       capturedContainerProps.getDatesInDateRange(makeDef(), validRange, endDateLimit, false);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
 
     it('returns [] when startDate is after endDateLimit', async () => {
@@ -623,8 +638,8 @@ describe('CoverageItemList', () => {
       const futureRange = { ...validRange, startDate: '2022-01-01' };
       const result = await capturedContainerProps
         .getDatesInDateRange(makeDef(), futureRange, endDateLimit, false);
-      expect(result).toEqual([]);
-      expect(datesInDateRanges).not.toHaveBeenCalled();
+      assert.deepEqual(result, []);
+      assert.equal(datesInDateRanges.mock.callCount(), 0);
     });
 
     it('returns [] when rangeEnd is before startDateLimit', async () => {
@@ -633,25 +648,25 @@ describe('CoverageItemList', () => {
       const pastRange = { startDate: '2020-01-01', endDate: '2019-01-01', dateInterval: '1' };
       const result = await capturedContainerProps
         .getDatesInDateRange(makeDef(), pastRange, endDateLimit, false);
-      expect(result).toEqual([]);
-      expect(datesInDateRanges).not.toHaveBeenCalled();
+      assert.deepEqual(result, []);
+      assert.equal(datesInDateRanges.mock.callCount(), 0);
     });
 
     it('caches the result and avoids duplicate datesInDateRanges calls', async () => {
       renderComponent();
       await capturedContainerProps.getDatesInDateRange(makeDef(), validRange, endDateLimit, false);
       await capturedContainerProps.getDatesInDateRange(makeDef(), validRange, endDateLimit, false);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
 
     it('uses cached result for second call', async () => {
       const fakeDate = new Date('2020-06-01');
-      datesInDateRanges.mockImplementation(() => Promise.resolve([fakeDate]));
+      datesInDateRanges.mock.mockImplementation(() => Promise.resolve([fakeDate]));
       renderComponent();
       capturedContainerProps.getDatesInDateRange(makeDef(), validRange, endDateLimit, false);
       const second = await capturedContainerProps
         .getDatesInDateRange(makeDef(), validRange, endDateLimit, false);
-      expect(second).toEqual([fakeDate]);
+      assert.deepEqual(second, [fakeDate]);
     });
 
     it('ongoing + isLastInRange + futureTime → rangeEnd = endDate', () => {
@@ -659,14 +674,14 @@ describe('CoverageItemList', () => {
       const def = makeDef({ ongoing: true, futureTime: true });
       const range = { startDate: '2020-01-01', endDate: '2020-06-01', dateInterval: '1' };
       capturedContainerProps.getDatesInDateRange(def, range, endDateLimit, true);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
 
     it('ongoing + isLastInRange + no futureTime → rangeEnd = appNow', () => {
       renderComponent();
       const def = makeDef({ ongoing: true, futureTime: false });
       capturedContainerProps.getDatesInDateRange(def, validRange, endDateLimit, true);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
 
     it('startDate < frontDate → startDateLimit uses frontDate', () => {
@@ -674,7 +689,7 @@ describe('CoverageItemList', () => {
       renderComponent({ frontDate: '2020-01-01' });
       const earlyRange = { startDate: '2019-01-01', endDate: '2020-12-31', dateInterval: '1' };
       capturedContainerProps.getDatesInDateRange(makeDef(), earlyRange, endDateLimit, false);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
 
     it('startDate >= frontDate → startDateLimit uses startDate', () => {
@@ -682,7 +697,7 @@ describe('CoverageItemList', () => {
       renderComponent({ frontDate: '2020-01-01' });
       const laterRange = { startDate: '2020-06-01', endDate: '2020-12-31', dateInterval: '1' };
       capturedContainerProps.getDatesInDateRange(makeDef(), laterRange, endDateLimit, false);
-      expect(datesInDateRanges).toHaveBeenCalledTimes(1);
+      assert.equal(datesInDateRanges.mock.callCount(), 1);
     });
   });
 });

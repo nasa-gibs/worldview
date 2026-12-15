@@ -1,37 +1,52 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { mockImplementationOnce, returns } from '#test/mock';
 import { render, screen, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import DateLines from './datelines';
 
-jest.mock('./line', () => {
-  return function MockLine(props) {
-    return (
-      <div
-        data-testid={props.id}
-        data-height={props.height}
-        data-always-show={props.alwaysShow}
-        data-hide-text={props.hideText}
-      />
-    );
-  };
+mock.module('./line', {
+  cache: true,
+  exports: {
+    default: (() => {
+      return function MockLine(props) {
+        return (
+          <div
+            data-testid={props.id}
+            data-height={props.height}
+            data-always-show={props.alwaysShow}
+            data-hide-text={props.hideText}
+          />
+        );
+      };
+    })(),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    dateAdd: mock.fn((date, unit, amount) => {
+      const newDate = new Date(date);
+      newDate.setDate(newDate.getDate() + amount);
+      return newDate;
+    }),
+  },
+});
+mock.module('../../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => new Date('2023-01-02T12:00:00Z')),
+  },
+});
+mock.module('../../modules/map/constants', {
+  cache: true,
+  exports: {
+    CRS: { GEOGRAPHIC: 'EPSG:4326' },
+  },
 });
 
-jest.mock('../../util/util', () => ({
-  dateAdd: jest.fn((date, unit, amount) => {
-    const newDate = new Date(date);
-    newDate.setDate(newDate.getDate() + amount);
-    return newDate;
-  }),
-}));
-
-jest.mock('../../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => new Date('2023-01-02T12:00:00Z')),
-}));
-
-jest.mock('../../modules/map/constants', () => ({
-  CRS: { GEOGRAPHIC: 'EPSG:4326' },
-}));
+const { default: DateLines } = require('./datelines');
 
 const mockStore = configureStore([]);
 
@@ -43,15 +58,15 @@ describe('DateLines', () => {
   beforeEach(() => {
     eventHandlers = {};
     mockMap = {
-      getSize: jest.fn(() => [800, 600]),
-      getView: jest.fn(() => ({
-        calculateExtent: jest.fn(() => [-180, -45, 180, 45]),
+      getSize: mock.fn(() => [800, 600]),
+      getView: mock.fn(() => ({
+        calculateExtent: mock.fn(() => [-180, -45, 180, 45]),
       })),
-      getPixelFromCoordinate: jest.fn(([x, y]) => [x + 180, 90 - y]),
-      on: jest.fn((event, handler) => {
+      getPixelFromCoordinate: mock.fn(([x, y]) => [x + 180, 90 - y]),
+      on: mock.fn((event, handler) => {
         eventHandlers[event] = handler;
       }),
-      un: jest.fn((event, handler) => {
+      un: mock.fn((event, handler) => {
         delete eventHandlers[event];
       }),
     };
@@ -84,7 +99,7 @@ describe('DateLines', () => {
       </Provider>,
     );
 
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders two datelines correctly when map is rendered', () => {
@@ -97,13 +112,13 @@ describe('DateLines', () => {
     const leftLine = screen.getByTestId('dateline-left');
     const rightLine = screen.getByTestId('dateline-right');
 
-    expect(leftLine).toBeDefined();
-    expect(rightLine).toBeDefined();
-    expect(leftLine.getAttribute('data-height')).toBe('100');
+    assert.notEqual(leftLine, undefined);
+    assert.notEqual(rightLine, undefined);
+    assert.equal(leftLine.getAttribute('data-height'), '100');
   });
 
   it('handles extent bounds greater than 90 and less than -90', () => {
-    mockMap.getView().calculateExtent.mockReturnValueOnce([-180, -100, 180, 100]);
+    mockImplementationOnce(mockMap.getView().calculateExtent, returns([-180, -100, 180, 100]));
 
     render(
       <Provider store={store}>
@@ -113,11 +128,11 @@ describe('DateLines', () => {
 
     const leftLine = screen.getByTestId('dateline-left');
     // component currently clamps/uses 100 for this case
-    expect(leftLine.getAttribute('data-height')).toBe('100');
+    assert.equal(leftLine.getAttribute('data-height'), '100');
   });
 
   it('handles empty map size gracefully', () => {
-    mockMap.getSize.mockReturnValueOnce([0, 0]);
+    mockImplementationOnce(mockMap.getSize, returns([0, 0]));
 
     render(
       <Provider store={store}>
@@ -126,7 +141,7 @@ describe('DateLines', () => {
     );
 
     const leftLine = screen.getByTestId('dateline-left');
-    expect(leftLine.getAttribute('data-height')).toBe('0');
+    assert.equal(leftLine.getAttribute('data-height'), '0');
   });
 
   it('hides lines on map movestart and updates on moveend', () => {
@@ -143,7 +158,7 @@ describe('DateLines', () => {
       });
 
       const leftLine = screen.getByTestId('dateline-left');
-      expect(leftLine.getAttribute('data-height')).toBe('0');
+      assert.equal(leftLine.getAttribute('data-height'), '0');
     }
 
     // simulate moveend if available
@@ -153,7 +168,7 @@ describe('DateLines', () => {
       });
 
       const leftLineAfter = screen.getByTestId('dateline-left');
-      expect(leftLineAfter.getAttribute('data-height')).toBe('100');
+      assert.equal(leftLineAfter.getAttribute('data-height'), '100');
     }
   });
 
@@ -172,7 +187,7 @@ describe('DateLines', () => {
     );
 
     const leftLine = screen.getByTestId('dateline-left');
-    expect(leftLine.getAttribute('data-height')).toBe('100');
+    assert.equal(leftLine.getAttribute('data-height'), '100');
   });
 
   it('applies alwaysShow and hideText properly for image download mode', () => {
@@ -188,7 +203,7 @@ describe('DateLines', () => {
     );
 
     const leftLine = screen.getByTestId('dateline-left');
-    expect(leftLine.getAttribute('data-always-show')).toBe('true');
-    expect(leftLine.getAttribute('data-hide-text')).toBe('true');
+    assert.equal(leftLine.getAttribute('data-always-show'), 'true');
+    assert.equal(leftLine.getAttribute('data-hide-text'), 'true');
   });
 });

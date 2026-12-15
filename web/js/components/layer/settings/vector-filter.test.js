@@ -1,5 +1,9 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import VectorFilter from './vector-filter';
 
 const defaultProps = {
@@ -10,7 +14,7 @@ const defaultProps = {
   index: 0,
   layerId: 'test-vector-layer',
   groupName: 'active',
-  setFilterRange: jest.fn(),
+  setFilterRange: mock.fn(),
 };
 
 const renderFilter = (overrides = {}) => {
@@ -30,79 +34,79 @@ const renderFilter = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('VectorFilter', () => {
   describe('layout', () => {
     it('renders the Filters heading', () => {
       renderFilter();
-      expect(screen.getByText('Filters')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Filters'));
     });
 
     it('renders the range slider', () => {
       renderFilter();
-      expect(screen.getByRole('slider')).toBeInTheDocument();
+      assertInDocument(screen.getByRole('slider'));
     });
 
     it('renders min and max placeholder labels', () => {
       renderFilter();
-      expect(screen.getByText('0')).toBeInTheDocument();
-      expect(screen.getByText('100')).toBeInTheDocument();
+      assertInDocument(screen.getByText('0'));
+      assertInDocument(screen.getByText('100'));
     });
 
     it('renders the outer container with correct class', () => {
       const { container } = renderFilter();
-      expect(container.querySelector('.layer-threshold-select')).toBeInTheDocument();
+      assertInDocument(container.querySelector('.layer-threshold-select'));
     });
   });
 
   describe('slider attributes', () => {
     it('sets slider min attribute', () => {
       renderFilter({ min: 10 });
-      expect(screen.getByRole('slider')).toHaveAttribute('min', '10');
+      assertHasAttribute(screen.getByRole('slider'), 'min', '10');
     });
 
     it('sets slider max attribute', () => {
       renderFilter({ max: 200 });
-      expect(screen.getByRole('slider')).toHaveAttribute('max', '200');
+      assertHasAttribute(screen.getByRole('slider'), 'max', '200');
     });
 
     it('sets slider defaultValue to end prop', () => {
       renderFilter({ end: 75 });
-      expect(screen.getByRole('slider')).toHaveAttribute('value', '75');
+      assertHasAttribute(screen.getByRole('slider'), 'value', '75');
     });
   });
 
   describe('onChange / updateFilter', () => {
     it('calls debounced setFilterRange when end slider changes', () => {
-      jest.useFakeTimers();
-      const setFilterRange = jest.fn();
+      useFakeTimers();
+      const setFilterRange = mock.fn();
       renderFilter({ setFilterRange, start: 10, end: 90 });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '60' } });
-      jest.runAllTimers();
-      expect(setFilterRange).toHaveBeenCalledWith('test-vector-layer', 10, 60, 0, 'active');
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assertCalledWith(setFilterRange, 'test-vector-layer', 10, 60, 0, 'active');
+      mock.timers.reset();
     });
 
     it('does not call setFilterRange when value is unchanged from current end', () => {
-      jest.useFakeTimers();
-      const setFilterRange = jest.fn();
+      useFakeTimers();
+      const setFilterRange = mock.fn();
       renderFilter({ setFilterRange, start: 0, end: 100 });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '100' } });
-      jest.runAllTimers();
-      expect(setFilterRange).not.toHaveBeenCalled();
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assert.equal(setFilterRange.mock.callCount(), 0);
+      mock.timers.reset();
     });
 
     it('passes parsed integer values to setFilterRange', () => {
-      jest.useFakeTimers();
-      const setFilterRange = jest.fn();
+      useFakeTimers();
+      const setFilterRange = mock.fn();
       renderFilter({ setFilterRange, start: 0, end: 100 });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '50' } });
-      jest.runAllTimers();
-      expect(setFilterRange).toHaveBeenCalledWith('test-vector-layer', 0, 50, 0, 'active');
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assertCalledWith(setFilterRange, 'test-vector-layer', 0, 50, 0, 'active');
+      mock.timers.reset();
     });
   });
 });

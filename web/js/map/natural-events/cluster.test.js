@@ -1,25 +1,33 @@
-import {
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
+
+// ---------------------------------------------------------------------------
+// Mock external dependencies
+// ---------------------------------------------------------------------------
+mock.module('../util', {
+  cache: true,
+  exports: {
+    crossesDateLine: mock.fn(),
+    getOverDateLineCoordinates: mock.fn(),
+  },
+});
+
+const {
   naturalEventsClusterCreateObject,
   clusterPointToGeoJSON,
   clusterSort,
   getClusterPoints,
   getClusters,
-} from './cluster';
-
-// ---------------------------------------------------------------------------
-// Mock external dependencies
-// ---------------------------------------------------------------------------
-jest.mock('../util', () => ({
-  crossesDateLine: jest.fn(),
-  getOverDateLineCoordinates: jest.fn(),
-}));
-
-import { crossesDateLine, getOverDateLineCoordinates } from '../util';
+} = require('./cluster');
+const { crossesDateLine, getOverDateLineCoordinates } = require('../util');
 
 // ---------------------------------------------------------------------------
 // Shared fixtures
 // ---------------------------------------------------------------------------
 const geoProj = { selected: { id: 'geographic' } };
+
 const polarProj = { selected: { id: 'arctic' } };
 
 const makeMapMock = (zoom = 3) => ({
@@ -40,21 +48,21 @@ describe('naturalEventsClusterCreateObject', () => {
   // Branch: geographic → radius 0
   it('creates a Supercluster with radius 0 for geographic projection', () => {
     const cluster = naturalEventsClusterCreateObject(geoProj);
-    expect(cluster.options.radius).toBe(0);
-    expect(cluster.options.maxZoom).toBe(12);
+    assert.equal(cluster.options.radius, 0);
+    assert.equal(cluster.options.maxZoom, 12);
   });
 
   // Branch: non-geographic → radius 60
   it('creates a Supercluster with radius 60 for non-geographic (polar) projection', () => {
     const cluster = naturalEventsClusterCreateObject(polarProj);
-    expect(cluster.options.radius).toBe(60);
-    expect(cluster.options.maxZoom).toBe(12);
+    assert.equal(cluster.options.radius, 60);
+    assert.equal(cluster.options.maxZoom, 12);
   });
 
   it('map function returns startDate and endDate from props.date', () => {
     const cluster = naturalEventsClusterCreateObject(geoProj);
     const result = cluster.options.map({ date: '2019-09-24' });
-    expect(result).toEqual({ startDate: '2019-09-24', endDate: '2019-09-24' });
+    assert.deepEqual(result, { startDate: '2019-09-24', endDate: '2019-09-24' });
   });
 
   describe('reduce function', () => {
@@ -63,8 +71,8 @@ describe('naturalEventsClusterCreateObject', () => {
       const cluster = naturalEventsClusterCreateObject(geoProj);
       const accumulator = { startDate: undefined, endDate: undefined };
       cluster.options.reduce(accumulator, { startDate: '2019-09-24' });
-      expect(accumulator.startDate).toBe('2019-09-24');
-      expect(accumulator.endDate).toBe('2019-09-24');
+      assert.equal(accumulator.startDate, '2019-09-24');
+      assert.equal(accumulator.endDate, '2019-09-24');
     });
 
     // Branch: newDate is earlier than pastStartDate → update startDate
@@ -72,8 +80,8 @@ describe('naturalEventsClusterCreateObject', () => {
       const cluster = naturalEventsClusterCreateObject(geoProj);
       const accumulator = { startDate: '2019-09-24', endDate: '2019-09-26' };
       cluster.options.reduce(accumulator, { startDate: '2019-09-22' });
-      expect(accumulator.startDate).toBe('2019-09-22');
-      expect(accumulator.endDate).toBe('2019-09-26'); // unchanged
+      assert.equal(accumulator.startDate, '2019-09-22');
+      assert.equal(accumulator.endDate, '2019-09-26'); // unchanged
     });
 
     // Branch: newDate is later than pastStartDate → keep pastStartDate
@@ -81,7 +89,7 @@ describe('naturalEventsClusterCreateObject', () => {
       const cluster = naturalEventsClusterCreateObject(geoProj);
       const accumulator = { startDate: '2019-09-22', endDate: '2019-09-26' };
       cluster.options.reduce(accumulator, { startDate: '2019-09-23' });
-      expect(accumulator.startDate).toBe('2019-09-22'); // unchanged
+      assert.equal(accumulator.startDate, '2019-09-22'); // unchanged
     });
 
     // Branch: newDate is later than pastEndDate → update endDate
@@ -89,7 +97,7 @@ describe('naturalEventsClusterCreateObject', () => {
       const cluster = naturalEventsClusterCreateObject(geoProj);
       const accumulator = { startDate: '2019-09-22', endDate: '2019-09-24' };
       cluster.options.reduce(accumulator, { startDate: '2019-09-26' });
-      expect(accumulator.endDate).toBe('2019-09-26');
+      assert.equal(accumulator.endDate, '2019-09-26');
     });
 
     // Branch: newDate is earlier than pastEndDate → keep pastEndDate
@@ -97,18 +105,18 @@ describe('naturalEventsClusterCreateObject', () => {
       const cluster = naturalEventsClusterCreateObject(geoProj);
       const accumulator = { startDate: '2019-09-22', endDate: '2019-09-26' };
       cluster.options.reduce(accumulator, { startDate: '2019-09-23' });
-      expect(accumulator.endDate).toBe('2019-09-26'); // unchanged
+      assert.equal(accumulator.endDate, '2019-09-26'); // unchanged
     });
   });
 
   it('setPolar returns radius 30 and maxZoom 7', () => {
     const cluster = naturalEventsClusterCreateObject(geoProj);
-    expect(cluster.options.setPolar()).toEqual({ radius: 30, maxZoom: 7 });
+    assert.deepEqual(cluster.options.setPolar(), { radius: 30, maxZoom: 7 });
   });
 
   it('setGeo returns radius 0 and maxZoom 12', () => {
     const cluster = naturalEventsClusterCreateObject(geoProj);
-    expect(cluster.options.setGeo()).toEqual({ radius: 0, maxZoom: 12 });
+    assert.deepEqual(cluster.options.setGeo(), { radius: 0, maxZoom: 12 });
   });
 });
 
@@ -124,14 +132,14 @@ describe('clusterPointToGeoJSON', () => {
       { magnitudeUnit: 'kts', magnitudeValue: 55 },
     );
 
-    expect(result.type).toBe('Feature');
-    expect(result.properties.id).toBe('EONET_001-2019-09-24');
-    expect(result.properties.event_id).toBe('EONET_001');
-    expect(result.properties.date).toBe('2019-09-24');
-    expect(result.geometry.type).toBe('Point');
-    expect(result.geometry.coordinates).toEqual([10, 40]);
-    expect(result.geometry.magnitudeUnit).toBe('kts');
-    expect(result.geometry.magnitudeValue).toBe(55);
+    assert.equal(result.type, 'Feature');
+    assert.equal(result.properties.id, 'EONET_001-2019-09-24');
+    assert.equal(result.properties.event_id, 'EONET_001');
+    assert.equal(result.properties.date, '2019-09-24');
+    assert.equal(result.geometry.type, 'Point');
+    assert.deepEqual(result.geometry.coordinates, [10, 40]);
+    assert.equal(result.geometry.magnitudeUnit, 'kts');
+    assert.equal(result.geometry.magnitudeValue, 55);
   });
 
   it('handles undefined magnitude values gracefully', () => {
@@ -141,8 +149,8 @@ describe('clusterPointToGeoJSON', () => {
       '2019-09-25',
       { magnitudeUnit: undefined, magnitudeValue: undefined },
     );
-    expect(result.geometry.magnitudeUnit).toBeUndefined();
-    expect(result.geometry.magnitudeValue).toBeUndefined();
+    assert.equal(result.geometry.magnitudeUnit, undefined);
+    assert.equal(result.geometry.magnitudeValue, undefined);
   });
 });
 
@@ -158,9 +166,9 @@ describe('clusterSort', () => {
       { properties: { date: '2019-09-23' } },
     ];
     const sorted = clusterSort(input);
-    expect(sorted[0].properties.date).toBe('2019-09-24');
-    expect(sorted[1].properties.date).toBe('2019-09-23');
-    expect(sorted[2].properties.date).toBe('2019-09-22');
+    assert.equal(sorted[0].properties.date, '2019-09-24');
+    assert.equal(sorted[1].properties.date, '2019-09-23');
+    assert.equal(sorted[2].properties.date, '2019-09-22');
   });
 
   // Branch: falls back to properties.startDate when properties.date is absent
@@ -171,8 +179,8 @@ describe('clusterSort', () => {
       { properties: { startDate: '2019-09-23' } },
     ];
     const sorted = clusterSort(input);
-    expect(sorted[0].properties.startDate).toBe('2019-09-24');
-    expect(sorted[2].properties.startDate).toBe('2019-09-22');
+    assert.equal(sorted[0].properties.startDate, '2019-09-24');
+    assert.equal(sorted[2].properties.startDate, '2019-09-22');
   });
 
   // Mixed: some entries use date, some use startDate
@@ -183,13 +191,13 @@ describe('clusterSort', () => {
       { properties: { date: '2019-09-24' } },
     ];
     const sorted = clusterSort(input);
-    expect(sorted[0].properties.startDate).toBe('2019-09-25');
-    expect(sorted[2].properties.date).toBe('2019-09-22');
+    assert.equal(sorted[0].properties.startDate, '2019-09-25');
+    assert.equal(sorted[2].properties.date, '2019-09-22');
   });
 
   it('returns a single-element array unchanged', () => {
     const input = [{ properties: { date: '2019-09-24' } }];
-    expect(clusterSort(input)).toHaveLength(1);
+    assert.equal(clusterSort(input).length, 1);
   });
 });
 
@@ -199,26 +207,26 @@ describe('clusterSort', () => {
 describe('getClusterPoints', () => {
   it('loads points into the supercluster object and returns clusters', () => {
     const mockSuperCluster = {
-      load: jest.fn(),
-      getClusters: jest.fn().mockReturnValue([{ type: 'Feature' }]),
+      load: mock.fn(),
+      getClusters: mock.fn(returns([{ type: 'Feature' }])),
     };
     const points = [{ type: 'Feature', geometry: { coordinates: [10, 40] } }];
     const result = getClusterPoints(mockSuperCluster, points, 3.6, [-180, -90, 180, 90]);
 
-    expect(mockSuperCluster.load).toHaveBeenCalledWith(points);
+    assertCalledWith(mockSuperCluster.load, points);
     // lodashRound(3.6) === 4
-    expect(mockSuperCluster.getClusters).toHaveBeenCalledWith([-180, -90, 180, 90], 4);
-    expect(result).toEqual([{ type: 'Feature' }]);
+    assertCalledWith(mockSuperCluster.getClusters, [-180, -90, 180, 90], 4);
+    assert.deepEqual(result, [{ type: 'Feature' }]);
   });
 
   it('rounds the zoom level before passing it to getClusters', () => {
     const mockSuperCluster = {
-      load: jest.fn(),
-      getClusters: jest.fn().mockReturnValue([]),
+      load: mock.fn(),
+      getClusters: mock.fn(returns([])),
     };
     getClusterPoints(mockSuperCluster, [], 2.1, [-180, -90, 180, 90]);
     // lodashRound(2.1) === 2
-    expect(mockSuperCluster.getClusters).toHaveBeenCalledWith([-180, -90, 180, 90], 2);
+    assertCalledWith(mockSuperCluster.getClusters, [-180, -90, 180, 90], 2);
   });
 });
 
@@ -227,10 +235,10 @@ describe('getClusterPoints', () => {
 // ===========================================================================
 describe('getClusters', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     // Default: no dateline crossing
-    crossesDateLine.mockReturnValue(false);
-    getOverDateLineCoordinates.mockImplementation((coords) => coords);
+    crossesDateLine.mock.mockImplementation(() => false);
+    getOverDateLineCoordinates.mock.mockImplementation((coords) => coords);
   });
 
   const eventId = 'EONET_001';
@@ -248,9 +256,9 @@ describe('getClusters', () => {
         makeMapMock(),
       );
 
-      expect(result).toHaveProperty('clusters');
-      expect(result).toHaveProperty('firstClusterObj');
-      expect(result).toHaveProperty('secondClusterObj');
+      assert.ok('clusters' in result);
+      assert.ok('firstClusterObj' in result);
+      assert.ok('secondClusterObj' in result);
     });
 
     it('uses geographic extent [-250, -90, 250, 90]', () => {
@@ -263,7 +271,7 @@ describe('getClusters', () => {
         makeMapMock(),
       );
       // Clusters should be a non-empty array
-      expect(Array.isArray(result.clusters)).toBe(true);
+      assert.equal(Array.isArray(result.clusters), true);
     });
 
     it('places the selected point in the clusters array', () => {
@@ -277,7 +285,7 @@ describe('getClusters', () => {
       const dates = result.clusters.map(
         (c) => c.properties.date || c.properties.startDate,
       );
-      expect(dates).toContain('2019-09-23');
+      assert.ok(dates.includes('2019-09-23'));
     });
 
     it('sorts clusters in descending date order', () => {
@@ -292,7 +300,7 @@ describe('getClusters', () => {
         (c) => c.properties.date || c.properties.startDate,
       );
       // First date should be the most recent
-      expect(new Date(dates[0]) >= new Date(dates[dates.length - 1])).toBe(true);
+      assert.equal(new Date(dates[0]) >= new Date(dates[dates.length - 1]), true);
     });
 
     it('groups points before the selected date into geoJSONPointsBeforeSelected', () => {
@@ -305,7 +313,7 @@ describe('getClusters', () => {
         makeMapMock(),
       );
       // All three dates should be represented
-      expect(clusters.length).toBeGreaterThanOrEqual(1);
+      assert.ok(clusters.length >= 1);
     });
 
     it('groups points after the selected date into geoJSONPointsAfterSelected', () => {
@@ -317,14 +325,14 @@ describe('getClusters', () => {
         '2019-09-22',
         makeMapMock(),
       );
-      expect(clusters.length).toBeGreaterThanOrEqual(1);
+      assert.ok(clusters.length >= 1);
     });
 
     // Branch: isOverDateline = true → getOverDateLineCoordinates is called
     it('replaces coordinates when a point crosses the dateline', () => {
-      crossesDateLine.mockReturnValue(true);
+      crossesDateLine.mock.mockImplementation(() => true);
       const shiftedCoords = [170, 40];
-      getOverDateLineCoordinates.mockReturnValue(shiftedCoords);
+      getOverDateLineCoordinates.mock.mockImplementation(returns(shiftedCoords));
 
       const geometry = makeGeometry();
       const { clusters } = getClusters(
@@ -334,8 +342,8 @@ describe('getClusters', () => {
         makeMapMock(),
       );
 
-      expect(getOverDateLineCoordinates).toHaveBeenCalled();
-      expect(Array.isArray(clusters)).toBe(true);
+      assert.ok(getOverDateLineCoordinates.mock.callCount() > 0);
+      assert.equal(Array.isArray(clusters), true);
     });
   });
 
@@ -351,7 +359,7 @@ describe('getClusters', () => {
         '2019-09-23',
         makeMapMock(),
       );
-      expect(Array.isArray(result.clusters)).toBe(true);
+      assert.equal(Array.isArray(result.clusters), true);
     });
 
     // Branch: isOverDateline is always false for non-geographic → crossesDateLine never called
@@ -363,7 +371,7 @@ describe('getClusters', () => {
         '2019-09-23',
         makeMapMock(),
       );
-      expect(crossesDateLine).not.toHaveBeenCalled();
+      assert.equal(crossesDateLine.mock.callCount(), 0);
     });
 
     // Branch: proj.selected.id !== 'geographic' → setPolar called on cluster objects
@@ -376,8 +384,8 @@ describe('getClusters', () => {
         makeMapMock(),
       );
       // After getClusters runs, the options should reflect polar settings
-      expect(firstClusterObj.options.radius).toBe(60); // created with polar (radius 60)
-      expect(secondClusterObj.options.radius).toBe(60);
+      assert.equal(firstClusterObj.options.radius, 60); // created with polar (radius 60)
+      assert.equal(secondClusterObj.options.radius, 60);
     });
   });
 
@@ -385,10 +393,10 @@ describe('getClusters', () => {
   // Zoom level is forwarded correctly
   // ---------------------------------------------------------------------------
   it('reads zoom from map.getView().getZoom()', () => {
-    const getZoom = jest.fn().mockReturnValue(5);
+    const getZoom = mock.fn(() => 5);
     const map = { getView: () => ({ getZoom }) };
     const geometry = makeGeometry();
     getClusters({ geometry, id: eventId }, geoProj, '2019-09-23', map);
-    expect(getZoom).toHaveBeenCalled();
+    assert.ok(getZoom.mock.callCount() > 0);
   });
 });

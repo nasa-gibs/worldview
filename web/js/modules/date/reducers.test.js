@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   dateReducer,
   dateReducerState,
@@ -25,24 +27,24 @@ const selectedZoom = 2;
 
 describe('dateReducer', () => {
   test('should return the initial state [date-reducer-initial-state]', () => {
-    expect(dateReducer(undefined, {})).toEqual(dateReducerState);
+    assert.deepEqual(dateReducer(undefined, {}), dateReducerState);
   });
 
   test(
     `${CHANGE_TIME_SCALE} action type and ${selectedZoom} as selectedZoom should return new state [date-reducer-time-scale]`,
     () => {
-      expect(
+      assert.deepEqual(
         dateReducer(dateReducerState, { type: CHANGE_TIME_SCALE, value: selectedZoom }),
-      ).toEqual({ ...dateReducerState, selectedZoom });
+        { ...dateReducerState, selectedZoom },
+      );
     },
   );
 
   test(
     `${CHANGE_CUSTOM_INTERVAL} action type and 4 as customInterval and 10 as customDelta should return new state [date-reducer-custom-interval]`,
     () => {
-      expect(
-        dateReducer(dateReducerState, { type: CHANGE_CUSTOM_INTERVAL, interval: 4, delta: 10 }),
-      ).toEqual({
+      const action = { type: CHANGE_CUSTOM_INTERVAL, interval: 4, delta: 10 };
+      assert.deepEqual(dateReducer(dateReducerState, action), {
         ...dateReducerState,
         customInterval: 4,
         customDelta: 10,
@@ -59,22 +61,20 @@ describe('dateReducer', () => {
         interval: null,
         delta: null,
       });
-      expect(result.customSelected).toBe(false);
-      expect(result.autoSelected).toBe(false);
+      assert.equal(result.customSelected, false);
+      assert.equal(result.autoSelected, false);
     },
   );
 
   test(
     `${CHANGE_AUTO_INTERVAL} action type and true as autoSelected should return new state [date-reducer-auto-interval]`,
     () => {
-      expect(
-        dateReducer(dateReducerState, {
-          type: CHANGE_AUTO_INTERVAL,
-          interval: 3,
-          delta: 1,
-          autoSelected: true,
-        }),
-      ).toEqual({ ...dateReducerState, autoSelected: true });
+      assert.deepEqual(dateReducer(dateReducerState, {
+        type: CHANGE_AUTO_INTERVAL,
+        interval: 3,
+        delta: 1,
+        autoSelected: true,
+      }), { ...dateReducerState, autoSelected: true });
     },
   );
 
@@ -86,23 +86,21 @@ describe('dateReducer', () => {
         type: CHANGE_AUTO_INTERVAL,
         autoSelected: true,
       });
-      expect(result.customSelected).toBe(false);
-      expect(result.autoSelected).toBe(true);
+      assert.equal(result.customSelected, false);
+      assert.equal(result.autoSelected, true);
     },
   );
 
   test(
     `${CHANGE_INTERVAL} action type and 1 as delta and 2 as interval should return new state [date-reducer-interval]`,
     () => {
-      expect(
-        dateReducer(dateReducerState, {
-          type: CHANGE_INTERVAL,
-          interval: 2,
-          delta: 1,
-          customSelected: false,
-          autoSelected: false,
-        }),
-      ).toEqual({
+      assert.deepEqual(dateReducer(dateReducerState, {
+        type: CHANGE_INTERVAL,
+        interval: 2,
+        delta: 1,
+        customSelected: false,
+        autoSelected: false,
+      }), {
         ...dateReducerState,
         interval: 2,
         delta: 1,
@@ -115,26 +113,22 @@ describe('dateReducer', () => {
   test(
     `${SELECT_DATE} action type and ${mockDate} as value and selected as activeString should return new state [date-reducer-selected]`,
     () => {
-      expect(
-        dateReducer(dateReducerState, {
-          type: SELECT_DATE,
-          value: mockDate,
-          activeString: 'selected',
-        }),
-      ).toEqual({ ...dateReducerState, selected: mockDate });
+      assert.deepEqual(dateReducer(dateReducerState, {
+        type: SELECT_DATE,
+        value: mockDate,
+        activeString: 'selected',
+      }), { ...dateReducerState, selected: mockDate });
     },
   );
 
   test(
     `${SELECT_DATE} action type and ${mockDate} as value and selectedB as activeString should return new state [date-reducer-selectedB]`,
     () => {
-      expect(
-        dateReducer(dateReducerState, {
-          type: SELECT_DATE,
-          value: mockDate,
-          activeString: 'selectedB',
-        }),
-      ).toEqual({ ...dateReducerState, selectedB: mockDate });
+      assert.deepEqual(dateReducer(dateReducerState, {
+        type: SELECT_DATE,
+        value: mockDate,
+        activeString: 'selectedB',
+      }), { ...dateReducerState, selectedB: mockDate });
     },
   );
 
@@ -147,16 +141,17 @@ describe('dateReducer', () => {
         activeString: 'selected',
         lastArrowDirection: 'right',
       });
-      expect(result.lastArrowDirection).toBe('right');
+      assert.equal(result.lastArrowDirection, 'right');
     },
   );
 
   test(
     `${UPDATE_APP_NOW} action type and ${mockDate} as value should return new state [date-reducer-update-app-now]`,
     () => {
-      expect(
+      assert.deepEqual(
         dateReducer(dateReducerState, { type: UPDATE_APP_NOW, value: mockDate }),
-      ).toEqual({ ...dateReducerState, appNow: mockDate });
+        { ...dateReducerState, appNow: mockDate },
+      );
     },
   );
 
@@ -167,7 +162,7 @@ describe('dateReducer', () => {
       const stateWithSelected = { ...dateReducerState, selected };
       const result = dateReducer(stateWithSelected, { type: INIT_SECOND_DATE });
       const expected = util.dateAdd(selected, 'day', -7);
-      expect(result.selectedB).toEqual(expected);
+      assert.deepEqual(result.selectedB, expected);
     },
   );
 
@@ -175,8 +170,8 @@ describe('dateReducer', () => {
     'ARROW_DOWN sets arrowDown and lastArrowDirection to the given value [date-reducer-arrow-down]',
     () => {
       const result = dateReducer(dateReducerState, { type: ARROW_DOWN, value: 'right' });
-      expect(result.arrowDown).toBe('right');
-      expect(result.lastArrowDirection).toBe('right');
+      assert.equal(result.arrowDown, 'right');
+      assert.equal(result.lastArrowDirection, 'right');
     },
   );
 
@@ -185,7 +180,7 @@ describe('dateReducer', () => {
     () => {
       const stateWithArrow = { ...dateReducerState, arrowDown: 'left' };
       const result = dateReducer(stateWithArrow, { type: ARROW_UP });
-      expect(result.arrowDown).toBe('');
+      assert.equal(result.arrowDown, '');
     },
   );
 
@@ -198,8 +193,8 @@ describe('dateReducer', () => {
         preloaded: true,
         lastPreloadDate,
       });
-      expect(result.preloaded).toBe(true);
-      expect(result.lastPreloadDate).toEqual(lastPreloadDate);
+      assert.equal(result.preloaded, true);
+      assert.deepEqual(result.lastPreloadDate, lastPreloadDate);
     },
   );
 
@@ -208,8 +203,8 @@ describe('dateReducer', () => {
     () => {
       const loadedState = { ...dateReducerState, preloaded: true, lastPreloadDate: new Date() };
       const result = dateReducer(loadedState, { type: CLEAR_PRELOAD });
-      expect(result.preloaded).toBeNull();
-      expect(result.lastPreloadDate).toBeNull();
+      assert.equal(result.preloaded, null);
+      assert.equal(result.lastPreloadDate, null);
     },
   );
 
@@ -221,8 +216,8 @@ describe('dateReducer', () => {
         value: true,
         toggleBy: customModalType.TIMELINE,
       });
-      expect(result.timelineCustomModalOpen).toBe(true);
-      expect(result.animationCustomModalOpen).toBe(false);
+      assert.equal(result.timelineCustomModalOpen, true);
+      assert.equal(result.animationCustomModalOpen, false);
     },
   );
 
@@ -234,8 +229,8 @@ describe('dateReducer', () => {
         value: true,
         toggleBy: customModalType.ANIMATION,
       });
-      expect(result.animationCustomModalOpen).toBe(true);
-      expect(result.timelineCustomModalOpen).toBe(false);
+      assert.equal(result.animationCustomModalOpen, true);
+      assert.equal(result.timelineCustomModalOpen, false);
     },
   );
 
@@ -247,8 +242,8 @@ describe('dateReducer', () => {
         value: true,
         toggleBy: 'other',
       });
-      expect(result.timelineCustomModalOpen).toBe(true);
-      expect(result.animationCustomModalOpen).toBe(true);
+      assert.equal(result.timelineCustomModalOpen, true);
+      assert.equal(result.animationCustomModalOpen, true);
     },
   );
 
@@ -256,7 +251,7 @@ describe('dateReducer', () => {
     'default case returns unchanged state [date-reducer-default]',
     () => {
       const result = dateReducer(dateReducerState, { type: 'UNKNOWN_ACTION' });
-      expect(result).toEqual(dateReducerState);
+      assert.deepEqual(result, dateReducerState);
     },
   );
 });
@@ -267,9 +262,9 @@ describe('getInitialState', () => {
     const pageLoadTime = new Date('2022-01-01T12:00:00Z');
     const config = { initialDate, pageLoadTime };
     const result = getInitialState(config);
-    expect(result.selected).toEqual(initialDate);
-    expect(result.selectedB).toEqual(util.dateAdd(initialDate, 'day', -7));
-    expect(result.appNow).toEqual(pageLoadTime);
+    assert.deepEqual(result.selected, initialDate);
+    assert.deepEqual(result.selectedB, util.dateAdd(initialDate, 'day', -7));
+    assert.deepEqual(result.appNow, pageLoadTime);
   });
 
   test('getInitialState spreads all dateReducerState properties [date-reducer-get-initial-state-spread]', () => {
@@ -277,10 +272,10 @@ describe('getInitialState', () => {
     const pageLoadTime = new Date('2022-03-15T08:00:00Z');
     const config = { initialDate, pageLoadTime };
     const result = getInitialState(config);
-    expect(result.selectedZoom).toBe(dateReducerState.selectedZoom);
-    expect(result.interval).toBe(dateReducerState.interval);
-    expect(result.delta).toBe(dateReducerState.delta);
-    expect(result.customSelected).toBe(dateReducerState.customSelected);
-    expect(result.autoSelected).toBe(dateReducerState.autoSelected);
+    assert.equal(result.selectedZoom, dateReducerState.selectedZoom);
+    assert.equal(result.interval, dateReducerState.interval);
+    assert.equal(result.delta, dateReducerState.delta);
+    assert.equal(result.customSelected, dateReducerState.customSelected);
+    assert.equal(result.autoSelected, dateReducerState.autoSelected);
   });
 });

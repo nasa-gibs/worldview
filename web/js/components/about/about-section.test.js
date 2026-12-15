@@ -1,69 +1,73 @@
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, rejects, resolves } from '#test/mock';
 import { render, waitFor } from '@testing-library/react';
 import AboutSection from './about-section';
 
-global.fetch = jest.fn();
+global.fetch = mock.fn();
 
 const mockAbortController = {
-  abort: jest.fn(),
+  abort: mock.fn(),
   signal: { aborted: false },
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  global.AbortController = jest.fn(() => mockAbortController);
+  clearAllMocks();
+  global.AbortController = mock.fn(() => mockAbortController);
 });
 
 describe('AboutSection', () => {
   test('renders a div when fetch is successful', async () => {
-    fetch.mockResolvedValueOnce({
+    mockImplementationOnce(fetch, resolves({
       ok: true,
-      text: jest.fn().mockResolvedValueOnce('Hello'),
-    });
+      text: mockImplementationOnce(mock.fn(), resolves('Hello')),
+    }));
 
     const { container } = render(<AboutSection section="test" />);
 
     await waitFor(() => {
-      expect(container.querySelector('div').textContent).toBe('Hello');
+      assert.equal(container.querySelector('div').textContent, 'Hello');
     });
   });
 
   test('displays HTML text content when fetch is successful and ok is true', async () => {
-    fetch.mockResolvedValueOnce({
+    mockImplementationOnce(fetch, resolves({
       ok: true,
-      text: jest.fn().mockResolvedValueOnce('About Content'),
-    });
+      text: mockImplementationOnce(mock.fn(), resolves('About Content')),
+    }));
 
     const { container } = render(<AboutSection section="overview" />);
 
     await waitFor(() => {
-      expect(container.querySelector('div').textContent).toBe('About Content');
+      assert.equal(container.querySelector('div').textContent, 'About Content');
     });
   });
 
   test('displays empty text when fetch response is not ok', async () => {
-    fetch.mockResolvedValueOnce({
+    mockImplementationOnce(fetch, resolves({
       ok: false,
-      text: jest.fn().mockResolvedValueOnce('Error Content'),
-    });
+      text: mockImplementationOnce(mock.fn(), resolves('Error Content')),
+    }));
 
     const { container } = render(<AboutSection section="overview" />);
 
     await waitFor(() => {
-      expect(container.querySelector('div').textContent).toBe('');
+      assert.equal(container.querySelector('div').textContent, '');
     });
   });
 
   test('calls fetch with the correct URL based on section prop', async () => {
-    fetch.mockResolvedValueOnce({
+    mockImplementationOnce(fetch, resolves({
       ok: true,
-      text: jest.fn().mockResolvedValueOnce('Mission Content'),
-    });
+      text: mockImplementationOnce(mock.fn(), resolves('Mission Content')),
+    }));
 
     const { container } = render(<AboutSection section="mission" />);
 
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('brand/about/mission.html');
-      expect(container.querySelector('div').textContent).toBe('Mission Content');
+      assertCalledWith(fetch, 'brand/about/mission.html');
+      assert.equal(container.querySelector('div').textContent, 'Mission Content');
     });
   });
 
@@ -71,53 +75,53 @@ describe('AboutSection', () => {
     const { container } = render(<AboutSection section="" />);
 
     await waitFor(() => {
-      expect(fetch).not.toHaveBeenCalled();
-      expect(container.querySelector('div').textContent).toBe('no section name provided');
+      assert.equal(fetch.mock.callCount(), 0);
+      assert.equal(container.querySelector('div').textContent, 'no section name provided');
     });
   });
 
   test('displays "could not load metadata" when fetch throws and signal is not aborted', async () => {
-    fetch.mockRejectedValueOnce(new Error('Network Error'));
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockImplementationOnce(fetch, rejects(new Error('Network Error')));
+    const consoleErrorSpy = mock.method(console, 'error', () => {});
 
     const { container } = render(<AboutSection section="overview" />);
 
     await waitFor(() => {
-      expect(container.querySelector('div').textContent).toBe('could not load metadata');
-      expect(consoleErrorSpy).toHaveBeenCalled();
+      assert.equal(container.querySelector('div').textContent, 'could not load metadata');
+      assert.ok(consoleErrorSpy.mock.callCount() > 0);
     });
 
-    consoleErrorSpy.mockRestore();
+    consoleErrorSpy.mock.restore();
   });
 
   test('displays empty text and does not log error when fetch throws and signal is aborted', async () => {
-    fetch.mockRejectedValueOnce(new Error('Aborted'));
+    mockImplementationOnce(fetch, rejects(new Error('Aborted')));
 
     const abortedController = {
-      abort: jest.fn(),
+      abort: mock.fn(),
       signal: { aborted: true },
     };
-    global.AbortController = jest.fn(() => abortedController);
+    global.AbortController = mock.fn(() => abortedController);
 
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = mock.method(console, 'error', () => {});
 
     const { container } = render(<AboutSection section="overview" />);
 
     await waitFor(() => {
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
-      expect(container.querySelector('div').textContent).toBe('');
+      assert.equal(consoleErrorSpy.mock.callCount(), 0);
+      assert.equal(container.querySelector('div').textContent, '');
     });
 
-    consoleErrorSpy.mockRestore();
+    consoleErrorSpy.mock.restore();
   });
 
   test('calls controller.abort() when controller is not null', async () => {
-    fetch.mockImplementationOnce(() => new Promise(() => {}));
+    mockImplementationOnce(fetch, () => new Promise(() => {}));
 
     render(<AboutSection section="overview" />);
 
     await waitFor(() => {
-      expect(mockAbortController.abort).toHaveBeenCalled();
+      assert.ok(mockAbortController.abort.mock.callCount() > 0);
     });
   });
 });

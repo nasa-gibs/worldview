@@ -1,21 +1,31 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, rejects } from '#test/mock';
 import { render, fireEvent, waitFor } from '@testing-library/react';
-import GranuleCount from './granule-count';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: (props) => <span data-testid={`fa-${props.icon}`} />,
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: (props) => <span data-testid={`fa-${props.icon}`} />,
+  },
+});
+mock.module('../../util/cmr', {
+  cache: true,
+  exports: {
+    cmrFetch: mock.fn(),
+  },
+});
 
-jest.mock('../../util/cmr', () => ({
-  cmrFetch: jest.fn(),
-}));
+const { default: GranuleCount } = require('./granule-count');
 
 const { cmrFetch } = require('../../util/cmr');
 
 function mockGranules(entriesByUrl) {
   // entriesByUrl: function(url) => entries array, OR a single array used for all calls
-  cmrFetch.mockImplementation((url) => {
+  cmrFetch.mock.mockImplementation((url) => {
     const entries = typeof entriesByUrl === 'function' ? entriesByUrl(url) : entriesByUrl;
     return Promise.resolve({ json: () => Promise.resolve({ feed: { entry: entries } }) });
   });
@@ -23,14 +33,14 @@ function mockGranules(entriesByUrl) {
 
 function buildProps(overrides = {}) {
   return {
-    getGranulesUrl: jest.fn((params) => `https://cmr/search?concept=${params.conceptId}${params.bbox ? `&bbox=${params.bbox}` : ''}`),
+    getGranulesUrl: mock.fn((params) => `https://cmr/search?concept=${params.conceptId}${params.bbox ? `&bbox=${params.bbox}` : ''}`),
     currentExtent: null,
     displayDate: '2023-05-01',
     startDate: '2023-05-01T00:00:00Z',
     endDate: '2023-05-02T00:00:00Z',
     selectedDate: '2023-05-01',
     selectedCollection: { value: 'C123-PROV' },
-    showGranuleHelpModal: jest.fn(),
+    showGranuleHelpModal: mock.fn(),
     ...overrides,
   };
 }
@@ -42,26 +52,26 @@ function renderCount(overrides = {}) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('GranuleCount', () => {
   it('returns null when there is no selected collection', () => {
     const { container } = renderCount({ selectedCollection: null });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders the header with the display date', () => {
     mockGranules([]);
     const { getByText } = renderCount();
-    expect(getByText(/Available granules for/)).toBeTruthy();
+    assert.ok(getByText(/Available granules for/));
   });
 
   it('shows the total granule count after a successful fetch', async () => {
     mockGranules([{ granule_size: '5' }, { granule_size: '5' }, { granule_size: '5' }]);
     const { container } = renderCount();
     await waitFor(() => {
-      expect(container.querySelector('.granule-count-info').textContent).toContain('3');
+      assert.ok(container.querySelector('.granule-count-info').textContent.includes('3'));
     });
   });
 
@@ -69,7 +79,7 @@ describe('GranuleCount', () => {
     mockGranules([]);
     const { getByText } = renderCount();
     await waitFor(() => {
-      expect(getByText('NONE')).toBeTruthy();
+      assert.ok(getByText('NONE'));
     });
   });
 
@@ -85,19 +95,17 @@ describe('GranuleCount', () => {
       currentExtent: { southWest: '-10,-10', northEast: '10,10' },
     });
     await waitFor(() => {
-      expect(container.querySelector('.granule-count-info').textContent).toContain('2 of ');
+      assert.ok(container.querySelector('.granule-count-info').textContent.includes('2 of '));
     });
     // a bbox URL should have been requested
-    expect(props.getGranulesUrl).toHaveBeenCalledWith(
-      expect.objectContaining({ bbox: '-10,-10,10,10' }),
-    );
+    assertCalledWith(props.getGranulesUrl, match.objectContaining({ bbox: '-10,-10,10,10' }));
   });
 
   it('displays the download size in MB for small totals', async () => {
     mockGranules([{ granule_size: '4.5' }, { granule_size: '4.5' }]);
     const { container } = renderCount();
     await waitFor(() => {
-      expect(container.querySelector('.granule-size').textContent).toContain('MB');
+      assert.ok(container.querySelector('.granule-size').textContent.includes('MB'));
     });
   });
 
@@ -105,7 +113,7 @@ describe('GranuleCount', () => {
     mockGranules([{ granule_size: '2000' }]);
     const { container } = renderCount();
     await waitFor(() => {
-      expect(container.querySelector('.granule-size').textContent).toContain('GB');
+      assert.ok(container.querySelector('.granule-size').textContent.includes('GB'));
     });
   });
 
@@ -113,7 +121,7 @@ describe('GranuleCount', () => {
     mockGranules([{}, {}]);
     const { container } = renderCount();
     await waitFor(() => {
-      expect(container.querySelector('.granule-count-info').textContent).toContain('2');
+      assert.ok(container.querySelector('.granule-count-info').textContent.includes('2'));
     });
   });
 
@@ -121,31 +129,31 @@ describe('GranuleCount', () => {
     mockGranules([]);
     const { props } = renderCount({ startDate: null, endDate: null });
     await waitFor(() => {
-      expect(props.getGranulesUrl).toHaveBeenCalled();
+      assert.ok(props.getGranulesUrl.mock.callCount() > 0);
     });
-    const callArg = props.getGranulesUrl.mock.calls[0][0];
-    expect(callArg.startDate).toBeUndefined();
-    expect(callArg.endDate).toBeUndefined();
+    const callArg = props.getGranulesUrl.mock.calls[0].arguments[0];
+    assert.equal(callArg.startDate, undefined);
+    assert.equal(callArg.endDate, undefined);
   });
 
   it('logs an error and renders NONE when the fetch fails', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    cmrFetch.mockRejectedValue(new Error('network failure'));
+    const errorSpy = mock.method(console, 'error', () => {});
+    cmrFetch.mock.mockImplementation(rejects(new Error('network failure')));
     const { getByText } = renderCount();
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalled();
+      assert.ok(errorSpy.mock.callCount() > 0);
     });
-    expect(getByText('NONE')).toBeTruthy();
-    errorSpy.mockRestore();
+    assert.ok(getByText('NONE'));
+    errorSpy.mock.restore();
   });
 
   it('calls showGranuleHelpModal when the help button is clicked', async () => {
     mockGranules([]);
     const { container, props } = renderCount();
     await waitFor(() => {
-      expect(container.querySelector('.help-link')).toBeTruthy();
+      assert.ok(container.querySelector('.help-link'));
     });
     fireEvent.click(container.querySelector('.help-link'));
-    expect(props.showGranuleHelpModal).toHaveBeenCalled();
+    assert.ok(props.showGranuleHelpModal.mock.callCount() > 0);
   });
 });

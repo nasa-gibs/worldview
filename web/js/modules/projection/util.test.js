@@ -1,3 +1,5 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import update from 'immutability-helper';
 import { mapLocationToProjState, getProjInitialState, parseProjection } from './util';
 import fixtures from '../../fixtures';
@@ -22,8 +24,8 @@ test('getProjInitialState with given projeciton [projection-initial-state]', () 
     selected: proj,
   };
   const initialState = getProjInitialState(config);
-  expect(initialState.id).toBe(response.id);
-  expect(initialState.selected.id).toBe(response.selected.id);
+  assert.equal(initialState.id, response.id);
+  assert.equal(initialState.selected.id, response.selected.id);
 });
 
 test('Default proj should be geographic [projection-default-geographic]', () => {
@@ -35,7 +37,7 @@ test('Default proj should be geographic [projection-default-geographic]', () => 
     selected: {},
   };
   const initialState = getProjInitialState(emptyConfig);
-  expect(initialState.id).toBe(response.id);
+  assert.equal(initialState.id, response.id);
 });
 
 test('getProjInitialState returns empty object for selected when projection not found', () => {
@@ -43,33 +45,33 @@ test('getProjInitialState returns empty object for selected when projection not 
     defaults: {},
   };
   const initialState = getProjInitialState(emptyConfig);
-  expect(initialState.selected).toEqual({});
+  assert.deepEqual(initialState.selected, {});
 });
 
 test('getProjInitialState returns correct selected object when projection exists', () => {
   const initialState = getProjInitialState(config);
-  expect(initialState.selected).toEqual(proj);
+  assert.deepEqual(initialState.selected, proj);
 });
 
 test('parseProjection returns the projection string when it exists in config', () => {
   const result = parseProjection('some-test-projection', config);
-  expect(result).toBe('some-test-projection');
+  assert.equal(result, 'some-test-projection');
 });
 
 test('parseProjection returns geographic when projection does not exist in config', () => {
   const result = parseProjection('non-existent-projection', config);
-  expect(result).toBe('geographic');
+  assert.equal(result, 'geographic');
 });
 
 test('parseProjection returns geographic when config has no projections', () => {
   const emptyConfig = { projections: {} };
   const result = parseProjection('arctic', emptyConfig);
-  expect(result).toBe('geographic');
+  assert.equal(result, 'geographic');
 });
 
 test('parseProjection returns geographic for undefined projection string', () => {
   const result = parseProjection(undefined, config);
-  expect(result).toBe('geographic');
+  assert.equal(result, 'geographic');
 });
 
 test('mapLocationToProjState: Update proj:id key onload [projection-update-id]', () => {
@@ -83,7 +85,7 @@ test('mapLocationToProjState: Update proj:id key onload [projection-update-id]',
     proj,
   };
   const newState = mapLocationToProjState({}, stateFromLocation, stateMock);
-  expect(newState.proj.id).toBe('some-test-projection');
+  assert.equal(newState.proj.id, 'some-test-projection');
 });
 
 test('mapLocationToProjState: sets geographic selected when no p or switch param', () => {
@@ -94,7 +96,7 @@ test('mapLocationToProjState: sets geographic selected when no p or switch param
     proj: { id: 'geographic' },
   };
   const newState = mapLocationToProjState({}, stateFromLocation, localState);
-  expect(newState.proj.selected).toEqual({ id: 'geographic' });
+  assert.deepEqual(newState.proj.selected, { id: 'geographic' });
 });
 
 test('mapLocationToProjState: sets selected to undefined when geographic not in config', () => {
@@ -111,7 +113,7 @@ test('mapLocationToProjState: sets selected to undefined when geographic not in 
     proj: { id: 'some-test-projection' },
   };
   const newState = mapLocationToProjState({}, stateFromLocation, localState);
-  expect(newState.proj.selected).toBeUndefined();
+  assert.equal(newState.proj.selected, undefined);
 });
 
 test('mapLocationToProjState: p parameter updates selected based on proj.id', () => {
@@ -122,7 +124,7 @@ test('mapLocationToProjState: p parameter updates selected based on proj.id', ()
     proj: { id: 'some-test-projection' },
   };
   const newState = mapLocationToProjState({ p: 'some-test-projection' }, stateFromLocation, localState);
-  expect(newState.proj.selected).toEqual(proj);
+  assert.deepEqual(newState.proj.selected, proj);
 });
 
 test('mapLocationToProjState: p parameter does not update when proj.id not found in config', () => {
@@ -133,7 +135,7 @@ test('mapLocationToProjState: p parameter does not update when proj.id not found
     proj: { id: 'non-existent' },
   };
   const newState = mapLocationToProjState({ p: 'non-existent' }, stateFromLocation, localState);
-  expect(newState.proj.selected).toBeUndefined();
+  assert.equal(newState.proj.selected, undefined);
 });
 
 test('mapLocationToProjState: p parameter preserves existing proj properties', () => {
@@ -144,7 +146,7 @@ test('mapLocationToProjState: p parameter preserves existing proj properties', (
     proj: { id: 'some-test-projection', extraProp: 'preserved' },
   };
   const newState = mapLocationToProjState({ p: 'some-test-projection' }, stateFromLocation, localState);
-  expect(newState.proj.extraProp).toBe('preserved');
+  assert.equal(newState.proj.extraProp, 'preserved');
 });
 
 test('legacy switch parameter for projection [projection-legacy-switch]', () => {
@@ -164,8 +166,8 @@ test('legacy switch parameter for projection [projection-legacy-switch]', () => 
     stateFromLocation,
     localState,
   );
-  expect(newStateFromLocation.proj.id).toBe('some-test-projection');
-  expect(newStateFromLocation.proj.selected.id).toBe('some-test-projection');
+  assert.equal(newStateFromLocation.proj.id, 'some-test-projection');
+  assert.equal(newStateFromLocation.proj.selected.id, 'some-test-projection');
 });
 
 test('mapLocationToProjState: switch parameter does not update when id not found in config', () => {
@@ -179,7 +181,7 @@ test('mapLocationToProjState: switch parameter does not update when id not found
     config: { $set: config },
   });
   const newStateFromLocation = mapLocationToProjState(param, stateFromLocation, localState);
-  expect(newStateFromLocation.proj).toEqual(proj);
+  assert.deepEqual(newStateFromLocation.proj, proj);
 });
 
 test('mapLocationToProjState: returns stateFromLocation unchanged when switch projection not in config', () => {
@@ -189,5 +191,5 @@ test('mapLocationToProjState: returns stateFromLocation unchanged when switch pr
     config: { $set: config },
   });
   const newState = mapLocationToProjState(param, stateFromLocation, localState);
-  expect(newState.proj.id).toBe('geographic');
+  assert.equal(newState.proj.id, 'geographic');
 });

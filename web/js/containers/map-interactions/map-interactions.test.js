@@ -1,51 +1,94 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, test, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp) => {
-    capture.msp = msp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
+mock.module('../../util/context-menu', {
+  cache: true,
+  exports: {
+    ContextMenuTrigger: ({ children }) => <div data-testid="context-menu-trigger">{children}</div>,
+  },
+});
+mock.module('../../components/context-menu/context-menu', {
+  cache: true,
+  exports: { default: () => <div data-testid="right-click-menu" /> },
+});
+mock.module('../../components/map/zoom', {
+  cache: true,
+  exports: { default: () => <div data-testid="ol-zoom-buttons" /> },
+});
+mock.module('../../components/map/rotation', {
+  cache: true,
+  exports: { default: () => <div data-testid="ol-rotation-buttons" /> },
+});
+mock.module('./ol-vector-interactions', {
+  cache: true,
+  exports: { default: () => <div data-testid="ol-vector-interactions" /> },
+});
+mock.module('../../components/map/ol-measure-tool', {
+  cache: true,
+  exports: { default: () => <div data-testid="ol-measure-tool" /> },
+});
+mock.module('../../components/location-search/ol-coordinates-marker', {
+  cache: true,
+  exports: { default: () => <div data-testid="ol-coordinates-marker" /> },
+});
+mock.module('../../map/natural-events/natural-events', {
+  cache: true,
+  exports: { default: () => <div data-testid="natural-events" /> },
+});
+mock.module('../../components/dateline/datelines', {
+  cache: true,
+  exports: { default: () => <div data-testid="date-lines" /> },
+});
+mock.module('../../components/map/ol-coordinates', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const capture = {};
+      const MockOlCoordinates = (props) => {
+        Object.assign(capture, props);
+        return <div data-testid="ol-coordinates" />;
+      };
+      MockOlCoordinates.capture = capture;
+      return { __esModule: true, default: MockOlCoordinates };
+    })(),
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp) => {
+        capture.msp = msp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
 });
 
-jest.mock('../../util/context-menu', () => ({
-  ContextMenuTrigger: ({ children }) => <div data-testid="context-menu-trigger">{children}</div>,
-}));
-
-jest.mock('../../components/context-menu/context-menu', () => () => <div data-testid="right-click-menu" />);
-jest.mock('../../components/map/zoom', () => () => <div data-testid="ol-zoom-buttons" />);
-jest.mock('../../components/map/rotation', () => () => <div data-testid="ol-rotation-buttons" />);
-jest.mock('./ol-vector-interactions', () => () => <div data-testid="ol-vector-interactions" />);
-jest.mock('../../components/map/ol-measure-tool', () => () => <div data-testid="ol-measure-tool" />);
-jest.mock('../../components/location-search/ol-coordinates-marker', () => () => <div data-testid="ol-coordinates-marker" />);
-jest.mock('../../map/natural-events/natural-events', () => () => <div data-testid="natural-events" />);
-jest.mock('../../components/dateline/datelines', () => () => <div data-testid="date-lines" />);
-
-jest.mock('../../components/map/ol-coordinates', () => {
-  const capture = {};
-  const MockOlCoordinates = (props) => {
-    Object.assign(capture, props);
-    return <div data-testid="ol-coordinates" />;
-  };
-  MockOlCoordinates.capture = capture;
-  return { __esModule: true, default: MockOlCoordinates };
-});
-
-import MapInteractions from './map-interactions';
+const { default: MapInteractions } = require('./map-interactions');
 
 let capturedMapStateToProps;
+
 let olCoordinatesCapture;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
-  olCoordinatesCapture = jest.requireMock('../../components/map/ol-coordinates').default.capture;
+  olCoordinatesCapture = require('../../components/map/ol-coordinates').default.capture;
 });
 
 const defaultProps = {
@@ -56,7 +99,7 @@ const defaultProps = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   Object.keys(olCoordinatesCapture).forEach((k) => delete olCoordinatesCapture[k]);
 });
 
@@ -67,37 +110,37 @@ const renderComponent = (overrides = {}) => render(
 describe('MapInteractions rendering', () => {
   test('renders all child components', () => {
     renderComponent();
-    expect(screen.getByTestId('context-menu-trigger')).toBeInTheDocument();
-    expect(screen.getByTestId('right-click-menu')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-zoom-buttons')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-rotation-buttons')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-coordinates')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-vector-interactions')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-measure-tool')).toBeInTheDocument();
-    expect(screen.getByTestId('ol-coordinates-marker')).toBeInTheDocument();
-    expect(screen.getByTestId('date-lines')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('context-menu-trigger'));
+    assertInDocument(screen.getByTestId('right-click-menu'));
+    assertInDocument(screen.getByTestId('ol-zoom-buttons'));
+    assertInDocument(screen.getByTestId('ol-rotation-buttons'));
+    assertInDocument(screen.getByTestId('ol-coordinates'));
+    assertInDocument(screen.getByTestId('ol-vector-interactions'));
+    assertInDocument(screen.getByTestId('ol-measure-tool'));
+    assertInDocument(screen.getByTestId('ol-coordinates-marker'));
+    assertInDocument(screen.getByTestId('date-lines'));
   });
 
   test('renders the wv-map div inside ContextMenuTrigger', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#wv-map')).toBeInTheDocument();
+    assertInDocument(container.querySelector('#wv-map'));
   });
 
   test('renders NaturalEvents when isNaturalEventsActive is true', () => {
     renderComponent({ isNaturalEventsActive: true });
-    expect(screen.getByTestId('natural-events')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('natural-events'));
   });
 
   test('does not render NaturalEvents when isNaturalEventsActive is false', () => {
     renderComponent({ isNaturalEventsActive: false });
-    expect(screen.queryByTestId('natural-events')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('natural-events'));
   });
 });
 
 describe('MapInteractions getMapClasses', () => {
   test('wv-map div always has base wv-map class', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#wv-map')).toHaveClass('wv-map');
+    assertHasClass(container.querySelector('#wv-map'), 'wv-map');
   });
 
   test('adds cursor-pointer when isShowingClick and not isCoordinateSearchActive', () => {
@@ -105,7 +148,7 @@ describe('MapInteractions getMapClasses', () => {
       isShowingClick: true,
       isCoordinateSearchActive: false,
     });
-    expect(container.querySelector('#wv-map')).toHaveClass('cursor-pointer');
+    assertHasClass(container.querySelector('#wv-map'), 'cursor-pointer');
   });
 
   test('does not add cursor-pointer when isShowingClick is false', () => {
@@ -113,7 +156,7 @@ describe('MapInteractions getMapClasses', () => {
       isShowingClick: false,
       isCoordinateSearchActive: false,
     });
-    expect(container.querySelector('#wv-map')).not.toHaveClass('cursor-pointer');
+    assertNotHasClass(container.querySelector('#wv-map'), 'cursor-pointer');
   });
 
   test('does not add cursor-pointer when isCoordinateSearchActive is true', () => {
@@ -122,7 +165,7 @@ describe('MapInteractions getMapClasses', () => {
       isCoordinateSearchActive: true,
       isDistractionFreeModeActive: true,
     });
-    expect(container.querySelector('#wv-map')).not.toHaveClass('cursor-pointer');
+    assertNotHasClass(container.querySelector('#wv-map'), 'cursor-pointer');
   });
 
   test('adds cursor-crosshair when isCoordinateSearchActive and not isDistractionFreeModeActive', () => {
@@ -130,7 +173,7 @@ describe('MapInteractions getMapClasses', () => {
       isCoordinateSearchActive: true,
       isDistractionFreeModeActive: false,
     });
-    expect(container.querySelector('#wv-map')).toHaveClass('cursor-crosshair');
+    assertHasClass(container.querySelector('#wv-map'), 'cursor-crosshair');
   });
 
   test('does not add cursor-crosshair when isDistractionFreeModeActive is true', () => {
@@ -138,7 +181,7 @@ describe('MapInteractions getMapClasses', () => {
       isCoordinateSearchActive: true,
       isDistractionFreeModeActive: true,
     });
-    expect(container.querySelector('#wv-map')).not.toHaveClass('cursor-crosshair');
+    assertNotHasClass(container.querySelector('#wv-map'), 'cursor-crosshair');
   });
 
   test('does not add cursor-crosshair when isCoordinateSearchActive is false', () => {
@@ -146,17 +189,17 @@ describe('MapInteractions getMapClasses', () => {
       isCoordinateSearchActive: false,
       isDistractionFreeModeActive: false,
     });
-    expect(container.querySelector('#wv-map')).not.toHaveClass('cursor-crosshair');
+    assertNotHasClass(container.querySelector('#wv-map'), 'cursor-crosshair');
   });
 
   test('adds distraction-free-active when isDistractionFreeModeActive is true', () => {
     const { container } = renderComponent({ isDistractionFreeModeActive: true });
-    expect(container.querySelector('#wv-map')).toHaveClass('distraction-free-active');
+    assertHasClass(container.querySelector('#wv-map'), 'distraction-free-active');
   });
 
   test('does not add distraction-free-active when isDistractionFreeModeActive is false', () => {
     const { container } = renderComponent({ isDistractionFreeModeActive: false });
-    expect(container.querySelector('#wv-map')).not.toHaveClass('distraction-free-active');
+    assertNotHasClass(container.querySelector('#wv-map'), 'distraction-free-active');
   });
 
   test('can combine cursor-pointer and distraction-free-active classes', () => {
@@ -166,20 +209,20 @@ describe('MapInteractions getMapClasses', () => {
       isDistractionFreeModeActive: true,
     });
     const mapDiv = container.querySelector('#wv-map');
-    expect(mapDiv).toHaveClass('cursor-pointer');
-    expect(mapDiv).toHaveClass('distraction-free-active');
+    assertHasClass(mapDiv, 'cursor-pointer');
+    assertHasClass(mapDiv, 'distraction-free-active');
   });
 });
 
 describe('MapInteractions OlCoordinates props', () => {
   test('passes show=true when isDistractionFreeModeActive is false', () => {
     renderComponent({ isDistractionFreeModeActive: false });
-    expect(olCoordinatesCapture.show).toBe(true);
+    assert.equal(olCoordinatesCapture.show, true);
   });
 
   test('passes show=false when isDistractionFreeModeActive is true', () => {
     renderComponent({ isDistractionFreeModeActive: true });
-    expect(olCoordinatesCapture.show).toBe(false);
+    assert.equal(olCoordinatesCapture.show, false);
   });
 });
 
@@ -200,22 +243,22 @@ describe('MapInteractions mapStateToProps', () => {
 
   test('maps map.isClickable to isShowingClick', () => {
     const result = capturedMapStateToProps(buildState({ isClickable: true }));
-    expect(result.isShowingClick).toBe(true);
+    assert.equal(result.isShowingClick, true);
   });
 
   test('maps ui.isDistractionFreeModeActive', () => {
     const result = capturedMapStateToProps(buildState({ isDistractionFreeModeActive: true }));
-    expect(result.isDistractionFreeModeActive).toBe(true);
+    assert.equal(result.isDistractionFreeModeActive, true);
   });
 
   test('maps locationSearch.isCoordinateSearchActive', () => {
     const result = capturedMapStateToProps(buildState({ isCoordinateSearchActive: true }));
-    expect(result.isCoordinateSearchActive).toBe(true);
+    assert.equal(result.isCoordinateSearchActive, true);
   });
 
   test('isNaturalEventsActive is true when naturalEvents and events.active are both true', () => {
     const result = capturedMapStateToProps(buildState({ naturalEvents: true, eventsActive: true }));
-    expect(result.isNaturalEventsActive).toBe(true);
+    assert.equal(result.isNaturalEventsActive, true);
   });
 
   test('isNaturalEventsActive is false when config.features.naturalEvents is false', () => {
@@ -223,7 +266,7 @@ describe('MapInteractions mapStateToProps', () => {
       naturalEvents: false,
       eventsActive: true,
     }));
-    expect(result.isNaturalEventsActive).toBe(false);
+    assert.equal(result.isNaturalEventsActive, false);
   });
 
   test('isNaturalEventsActive is false when events.active is false', () => {
@@ -231,6 +274,6 @@ describe('MapInteractions mapStateToProps', () => {
       naturalEvents: true,
       eventsActive: false,
     }));
-    expect(result.isNaturalEventsActive).toBe(false);
+    assert.equal(result.isNaturalEventsActive, false);
   });
 });

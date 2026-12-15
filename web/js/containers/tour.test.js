@@ -1,138 +1,205 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertLastCalledWith, match } from '#test/assert';
+import { assertEmptyDOMElement, assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule, returns } from '#test/mock';
 import {
   render, act, waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('../components/tour/modal-tour-start', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockTourStartProps = props;
+      return <div data-testid="tour-start" />;
+    },
+  },
+});
+mock.module('../components/tour/modal-tour-in-progress', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockTourInProgressProps = props;
+      return <div data-testid="tour-in-progress" />;
+    },
+  },
+});
+mock.module('../components/tour/modal-tour-complete', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockTourCompleteProps = props;
+      return <div data-testid="tour-complete" />;
+    },
+  },
+});
+mock.module('../components/tour/joyride-wrapper', {
+  cache: true,
+  exports: { default: () => <div data-testid="joyride" /> },
+});
+mock.module('../components/util/alert', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockAlertProps = props;
+      return <div data-testid="alert" data-message={props.message} />;
+    },
+  },
+});
+mock.module('./error-boundary', {
+  cache: true,
+  exports: { default: ({ children }) => <div>{children}</div> },
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: esModule({
+    default: { pushEvent: mock.fn() },
+  }),
+});
+mock.module('../util/local-storage', {
+  cache: true,
+  exports: esModule({
+    default: {
+      enabled: true,
+      keys: { HIDE_TOUR: 'hideTour', GROUP_OVERLAYS: 'groupOverlays' },
+      getItem: mock.fn(() => null),
+      setItem: mock.fn(),
+      removeItem: mock.fn(),
+    },
+  }),
+});
+mock.module('../modules/palettes/util', {
+  cache: true,
+  exports: {
+    preloadPalettes: mock.fn(() => Promise.resolve({ rendered: { p: 1 } })),
+    hasCustomTypePalette: mock.fn(() => false),
+  },
+});
+mock.module('../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    clearCustoms: mock.fn(() => ({ type: 'CLEAR_CUSTOMS' })),
+  },
+});
+mock.module('../modules/palettes/constants', {
+  cache: true,
+  exports: {
+    BULK_PALETTE_RENDERING_SUCCESS: 'BULK_PALETTE_RENDERING_SUCCESS',
+    BULK_PALETTE_PRELOADING_SUCCESS: 'BULK_PALETTE_PRELOADING_SUCCESS',
+  },
+});
+mock.module('../modules/animation/actions', {
+  cache: true,
+  exports: {
+    stop: mock.fn(() => ({ type: 'STOP_ANIMATION' })),
+  },
+});
+mock.module('../modules/modal/actions', {
+  cache: true,
+  exports: {
+    onClose: mock.fn(() => ({ type: 'MODAL_CLOSE' })),
+  },
+});
+mock.module('../redux-location-state-customs', {
+  cache: true,
+  exports: {
+    LOCATION_POP_ACTION: 'LOCATION_POP',
+  },
+});
+mock.module('../modules/layers/util', {
+  cache: true,
+  exports: {
+    layersParse12: mock.fn(() => [
+      { id: 'layer1', custom: false, disabled: false },
+      { id: 'layer2', custom: true, disabled: false },
+    ]),
+  },
+});
+mock.module('../modules/tour/actions', {
+  cache: true,
+  exports: {
+    startTour: mock.fn(() => ({ type: 'START_TOUR' })),
+    endTour: mock.fn(() => ({ type: 'END_TOUR' })),
+    selectStory: mock.fn((id) => ({ type: 'SELECT_STORY', id })),
+  },
+});
+mock.module('../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    resetProductPickerState: mock.fn(() => ({ type: 'RESET_PRODUCT_PICKER' })),
+  },
+});
+mock.module('../modules/sidebar/actions', {
+  cache: true,
+  exports: {
+    changeTab: mock.fn((str) => ({ type: 'CHANGE_TAB', str })),
+  },
+});
+mock.module('../modules/layers/actions', {
+  cache: true,
+  exports: {
+    toggleOverlayGroups: mock.fn(() => ({ type: 'TOGGLE_OVERLAY_GROUPS' })),
+  },
+});
+mock.module('../main', {
+  cache: true,
+  exports: esModule({
+    default: { location: { search: '?x=1', pathname: '/' } },
+  }),
+});
+mock.module('../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      fromQueryString: mock.fn(() => ({})),
+    },
+  }),
+});
+mock.module('../modules/map/util', {
+  cache: true,
+  exports: {
+    promiseImageryForTour: mock.fn(() => Promise.resolve('imagery')),
+  },
+});
 
 let capturedMapState;
+
 let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
-  },
-}));
 
 let mockTourStartProps = null;
-jest.mock('../components/tour/modal-tour-start', () => (props) => {
-  mockTourStartProps = props;
-  return <div data-testid="tour-start" />;
-});
 
 let mockTourInProgressProps = null;
-jest.mock('../components/tour/modal-tour-in-progress', () => (props) => {
-  mockTourInProgressProps = props;
-  return <div data-testid="tour-in-progress" />;
-});
 
 let mockTourCompleteProps = null;
-jest.mock('../components/tour/modal-tour-complete', () => (props) => {
-  mockTourCompleteProps = props;
-  return <div data-testid="tour-complete" />;
-});
-
-jest.mock('../components/tour/joyride-wrapper', () => () => <div data-testid="joyride" />);
 
 let mockAlertProps = null;
-jest.mock('../components/util/alert', () => (props) => {
-  mockAlertProps = props;
-  return <div data-testid="alert" data-message={props.message} />;
-});
-
-jest.mock('./error-boundary', () => ({ children }) => <div>{children}</div>);
-
-jest.mock('googleTagManager', () => ({
-  __esModule: true,
-  default: { pushEvent: jest.fn() },
-}));
-
-jest.mock('../util/local-storage', () => ({
-  __esModule: true,
-  default: {
-    enabled: true,
-    keys: { HIDE_TOUR: 'hideTour', GROUP_OVERLAYS: 'groupOverlays' },
-    getItem: jest.fn(() => null),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-  },
-}));
-
-jest.mock('../modules/palettes/util', () => ({
-  preloadPalettes: jest.fn(() => Promise.resolve({ rendered: { p: 1 } })),
-  hasCustomTypePalette: jest.fn(() => false),
-}));
-
-jest.mock('../modules/palettes/actions', () => ({
-  clearCustoms: jest.fn(() => ({ type: 'CLEAR_CUSTOMS' })),
-}));
-
-jest.mock('../modules/palettes/constants', () => ({
-  BULK_PALETTE_RENDERING_SUCCESS: 'BULK_PALETTE_RENDERING_SUCCESS',
-  BULK_PALETTE_PRELOADING_SUCCESS: 'BULK_PALETTE_PRELOADING_SUCCESS',
-}));
-
-jest.mock('../modules/animation/actions', () => ({
-  stop: jest.fn(() => ({ type: 'STOP_ANIMATION' })),
-}));
-
-jest.mock('../modules/modal/actions', () => ({
-  onClose: jest.fn(() => ({ type: 'MODAL_CLOSE' })),
-}));
-
-jest.mock('../redux-location-state-customs', () => ({
-  LOCATION_POP_ACTION: 'LOCATION_POP',
-}));
-
-jest.mock('../modules/layers/util', () => ({
-  layersParse12: jest.fn(() => [
-    { id: 'layer1', custom: false, disabled: false },
-    { id: 'layer2', custom: true, disabled: false },
-  ]),
-}));
-
-jest.mock('../modules/tour/actions', () => ({
-  startTour: jest.fn(() => ({ type: 'START_TOUR' })),
-  endTour: jest.fn(() => ({ type: 'END_TOUR' })),
-  selectStory: jest.fn((id) => ({ type: 'SELECT_STORY', id })),
-}));
-
-jest.mock('../modules/product-picker/actions', () => ({
-  resetProductPickerState: jest.fn(() => ({ type: 'RESET_PRODUCT_PICKER' })),
-}));
-
-jest.mock('../modules/sidebar/actions', () => ({
-  changeTab: jest.fn((str) => ({ type: 'CHANGE_TAB', str })),
-}));
-
-jest.mock('../modules/layers/actions', () => ({
-  toggleOverlayGroups: jest.fn(() => ({ type: 'TOGGLE_OVERLAY_GROUPS' })),
-}));
-
-jest.mock('../main', () => ({
-  __esModule: true,
-  default: { location: { search: '?x=1', pathname: '/' } },
-}));
-
-jest.mock('../util/util', () => ({
-  __esModule: true,
-  default: {
-    fromQueryString: jest.fn(() => ({})),
-  },
-}));
-
-jest.mock('../modules/map/util', () => ({
-  promiseImageryForTour: jest.fn(() => Promise.resolve('imagery')),
-}));
 
 const Tour = require('./tour').default;
+
 const googleTagManager = require('googleTagManager').default;
+
 const safeLocalStorage = require('../util/local-storage').default;
+
 const util = require('../util/util').default;
+
 const { preloadPalettes, hasCustomTypePalette } = require('../modules/palettes/util');
+
 const { clearCustoms } = require('../modules/palettes/actions');
+
 const { layersParse12 } = require('../modules/layers/util');
+
 const { promiseImageryForTour: promiseImageryForTourUtil } = require('../modules/map/util');
 
 const stories = {
@@ -152,6 +219,7 @@ const stories = {
     ],
   },
 };
+
 const storyOrder = ['story1', 'story2'];
 
 const defaultProps = {
@@ -168,15 +236,15 @@ const defaultProps = {
   isKioskModeActive: false,
   isEmbedModeActive: false,
   groupOverlays: true,
-  selectTour: jest.fn(),
-  endTour: jest.fn(),
-  startTour: jest.fn(),
-  processStepLink: jest.fn(),
-  preProcessStepLink: jest.fn(),
-  promiseImageryForTour: jest.fn(),
-  resetProductPicker: jest.fn(),
-  changeTab: jest.fn(),
-  toggleOverlayGroups: jest.fn(),
+  selectTour: mock.fn(),
+  endTour: mock.fn(),
+  startTour: mock.fn(),
+  processStepLink: mock.fn(),
+  preProcessStepLink: mock.fn(),
+  promiseImageryForTour: mock.fn(),
+  resetProductPicker: mock.fn(),
+  changeTab: mock.fn(),
+  toggleOverlayGroups: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(<Tour {...defaultProps} {...props} />);
@@ -185,21 +253,21 @@ const renderComponent = (props = {}) => render(<Tour {...defaultProps} {...props
 async function selectStory2(extraProps = {}) {
   const result = renderComponent(extraProps);
   await act(async () => {
-    mockTourStartProps.selectTour({ preventDefault: jest.fn() }, stories.story2, 1, 'story2');
+    mockTourStartProps.selectTour({ preventDefault: mock.fn() }, stories.story2, 1, 'story2');
   });
-  await waitFor(() => expect(mockTourInProgressProps).not.toBeNull());
+  await waitFor(() => assert.notEqual(mockTourInProgressProps, null));
   return result;
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockTourStartProps = null;
   mockTourInProgressProps = null;
   mockTourCompleteProps = null;
   mockAlertProps = null;
-  safeLocalStorage.getItem.mockReturnValue(null);
-  util.fromQueryString.mockReturnValue({});
-  global.fetch = jest.fn(() => Promise.resolve({
+  safeLocalStorage.getItem.mock.mockImplementation(() => null);
+  util.fromQueryString.mock.mockImplementation(returns({}));
+  global.fetch = mock.fn(() => Promise.resolve({
     ok: true,
     text: () => Promise.resolve('plain description'),
   }));
@@ -208,9 +276,9 @@ beforeEach(() => {
 describe('initial rendering', () => {
   it('renders the start modal when no story is selected', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('tour-start')).toBeInTheDocument();
-    expect(mockTourStartProps.modalStart).toBe(true);
-    expect(mockTourStartProps.checked).toBe(false);
+    assertInDocument(getByTestId('tour-start'));
+    assert.equal(mockTourStartProps.modalStart, true);
+    assert.equal(mockTourStartProps.checked, false);
   });
 
   it('renders nothing when there are no stories and the tour is inactive', () => {
@@ -219,216 +287,176 @@ describe('initial rendering', () => {
       storyOrder: null,
       isActive: false,
     });
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   it('shows the support alert for an unknown story id', () => {
-    const endTour = jest.fn();
+    const endTour = mock.fn();
     const { getByTestId } = renderComponent({ currentStoryId: 'unknown-story', endTour });
-    expect(getByTestId('alert')).toHaveAttribute(
-      'data-message',
-      'Sorry, this tour is no longer supported.',
-    );
+    assertHasAttribute(getByTestId('alert'), 'data-message', 'Sorry, this tour is no longer supported.');
     mockAlertProps.onDismiss();
-    expect(endTour).toHaveBeenCalled();
+    assert.ok(endTour.mock.callCount() > 0);
   });
 
   it('restarts the linked story when mounted with a valid story id', async () => {
-    const selectTour = jest.fn();
-    const processStepLink = jest.fn();
+    const selectTour = mock.fn();
+    const processStepLink = mock.fn();
     renderComponent({ currentStoryId: 'story2', selectTour, processStepLink });
     await waitFor(() => {
-      expect(selectTour).toHaveBeenCalledWith('story2');
-      expect(processStepLink).toHaveBeenCalled();
+      assertCalledWith(selectTour, 'story2');
+      assert.ok(processStepLink.mock.callCount() > 0);
     });
   });
 });
 
 describe('selectTour', () => {
   it('starts the story, processes step links and fetches metadata', async () => {
-    const selectTour = jest.fn();
-    const processStepLink = jest.fn();
-    const preProcessStepLink = jest.fn();
+    const selectTour = mock.fn();
+    const processStepLink = mock.fn();
+    const preProcessStepLink = mock.fn();
     await selectStory2({ selectTour, processStepLink, preProcessStepLink });
-    expect(selectTour).toHaveBeenCalledWith('story2');
-    expect(processStepLink).toHaveBeenCalledWith(
-      'story2',
-      1,
-      2,
-      'l=a&tr=story2&playanim=true&em=false',
-      defaultProps.config,
-      {},
-    );
-    expect(preProcessStepLink).toHaveBeenCalledWith(
-      'l=b&tr=story2&playanim=true&em=false',
-      defaultProps.config,
-      defaultProps.promiseImageryForTour,
-    );
-    expect(global.fetch).toHaveBeenCalledWith('config/metadata/stories/story2/d1.html');
+    assertCalledWith(selectTour, 'story2');
+    assertCalledWith(processStepLink, 'story2', 1, 2, 'l=a&tr=story2&playanim=true&em=false', defaultProps.config, {});
+    assertCalledWith(preProcessStepLink, 'l=b&tr=story2&playanim=true&em=false', defaultProps.config, defaultProps.promiseImageryForTour);
+    assertCalledWith(global.fetch, 'config/metadata/stories/story2/d1.html');
     await waitFor(() => {
-      expect(mockTourInProgressProps.description).toBe('plain description');
-      expect(mockTourInProgressProps.metaLoaded).toBe(true);
+      assert.equal(mockTourInProgressProps.description, 'plain description');
+      assert.equal(mockTourInProgressProps.metaLoaded, true);
     });
   });
 
   it('appends the kiosk param and skips preprocessing single-step stories', async () => {
-    const processStepLink = jest.fn();
-    const preProcessStepLink = jest.fn();
+    const processStepLink = mock.fn();
+    const preProcessStepLink = mock.fn();
     renderComponent({ isKioskModeActive: true, processStepLink, preProcessStepLink });
     await act(async () => {
-      mockTourStartProps.selectTour({ preventDefault: jest.fn() }, stories.story1, 0, 'story1');
+      mockTourStartProps.selectTour({ preventDefault: mock.fn() }, stories.story1, 0, 'story1');
     });
-    expect(processStepLink).toHaveBeenCalledWith(
-      'story1',
-      1,
-      1,
-      'l=x&t=1&tr=story1&kiosk=true&em=false',
-      defaultProps.config,
-      {},
-    );
-    expect(preProcessStepLink).not.toHaveBeenCalled();
+    assertCalledWith(processStepLink, 'story1', 1, 1, 'l=x&t=1&tr=story1&kiosk=true&em=false', defaultProps.config, {});
+    assert.equal(preProcessStepLink.mock.callCount(), 0);
   });
 
   it('uses the error message when metadata is a full html page', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({
+    global.fetch = mock.fn(() => Promise.resolve({
       ok: true,
       text: () => Promise.resolve('<html><body>nope</body></html>'),
     }));
     await selectStory2();
     await waitFor(() => {
-      expect(mockTourInProgressProps.description)
-        .toBe('<p>There was an error loading this description.</p>');
+      assert.equal(mockTourInProgressProps.description, '<p>There was an error loading this description.</p>');
     });
   });
 
   it('uses the error message when the fetch response is not ok', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({
+    global.fetch = mock.fn(() => Promise.resolve({
       ok: false,
       text: () => Promise.resolve('ignored'),
     }));
     await selectStory2();
     await waitFor(() => {
-      expect(mockTourInProgressProps.description)
-        .toBe('<p>There was an error loading this description.</p>');
+      assert.equal(mockTourInProgressProps.description, '<p>There was an error loading this description.</p>');
     });
   });
 
   it('stores the fetch error when the request rejects', async () => {
     const fetchError = new Error('network');
-    global.fetch = jest.fn(() => Promise.reject(fetchError));
+    global.fetch = mock.fn(() => Promise.reject(fetchError));
     await selectStory2();
     await waitFor(() => {
-      expect(mockTourInProgressProps.description).toBe(fetchError);
-      expect(mockTourInProgressProps.isLoadingMeta).toBe(false);
+      assert.equal(mockTourInProgressProps.description, fetchError);
+      assert.equal(mockTourInProgressProps.isLoadingMeta, false);
     });
   });
 });
 
 describe('step navigation', () => {
   it('increments through steps and completes the tour', async () => {
-    const processStepLink = jest.fn();
-    const changeTab = jest.fn();
+    const processStepLink = mock.fn();
+    const changeTab = mock.fn();
     await selectStory2({ processStepLink, changeTab, activeTab: 'events' });
-    expect(mockTourInProgressProps.currentStep).toBe(1);
+    assert.equal(mockTourInProgressProps.currentStep, 1);
 
     await act(async () => {
-      mockTourInProgressProps.incrementStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.incrementStep({ preventDefault: mock.fn() });
     });
-    expect(changeTab).toHaveBeenCalledWith('layers');
-    expect(mockTourInProgressProps.currentStep).toBe(2);
-    expect(processStepLink).toHaveBeenLastCalledWith(
-      'story2',
-      2,
-      2,
-      'l=b&tr=story2&em=false',
-      defaultProps.config,
-      {},
-    );
+    assertCalledWith(changeTab, 'layers');
+    assert.equal(mockTourInProgressProps.currentStep, 2);
+    assertLastCalledWith(processStepLink, 'story2', 2, 2, 'l=b&tr=story2&em=false', defaultProps.config, {});
 
     await act(async () => {
-      mockTourInProgressProps.incrementStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.incrementStep({ preventDefault: mock.fn() });
     });
     await waitFor(() => {
-      expect(mockTourCompleteProps).not.toBeNull();
-      expect(mockTourCompleteProps.modalComplete).toBe(true);
+      assert.notEqual(mockTourCompleteProps, null);
+      assert.equal(mockTourCompleteProps.modalComplete, true);
     });
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'tour_completed',
       story: { id: 'story2' },
     });
   });
 
   it('decrements steps and returns to the start modal from step one', async () => {
-    const processStepLink = jest.fn();
+    const processStepLink = mock.fn();
     await selectStory2({ processStepLink });
     await act(async () => {
-      mockTourInProgressProps.incrementStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.incrementStep({ preventDefault: mock.fn() });
     });
-    expect(mockTourInProgressProps.currentStep).toBe(2);
+    assert.equal(mockTourInProgressProps.currentStep, 2);
     await act(async () => {
-      mockTourInProgressProps.decreaseStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.decreaseStep({ preventDefault: mock.fn() });
     });
-    expect(mockTourInProgressProps.currentStep).toBe(1);
-    expect(processStepLink).toHaveBeenLastCalledWith(
-      'story2',
-      1,
-      2,
-      'l=a&tr=story2&playanim=true&em=false',
-      defaultProps.config,
-      {},
-    );
+    assert.equal(mockTourInProgressProps.currentStep, 1);
+    assertLastCalledWith(processStepLink, 'story2', 1, 2, 'l=a&tr=story2&playanim=true&em=false', defaultProps.config, {});
     await act(async () => {
-      mockTourInProgressProps.decreaseStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.decreaseStep({ preventDefault: mock.fn() });
     });
-    expect(mockTourStartProps.modalStart).toBe(true);
+    assert.equal(mockTourStartProps.modalStart, true);
   });
 });
 
 describe('start modal interactions', () => {
   it('toggleModalStart closing the modal ends the tour', async () => {
-    const endTour = jest.fn();
+    const endTour = mock.fn();
     renderComponent({ endTour });
     await act(async () => {
-      mockTourStartProps.toggleModalStart({ preventDefault: jest.fn() });
+      mockTourStartProps.toggleModalStart({ preventDefault: mock.fn() });
     });
-    expect(endTour).toHaveBeenCalled();
+    assert.ok(endTour.mock.callCount() > 0);
   });
 
   it('hideTour stores the preference and shows the disabled alert on end', async () => {
-    const endTour = jest.fn();
+    const endTour = mock.fn();
     const { getByTestId } = renderComponent({ endTour });
     await act(async () => {
       mockTourStartProps.hideTour();
     });
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'tour_hide_checked' });
-    expect(safeLocalStorage.setItem).toHaveBeenCalledWith('hideTour', expect.any(Date));
+    assertCalledWith(googleTagManager.pushEvent, { event: 'tour_hide_checked' });
+    assertCalledWith(safeLocalStorage.setItem, 'hideTour', match.any(Date));
     await act(async () => {
-      mockTourStartProps.endTour({ preventDefault: jest.fn() });
+      mockTourStartProps.endTour({ preventDefault: mock.fn() });
     });
-    expect(endTour).not.toHaveBeenCalled();
-    expect(getByTestId('alert')).toHaveAttribute(
-      'data-message',
-      expect.stringContaining('To view these tours again'),
-    );
+    assert.equal(endTour.mock.callCount(), 0);
+    assertHasAttribute(getByTestId('alert'), 'data-message', match.stringContaining('To view these tours again'));
   });
 
   it('hideTour does not re-store the preference when already hidden', async () => {
-    safeLocalStorage.getItem.mockReturnValue('2020-01-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2020-01-01');
     renderComponent();
     await act(async () => {
       mockTourStartProps.hideTour();
     });
-    expect(safeLocalStorage.setItem).not.toHaveBeenCalled();
+    assert.equal(safeLocalStorage.setItem.mock.callCount(), 0);
   });
 
   it('showTour removes the stored preference', async () => {
-    safeLocalStorage.getItem.mockReturnValue('2020-01-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2020-01-01');
     renderComponent();
     await act(async () => {
       mockTourStartProps.showTour();
     });
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'tour_hide_unchecked' });
-    expect(safeLocalStorage.removeItem).toHaveBeenCalledWith('hideTour');
+    assertCalledWith(googleTagManager.pushEvent, { event: 'tour_hide_unchecked' });
+    assertCalledWith(safeLocalStorage.removeItem, 'hideTour');
   });
 
   it('showTour does nothing when no preference is stored', async () => {
@@ -436,42 +464,42 @@ describe('start modal interactions', () => {
     await act(async () => {
       mockTourStartProps.showTour();
     });
-    expect(safeLocalStorage.removeItem).not.toHaveBeenCalled();
+    assert.equal(safeLocalStorage.removeItem.mock.callCount(), 0);
   });
 
   it('endTour calls the endTour prop when no disabled alert is shown', async () => {
-    const endTour = jest.fn();
+    const endTour = mock.fn();
     renderComponent({ endTour });
     await act(async () => {
-      mockTourStartProps.endTour({ preventDefault: jest.fn() });
+      mockTourStartProps.endTour({ preventDefault: mock.fn() });
     });
-    expect(endTour).toHaveBeenCalled();
+    assert.ok(endTour.mock.callCount() > 0);
   });
 });
 
 describe('tour completion and reset', () => {
   it('resetTour returns to the start modal and records the event', async () => {
-    const startTour = jest.fn();
+    const startTour = mock.fn();
     await selectStory2({ startTour });
     await act(async () => {
-      mockTourInProgressProps.incrementStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.incrementStep({ preventDefault: mock.fn() });
     });
     await act(async () => {
-      mockTourInProgressProps.incrementStep({ preventDefault: jest.fn() });
+      mockTourInProgressProps.incrementStep({ preventDefault: mock.fn() });
     });
-    await waitFor(() => expect(mockTourCompleteProps).not.toBeNull());
+    await waitFor(() => assert.notEqual(mockTourCompleteProps, null));
     await act(async () => {
-      mockTourCompleteProps.resetTour({ preventDefault: jest.fn() });
+      mockTourCompleteProps.resetTour({ preventDefault: mock.fn() });
     });
-    expect(startTour).toHaveBeenCalled();
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'tour_more_stories_button' });
-    expect(mockTourStartProps.modalStart).toBe(true);
+    assert.ok(startTour.mock.callCount() > 0);
+    assertCalledWith(googleTagManager.pushEvent, { event: 'tour_more_stories_button' });
+    assert.equal(mockTourStartProps.modalStart, true);
   });
 });
 
 describe('group overlays preference', () => {
   it('restores the preference when the tour ends', async () => {
-    const toggleOverlayGroups = jest.fn();
+    const toggleOverlayGroups = mock.fn();
     const { rerender } = renderComponent({
       isActive: false,
       groupOverlays: false,
@@ -498,11 +526,11 @@ describe('group overlays preference', () => {
       );
     });
     // snapshot was true (storage not 'disabled'), groupOverlays false → restore
-    expect(toggleOverlayGroups).toHaveBeenCalled();
+    assert.ok(toggleOverlayGroups.mock.callCount() > 0);
   });
 
   it('does not toggle when the preference matches', async () => {
-    const toggleOverlayGroups = jest.fn();
+    const toggleOverlayGroups = mock.fn();
     const { rerender } = renderComponent({
       isActive: false,
       groupOverlays: true,
@@ -523,18 +551,18 @@ describe('group overlays preference', () => {
         />,
       );
     });
-    expect(toggleOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(toggleOverlayGroups.mock.callCount(), 0);
   });
 
   it('restores the preference on unmount while active', () => {
-    const toggleOverlayGroups = jest.fn();
+    const toggleOverlayGroups = mock.fn();
     const { unmount } = renderComponent({
       isActive: true,
       groupOverlays: false,
       toggleOverlayGroups,
     });
     unmount();
-    expect(toggleOverlayGroups).toHaveBeenCalled();
+    assert.ok(toggleOverlayGroups.mock.callCount() > 0);
   });
 });
 
@@ -554,17 +582,17 @@ describe('mapStateToProps', () => {
       layers: { active: { groupOverlays: true } },
     };
     const result = capturedMapState(state);
-    expect(result.isActive).toBe(true);
-    expect(result.currentStoryId).toBe('story1');
-    expect(result.stories).toBe(stories);
-    expect(result.storyOrder).toBe(storyOrder);
-    expect(result.isKioskModeActive).toBe(true);
-    expect(result.screenWidth).toBe(1300);
-    expect(result.renderedPalettes).toEqual({ r: 1 });
-    expect(result.activeTab).toBe('events');
-    expect(result.groupOverlays).toBe(true);
+    assert.equal(result.isActive, true);
+    assert.equal(result.currentStoryId, 'story1');
+    assert.equal(result.stories, stories);
+    assert.equal(result.storyOrder, storyOrder);
+    assert.equal(result.isKioskModeActive, true);
+    assert.equal(result.screenWidth, 1300);
+    assert.deepEqual(result.renderedPalettes, { r: 1 });
+    assert.equal(result.activeTab, 'events');
+    assert.equal(result.groupOverlays, true);
     result.promiseImageryForTour(['l'], '2020-01-01', 'active');
-    expect(promiseImageryForTourUtil).toHaveBeenCalledWith(state, ['l'], '2020-01-01', 'active');
+    assertCalledWith(promiseImageryForTourUtil, state, ['l'], '2020-01-01', 'active');
   });
 });
 
@@ -572,79 +600,77 @@ describe('mapDispatchToProps', () => {
   let dispatch;
   let props;
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     props = capturedMapDispatch(dispatch);
   });
 
   it('dispatches the simple actions', () => {
     props.startTour();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'START_TOUR' });
+    assertCalledWith(dispatch, { type: 'START_TOUR' });
     props.endTour();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'END_TOUR' });
+    assertCalledWith(dispatch, { type: 'END_TOUR' });
     props.selectTour('story1');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'SELECT_STORY', id: 'story1' });
+    assertCalledWith(dispatch, { type: 'SELECT_STORY', id: 'story1' });
     props.resetProductPicker();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'RESET_PRODUCT_PICKER' });
+    assertCalledWith(dispatch, { type: 'RESET_PRODUCT_PICKER' });
     props.changeTab('layers');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CHANGE_TAB', str: 'layers' });
+    assertCalledWith(dispatch, { type: 'CHANGE_TAB', str: 'layers' });
     props.toggleOverlayGroups();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_OVERLAY_GROUPS' });
+    assertCalledWith(dispatch, { type: 'TOGGLE_OVERLAY_GROUPS' });
   });
 
   it('processStepLink dispatches stop, close and location pop without palettes', () => {
     props.processStepLink('story1', 1, 2, 'l=a&tr=story1', { config: true }, {});
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'tour_selected_story',
       story: { id: 'story1', selectedStep: 1, totalSteps: 2 },
     });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'STOP_ANIMATION' });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'MODAL_CLOSE' });
-    expect(clearCustoms).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, { type: 'STOP_ANIMATION' });
+    assertCalledWith(dispatch, { type: 'MODAL_CLOSE' });
+    assert.equal(clearCustoms.mock.callCount(), 0);
+    assertCalledWith(dispatch, {
       type: 'LOCATION_POP',
-      payload: expect.objectContaining({ search: 'l=a&tr=story1' }),
+      payload: match.objectContaining({ search: 'l=a&tr=story1' }),
     });
   });
 
   it('processStepLink clears customs when palettes are rendered', () => {
     props.processStepLink('story1', 1, 2, 'l=a', { config: true }, { rendered: 1 });
-    expect(clearCustoms).toHaveBeenCalled();
+    assert.ok(clearCustoms.mock.callCount() > 0);
   });
 
   it('processStepLink preloads palettes for custom palette layers', async () => {
-    util.fromQueryString.mockReturnValue({ l: 'layers(custom)', l1: 'layersB(custom)' });
-    hasCustomTypePalette.mockReturnValue(true);
+    util.fromQueryString.mock.mockImplementation(returns({ l: 'layers(custom)', l1: 'layersB(custom)' }));
+    hasCustomTypePalette.mock.mockImplementation(() => true);
     props.processStepLink('story1', 1, 2, 'l=layers(custom)', { config: true }, {});
-    expect(layersParse12).toHaveBeenCalled();
-    expect(preloadPalettes).toHaveBeenCalled();
+    assert.ok(layersParse12.mock.callCount() > 0);
+    assert.ok(preloadPalettes.mock.callCount() > 0);
     await waitFor(() => {
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: 'BULK_PALETTE_RENDERING_SUCCESS',
         rendered: { p: 1 },
       });
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: 'LOCATION_POP',
-        payload: expect.anything(),
+        payload: match.anything(),
       });
     });
   });
 
   it('preProcessStepLink preloads palettes and promises imagery for both layer sets', async () => {
-    util.fromQueryString.mockReturnValue({
+    util.fromQueryString.mock.mockImplementation(returns({
       l: 'layersA', t: '2020-01-01', l1: 'layersB', t1: '2020-01-02',
-    });
-    const promiseImageryForTour = jest.fn(() => Promise.resolve());
+    }));
+    const promiseImageryForTour = mock.fn(() => Promise.resolve());
     await props.preProcessStepLink('l=layersA', { config: true }, promiseImageryForTour);
-    expect(preloadPalettes).toHaveBeenCalled();
+    assert.ok(preloadPalettes.mock.callCount() > 0);
     await waitFor(() => {
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: 'BULK_PALETTE_PRELOADING_SUCCESS',
         tourStoryPalettes: { p: 1 },
       });
-      expect(promiseImageryForTour).toHaveBeenCalledTimes(2);
-      expect(promiseImageryForTour).toHaveBeenCalledWith(
-        expect.any(Array), '2020-01-02', 'activeB',
-      );
+      assert.equal(promiseImageryForTour.mock.callCount(), 2);
+      assertCalledWith(promiseImageryForTour, match.any(Array), '2020-01-02', 'activeB');
     });
   });
 });

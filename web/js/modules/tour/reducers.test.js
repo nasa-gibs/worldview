@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import tourReducer from './reducers';
 import {
   START, UPDATE_SELECTED, END_TOUR, TOUR_KEY_PRESS_CLOSE,
@@ -11,26 +13,26 @@ const INITIAL_STATE = {
 describe('tourReducer', () => {
   it('returns the initial state when no state is provided', () => {
     const result = tourReducer(undefined, {});
-    expect(result).toEqual(INITIAL_STATE);
+    assert.deepEqual(result, INITIAL_STATE);
   });
 
   it('returns the current state for an unknown action type', () => {
     const state = { selected: 'story-1', active: true };
     const result = tourReducer(state, { type: 'UNKNOWN_ACTION' });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 
   describe('END_TOUR', () => {
     it('sets selected to empty string and active to false', () => {
       const state = { selected: 'story-1', active: true };
       const result = tourReducer(state, { type: END_TOUR });
-      expect(result).toEqual({ selected: '', active: false });
+      assert.deepEqual(result, { selected: '', active: false });
     });
 
     it('does not mutate the original state', () => {
       const state = { selected: 'story-1', active: true };
       tourReducer(state, { type: END_TOUR });
-      expect(state).toEqual({ selected: 'story-1', active: true });
+      assert.deepEqual(state, { selected: 'story-1', active: true });
     });
   });
 
@@ -38,13 +40,13 @@ describe('tourReducer', () => {
     it('sets selected to empty string and active to false', () => {
       const state = { selected: 'story-2', active: true };
       const result = tourReducer(state, { type: TOUR_KEY_PRESS_CLOSE });
-      expect(result).toEqual({ selected: '', active: false });
+      assert.deepEqual(result, { selected: '', active: false });
     });
 
     it('does not mutate the original state', () => {
       const state = { selected: 'story-2', active: true };
       tourReducer(state, { type: TOUR_KEY_PRESS_CLOSE });
-      expect(state).toEqual({ selected: 'story-2', active: true });
+      assert.deepEqual(state, { selected: 'story-2', active: true });
     });
   });
 
@@ -52,13 +54,13 @@ describe('tourReducer', () => {
     it('sets selected to empty string and active to true', () => {
       const state = { selected: 'story-3', active: false };
       const result = tourReducer(state, { type: START });
-      expect(result).toEqual({ selected: '', active: true });
+      assert.deepEqual(result, { selected: '', active: true });
     });
 
     it('does not mutate the original state', () => {
       const state = { selected: 'story-3', active: false };
       tourReducer(state, { type: START });
-      expect(state).toEqual({ selected: 'story-3', active: false });
+      assert.deepEqual(state, { selected: 'story-3', active: false });
     });
   });
 
@@ -66,25 +68,25 @@ describe('tourReducer', () => {
     it('sets selected to the action id and active to true', () => {
       const state = { selected: '', active: false };
       const result = tourReducer(state, { type: UPDATE_SELECTED, id: 'story-4' });
-      expect(result).toEqual({ selected: 'story-4', active: true });
+      assert.deepEqual(result, { selected: 'story-4', active: true });
     });
 
     it('handles numeric ids', () => {
       const state = { selected: '', active: false };
       const result = tourReducer(state, { type: UPDATE_SELECTED, id: 99 });
-      expect(result).toEqual({ selected: 99, active: true });
+      assert.deepEqual(result, { selected: 99, active: true });
     });
 
     it('handles undefined id', () => {
       const state = { selected: 'story-1', active: true };
       const result = tourReducer(state, { type: UPDATE_SELECTED, id: undefined });
-      expect(result).toEqual({ selected: undefined, active: true });
+      assert.deepEqual(result, { selected: undefined, active: true });
     });
 
     it('does not mutate the original state', () => {
       const state = { selected: '', active: false };
       tourReducer(state, { type: UPDATE_SELECTED, id: 'story-4' });
-      expect(state).toEqual({ selected: '', active: false });
+      assert.deepEqual(state, { selected: '', active: false });
     });
   });
 });

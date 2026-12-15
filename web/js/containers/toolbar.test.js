@@ -1,110 +1,163 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertDisabled, assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule, mockImplementationOnce, returns } from '#test/mock';
 import {
   render, fireEvent, act, waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: (props) => <i data-icon={String(props.icon)} />,
+  },
+});
+mock.module('./image-download', { cache: true, exports: { default: () => <div /> } });
+mock.module('./projection', { cache: true, exports: { default: () => <div /> } });
+mock.module('./info', { cache: true, exports: { default: () => <div /> } });
+mock.module('./share', { cache: true, exports: { default: () => <div /> } });
+mock.module('./error-boundary', {
+  cache: true,
+  exports: { default: ({ children }) => <div>{children}</div> },
+});
+mock.module('../components/util/hover-tooltip', {
+  cache: true,
+  exports: { default: () => <span data-testid="hover-tooltip" /> },
+});
+mock.module('../components/image-download/notify', {
+  cache: true,
+  exports: { default: () => <div /> },
+});
+mock.module('../components/location-search/location-search', {
+  cache: true,
+  exports: { default: () => <div /> },
+});
+mock.module('../components/about/about', { cache: true, exports: { default: () => <div /> } });
+mock.module('../modules/modal/actions', {
+  cache: true,
+  exports: {
+    openCustomContent: mock.fn((id, params) => ({ type: 'OPEN_CUSTOM_CONTENT', id, params })),
+    onToggle: mock.fn(() => ({ type: 'MODAL_TOGGLE' })),
+    toggleAboutModal: mock.fn((isOpen) => ({ type: 'TOGGLE_ABOUT_MODAL', isOpen })),
+  },
+});
+mock.module('../modules/ui/actions', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(() => ({ type: 'TOGGLE_DISTRACTION_FREE' })),
+  }),
+});
+mock.module('../modules/notifications/actions', {
+  cache: true,
+  exports: {
+    requestNotifications: mock.fn((location) => ({ type: 'REQUEST_NOTIFICATIONS', location })),
+    setNotifications: mock.fn((notifications) => ({ type: 'SET_NOTIFICATIONS', notifications })),
+  },
+});
+mock.module('../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    clearCustomsSnapshot: mock.fn(() => ({ type: 'CLEAR_CUSTOMS_SNAPSHOT' })),
+    refreshPalettes: mock.fn((palettes) => ({ type: 'REFRESH_PALETTES', palettes })),
+  },
+});
+mock.module('../modules/map/actions', {
+  cache: true,
+  exports: {
+    clearRotate: mock.fn(() => ({ type: 'CLEAR_ROTATE' })),
+    refreshRotation: mock.fn((rotation) => ({ type: 'REFRESH_ROTATION', rotation })),
+  },
+});
+mock.module('../modules/layers/actions', {
+  cache: true,
+  exports: {
+    showLayers: mock.fn((layers) => ({ type: 'SHOW_LAYERS', layers })),
+    hideLayers: mock.fn((layers) => ({ type: 'HIDE_LAYERS', layers })),
+  },
+});
+mock.module('../modules/image-download/constants', {
+  cache: true,
+  exports: {
+    notificationWarnings: {
+      palette: 'palette-warning',
+      rotate: 'rotate-warning',
+    },
+  },
+});
+mock.module('../modules/palettes/util', {
+  cache: true,
+  exports: {
+    hasCustomPaletteInActiveProjection: mock.fn(() => false),
+  },
+});
+mock.module('../modules/location-search/actions', {
+  cache: true,
+  exports: {
+    toggleShowLocationSearch: mock.fn(() => ({ type: 'TOGGLE_SHOW_LOCATION_SEARCH' })),
+    toggleDialogVisible: mock.fn((visible) => ({ type: 'TOGGLE_DIALOG_VISIBLE', visible })),
+  },
+});
+mock.module('../modules/location-search/util', {
+  cache: true,
+  exports: {
+    isLocationSearchFeatureEnabled: mock.fn(() => true),
+  },
+});
+mock.module('../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getAllActiveLayers: mock.fn(() => []),
+  },
+});
+mock.module('../modules/image-download/util', {
+  cache: true,
+  exports: {
+    hasNonDownloadableVisibleLayer: mock.fn(() => false),
+    getNonDownloadableLayerWarning: mock.fn(() => 'non-downloadable-warning'),
+    getNonDownloadableLayers: mock.fn(() => [{ id: 'bad-layer' }]),
+  },
+});
 
 let capturedMapState;
+
 let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
-  },
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: (props) => <i data-icon={String(props.icon)} />,
-}));
-
-jest.mock('./image-download', () => () => <div />);
-jest.mock('./projection', () => () => <div />);
-jest.mock('./info', () => () => <div />);
-jest.mock('./share', () => () => <div />);
-jest.mock('./error-boundary', () => ({ children }) => <div>{children}</div>);
-jest.mock('../components/util/hover-tooltip', () => () => <span data-testid="hover-tooltip" />);
-jest.mock('../components/image-download/notify', () => () => <div />);
-jest.mock('../components/location-search/location-search', () => () => <div />);
-jest.mock('../components/about/about', () => () => <div />);
-
-jest.mock('../modules/modal/actions', () => ({
-  openCustomContent: jest.fn((id, params) => ({ type: 'OPEN_CUSTOM_CONTENT', id, params })),
-  onToggle: jest.fn(() => ({ type: 'MODAL_TOGGLE' })),
-  toggleAboutModal: jest.fn((isOpen) => ({ type: 'TOGGLE_ABOUT_MODAL', isOpen })),
-}));
-
-jest.mock('../modules/ui/actions', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ type: 'TOGGLE_DISTRACTION_FREE' })),
-}));
-
-jest.mock('../modules/notifications/actions', () => ({
-  requestNotifications: jest.fn((location) => ({ type: 'REQUEST_NOTIFICATIONS', location })),
-  setNotifications: jest.fn((notifications) => ({ type: 'SET_NOTIFICATIONS', notifications })),
-}));
-
-jest.mock('../modules/palettes/actions', () => ({
-  clearCustomsSnapshot: jest.fn(() => ({ type: 'CLEAR_CUSTOMS_SNAPSHOT' })),
-  refreshPalettes: jest.fn((palettes) => ({ type: 'REFRESH_PALETTES', palettes })),
-}));
-
-jest.mock('../modules/map/actions', () => ({
-  clearRotate: jest.fn(() => ({ type: 'CLEAR_ROTATE' })),
-  refreshRotation: jest.fn((rotation) => ({ type: 'REFRESH_ROTATION', rotation })),
-}));
-
-jest.mock('../modules/layers/actions', () => ({
-  showLayers: jest.fn((layers) => ({ type: 'SHOW_LAYERS', layers })),
-  hideLayers: jest.fn((layers) => ({ type: 'HIDE_LAYERS', layers })),
-}));
-
-jest.mock('../modules/image-download/constants', () => ({
-  notificationWarnings: {
-    palette: 'palette-warning',
-    rotate: 'rotate-warning',
-  },
-}));
-
-jest.mock('../modules/palettes/util', () => ({
-  hasCustomPaletteInActiveProjection: jest.fn(() => false),
-}));
-
-jest.mock('../modules/location-search/actions', () => ({
-  toggleShowLocationSearch: jest.fn(() => ({ type: 'TOGGLE_SHOW_LOCATION_SEARCH' })),
-  toggleDialogVisible: jest.fn((visible) => ({ type: 'TOGGLE_DIALOG_VISIBLE', visible })),
-}));
-
-jest.mock('../modules/location-search/util', () => ({
-  isLocationSearchFeatureEnabled: jest.fn(() => true),
-}));
-
-jest.mock('../modules/layers/selectors', () => ({
-  getAllActiveLayers: jest.fn(() => []),
-}));
-
-jest.mock('../modules/image-download/util', () => ({
-  hasNonDownloadableVisibleLayer: jest.fn(() => false),
-  getNonDownloadableLayerWarning: jest.fn(() => 'non-downloadable-warning'),
-  getNonDownloadableLayers: jest.fn(() => [{ id: 'bad-layer' }]),
-}));
 
 const ToolbarContainer = require('./toolbar').default;
+
 const {
   openCustomContent,
   onToggle,
   toggleAboutModal,
 } = require('../modules/modal/actions');
+
 const {
   requestNotifications: requestNotificationsAction,
   setNotifications,
 } = require('../modules/notifications/actions');
+
 const { clearCustomsSnapshot, refreshPalettes } = require('../modules/palettes/actions');
+
 const { clearRotate, refreshRotation } = require('../modules/map/actions');
+
 const { showLayers, hideLayers } = require('../modules/layers/actions');
+
 const { isLocationSearchFeatureEnabled } = require('../modules/location-search/util');
+
 const { getAllActiveLayers } = require('../modules/layers/selectors');
+
 const { hasNonDownloadableVisibleLayer, getNonDownloadableLayers } = require('../modules/image-download/util');
 
 const defaultProps = {
@@ -126,16 +179,16 @@ const defaultProps = {
   modalIsOpen: false,
   notificationContentNumber: 0,
   notificationType: '',
-  notify: jest.fn(() => Promise.resolve()),
-  openModal: jest.fn(),
-  openAboutModal: jest.fn(),
-  refreshStateAfterImageDownload: jest.fn(),
-  requestNotifications: jest.fn(),
+  notify: mock.fn(() => Promise.resolve()),
+  openModal: mock.fn(),
+  openAboutModal: mock.fn(),
+  refreshStateAfterImageDownload: mock.fn(),
+  requestNotifications: mock.fn(),
   rotation: 0,
   shouldBeCollapsed: false,
-  toggleDialogVisible: jest.fn(),
-  toggleDistractionFreeModeAction: jest.fn(),
-  toggleShowLocationSearch: jest.fn(),
+  toggleDialogVisible: mock.fn(),
+  toggleDistractionFreeModeAction: mock.fn(),
+  toggleShowLocationSearch: mock.fn(),
   visibleLayersForProj: [],
 };
 
@@ -144,26 +197,26 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  isLocationSearchFeatureEnabled.mockReturnValue(true);
+  clearAllMocks();
+  isLocationSearchFeatureEnabled.mock.mockImplementation(() => true);
 });
 
 describe('toolbar buttons', () => {
   it('renders all main buttons', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#wv-share-button')).toBeInTheDocument();
-    expect(container.querySelector('#wv-proj-button')).toBeInTheDocument();
-    expect(container.querySelector('#wv-image-button')).toBeInTheDocument();
-    expect(container.querySelector('#wv-info-button')).toBeInTheDocument();
-    expect(container.querySelector('#wv-location-search-button')).toBeInTheDocument();
-    expect(container.querySelector('#wv-exit-distraction-free-mode-button')).toBeNull();
+    assertInDocument(container.querySelector('#wv-share-button'));
+    assertInDocument(container.querySelector('#wv-proj-button'));
+    assertInDocument(container.querySelector('#wv-image-button'));
+    assertInDocument(container.querySelector('#wv-info-button'));
+    assertInDocument(container.querySelector('#wv-location-search-button'));
+    assert.equal(container.querySelector('#wv-exit-distraction-free-mode-button'), null);
   });
 
   it('hides buttons and shows the exit button in distraction free mode', () => {
     const { container } = renderComponent({ isDistractionFreeModeActive: true });
-    expect(container.querySelector('#wv-share-button')).toBeNull();
-    expect(container.querySelector('#wv-proj-button')).toBeNull();
-    expect(container.querySelector('#wv-exit-distraction-free-mode-button')).toBeInTheDocument();
+    assert.equal(container.querySelector('#wv-share-button'), null);
+    assert.equal(container.querySelector('#wv-proj-button'), null);
+    assertInDocument(container.querySelector('#wv-exit-distraction-free-mode-button'));
   });
 
   it('hides the exit distraction free button in kiosk mode', () => {
@@ -171,117 +224,117 @@ describe('toolbar buttons', () => {
       isDistractionFreeModeActive: true,
       isKioskModeActive: true,
     });
-    expect(container.querySelector('#wv-exit-distraction-free-mode-button')).toBeNull();
+    assert.equal(container.querySelector('#wv-exit-distraction-free-mode-button'), null);
   });
 
   it('exit distraction free button toggles distraction free mode', () => {
-    const toggleDistractionFreeModeAction = jest.fn();
+    const toggleDistractionFreeModeAction = mock.fn();
     const { container } = renderComponent({
       isDistractionFreeModeActive: true,
       toggleDistractionFreeModeAction,
     });
     fireEvent.click(container.querySelector('#wv-exit-distraction-free-mode-button'));
-    expect(toggleDistractionFreeModeAction).toHaveBeenCalled();
+    assert.ok(toggleDistractionFreeModeAction.mock.callCount() > 0);
   });
 
   it('share button opens the share modal', () => {
-    const openModal = jest.fn();
+    const openModal = mock.fn();
     const { container } = renderComponent({ openModal });
     fireEvent.click(container.querySelector('#wv-share-button'));
-    expect(openModal).toHaveBeenCalledWith('TOOLBAR_SHARE', expect.objectContaining({
+    assertCalledWith(openModal, 'TOOLBAR_SHARE', match.objectContaining({
       headerText: 'Share',
     }));
   });
 
   it('projection button opens the projection modal', () => {
-    const openModal = jest.fn();
+    const openModal = mock.fn();
     const { container } = renderComponent({ openModal });
     fireEvent.click(container.querySelector('#wv-proj-button'));
-    expect(openModal).toHaveBeenCalledWith('TOOLBAR_PROJECTION', expect.anything());
+    assertCalledWith(openModal, 'TOOLBAR_PROJECTION', match.anything());
   });
 
   it('projection button is hidden without config.ui.projections', () => {
     const { container } = renderComponent({ config: { features: {}, parameters: {} } });
-    expect(container.querySelector('#wv-proj-button')).toBeNull();
+    assert.equal(container.querySelector('#wv-proj-button'), null);
   });
 
   it('projection button is disabled when projection switching is inactive', () => {
     const { container } = renderComponent({ isProjectionSwitchActive: false });
-    expect(container.querySelector('#wv-proj-button')).toBeDisabled();
+    assertDisabled(container.querySelector('#wv-proj-button'));
   });
 
   it('info button opens the info modal', () => {
-    const openModal = jest.fn();
+    const openModal = mock.fn();
     const { container } = renderComponent({ openModal });
     fireEvent.click(container.querySelector('#wv-info-button'));
-    expect(openModal).toHaveBeenCalledWith('TOOLBAR_INFO', expect.anything());
+    assertCalledWith(openModal, 'TOOLBAR_INFO', match.anything());
   });
 
   it('info button shows the notification status class', () => {
     const { container } = renderComponent({ notificationType: 'alert', notificationContentNumber: 4 });
     const btn = container.querySelector('#wv-info-button');
-    expect(btn.className).toContain('wv-status-alert');
-    expect(btn.getAttribute('data-content')).toBe('4');
+    assert.ok(btn.className.includes('wv-status-alert'));
+    assert.equal(btn.getAttribute('data-content'), '4');
   });
 
   it('snapshot button is disabled when image download is inactive', () => {
     const { container } = renderComponent({ isImageDownloadActive: false });
-    expect(container.querySelector('#wv-image-button')).toBeDisabled();
+    assertDisabled(container.querySelector('#wv-image-button'));
   });
 });
 
 describe('location search button', () => {
   it('is not rendered when the feature is disabled', () => {
-    isLocationSearchFeatureEnabled.mockReturnValue(false);
+    isLocationSearchFeatureEnabled.mock.mockImplementation(() => false);
     const { container } = renderComponent();
-    expect(container.querySelector('#wv-location-search-button')).toBeNull();
+    assert.equal(container.querySelector('#wv-location-search-button'), null);
   });
 
   it('toggles the search bar on desktop', () => {
-    const toggleShowLocationSearch = jest.fn();
+    const toggleShowLocationSearch = mock.fn();
     const { container } = renderComponent({ toggleShowLocationSearch });
     fireEvent.click(container.querySelector('#wv-location-search-button'));
-    expect(toggleShowLocationSearch).toHaveBeenCalled();
+    assert.ok(toggleShowLocationSearch.mock.callCount() > 0);
   });
 
   it('opens the mobile modal on mobile', () => {
-    const openModal = jest.fn();
+    const openModal = mock.fn();
     const { container } = renderComponent({ isMobile: true, openModal });
     fireEvent.click(container.querySelector('#wv-location-search-button'));
-    expect(openModal).toHaveBeenCalledWith('TOOLBAR_LOCATION_SEARCH_MOBILE', expect.anything());
+    assertCalledWith(openModal, 'TOOLBAR_LOCATION_SEARCH_MOBILE', match.anything());
   });
 
   it('is hidden on desktop when search is expanded and not collapsed', () => {
     const { container } = renderComponent({ isLocationSearchExpanded: true });
-    expect(container.querySelector('#wv-location-search-button')).toBeNull();
+    assert.equal(container.querySelector('#wv-location-search-button'), null);
   });
 });
 
 describe('snapshot workflow (openImageDownload)', () => {
   it('opens the snapshot modal directly with no special conditions', async () => {
-    const openModal = jest.fn();
-    const toggleDialogVisible = jest.fn();
-    const refreshStateAfterImageDownload = jest.fn();
+    const openModal = mock.fn();
+    const toggleDialogVisible = mock.fn();
+    const refreshStateAfterImageDownload = mock.fn();
     const { container } = renderComponent({
       openModal, toggleDialogVisible, refreshStateAfterImageDownload,
     });
     await act(async () => {
       fireEvent.click(container.querySelector('#wv-image-button'));
     });
-    expect(toggleDialogVisible).toHaveBeenCalledWith(false);
-    expect(openModal).toHaveBeenCalledWith('TOOLBAR_SNAPSHOT', expect.objectContaining({
+    assertCalledWith(toggleDialogVisible, false);
+    assertCalledWith(openModal, 'TOOLBAR_SNAPSHOT', match.objectContaining({
       headerText: 'Take a Snapshot',
-      onClose: expect.any(Function),
+      onClose: match.any(Function),
     }));
-    const { onClose } = openModal.mock.calls.at(-1)[1];
+    const { onClose } = openModal.mock.calls.at(-1).arguments[1];
     onClose();
-    expect(refreshStateAfterImageDownload).toHaveBeenCalledWith(undefined, 0, null);
+    assertCalledWith(refreshStateAfterImageDownload, undefined, 0, null);
   });
 
   it('notifies before opening when palettes, rotation and layers need resets', async () => {
-    const notify = jest.fn(() => Promise.resolve());
-    const openModal = jest.fn();
-    const refreshStateAfterImageDownload = jest.fn();
+    const notify = mock.fn(() => Promise.resolve());
+    const openModal = mock.fn();
+    const refreshStateAfterImageDownload = mock.fn();
     const activePalettes = { layer: { id: 'p' } };
     const { container } = renderComponent({
       notify,
@@ -297,29 +350,27 @@ describe('snapshot workflow (openImageDownload)', () => {
     await act(async () => {
       fireEvent.click(container.querySelector('#wv-image-button'));
     });
-    expect(notify).toHaveBeenCalledTimes(2);
-    expect(notify).toHaveBeenCalledWith('rotate', clearRotate, [{ id: 'vl' }]);
-    expect(notify).toHaveBeenCalledWith('layers', hideLayers, [{ id: 'vl' }]);
+    assert.equal(notify.mock.callCount(), 2);
+    assertCalledWith(notify, 'rotate', clearRotate, [{ id: 'vl' }]);
+    assertCalledWith(notify, 'layers', hideLayers, [{ id: 'vl' }]);
     let onClose;
     await waitFor(() => {
-      ({ onClose } = openModal.mock.calls.at(-1)[1]);
+      ({ onClose } = openModal.mock.calls.at(-1).arguments[1]);
     });
     onClose();
-    expect(refreshStateAfterImageDownload).toHaveBeenCalledWith(
-      undefined, 45, [{ id: 'bad-layer' }],
-    );
+    assertCalledWith(refreshStateAfterImageDownload, undefined, 45, [{ id: 'bad-layer' }]);
   });
 });
 
 describe('notification requests', () => {
   it('does not request notifications without the feature flag', () => {
-    const requestNotifications = jest.fn();
+    const requestNotifications = mock.fn();
     renderComponent({ requestNotifications });
-    expect(requestNotifications).not.toHaveBeenCalled();
+    assert.equal(requestNotifications.mock.callCount(), 0);
   });
 
   it('requests UAT notifications on test domains', () => {
-    const requestNotifications = jest.fn();
+    const requestNotifications = mock.fn();
     renderComponent({
       requestNotifications,
       config: {
@@ -328,11 +379,11 @@ describe('notification requests', () => {
       },
     });
     // jsdom origin is localhost, a test domain
-    expect(requestNotifications).toHaveBeenCalledWith('https://status.nasa.gov?client=Worldview%20(UAT)');
+    assertCalledWith(requestNotifications, 'https://status.nasa.gov?client=Worldview%20(UAT)');
   });
 
   it('uses mock alerts parameter when configured', () => {
-    const requestNotifications = jest.fn();
+    const requestNotifications = mock.fn();
     renderComponent({
       requestNotifications,
       config: {
@@ -340,11 +391,11 @@ describe('notification requests', () => {
         parameters: { mockAlerts: 'all' },
       },
     });
-    expect(requestNotifications).toHaveBeenCalledWith('mock/notify_all.json');
+    assertCalledWith(requestNotifications, 'mock/notify_all.json');
   });
 
   it('uses notificationURL parameter when configured', () => {
-    const requestNotifications = jest.fn();
+    const requestNotifications = mock.fn();
     renderComponent({
       requestNotifications,
       config: {
@@ -352,21 +403,21 @@ describe('notification requests', () => {
         parameters: { notificationURL: 'custom.domain' },
       },
     });
-    expect(requestNotifications).toHaveBeenCalledWith('https://status.nasa.gov?domain=custom.domain');
+    assertCalledWith(requestNotifications, 'https://status.nasa.gov?domain=custom.domain');
   });
 });
 
 describe('about modal lifecycle', () => {
   it('opens the about modal on mount when isAboutOpen', () => {
-    const openAboutModal = jest.fn();
+    const openAboutModal = mock.fn();
     renderComponent({ isAboutOpen: true, openAboutModal });
-    expect(openAboutModal).toHaveBeenCalled();
+    assert.ok(openAboutModal.mock.callCount() > 0);
   });
 
   it('re-opens the about modal when the modal open state changes', () => {
-    const openAboutModal = jest.fn();
+    const openAboutModal = mock.fn();
     const { rerender } = renderComponent({ isAboutOpen: true, openAboutModal });
-    openAboutModal.mockClear();
+    openAboutModal.mock.resetCalls();
     rerender(
       <ToolbarContainer
         {...defaultProps}
@@ -375,7 +426,7 @@ describe('about modal lifecycle', () => {
         modalIsOpen
       />,
     );
-    expect(openAboutModal).toHaveBeenCalled();
+    assert.ok(openAboutModal.mock.callCount() > 0);
   });
 });
 
@@ -402,46 +453,46 @@ describe('mapStateToProps', () => {
 
   it('maps toolbar state for desktop', () => {
     const result = capturedMapState(makeState());
-    expect(result.faSize).toBe('1x');
-    expect(result.isImageDownloadActive).toBe(true);
-    expect(result.isProjectionSwitchActive).toBe(true);
-    expect(result.isRotated).toBe(false);
-    expect(result.notificationType).toBe('alert');
-    expect(result.notificationContentNumber).toBe(2);
-    expect(result.shouldBeCollapsed).toBe(false);
-    expect(getAllActiveLayers).toHaveBeenCalled();
-    expect(hasNonDownloadableVisibleLayer).toHaveBeenCalled();
+    assert.equal(result.faSize, '1x');
+    assert.equal(result.isImageDownloadActive, true);
+    assert.equal(result.isProjectionSwitchActive, true);
+    assert.equal(result.isRotated, false);
+    assert.equal(result.notificationType, 'alert');
+    assert.equal(result.notificationContentNumber, 2);
+    assert.equal(result.shouldBeCollapsed, false);
+    assert.ok(getAllActiveLayers.mock.callCount() > 0);
+    assert.ok(hasNonDownloadableVisibleLayer.mock.callCount() > 0);
   });
 
   it('uses 2x icons on mobile', () => {
     const result = capturedMapState(makeState({ screenSize: { isMobileDevice: true } }));
-    expect(result.faSize).toBe('2x');
+    assert.equal(result.faSize, '2x');
   });
 
   it('disables image download in compare mode', () => {
     const result = capturedMapState(makeState({ compare: { active: true, activeString: 'active' } }));
-    expect(result.isImageDownloadActive).toBe(false);
+    assert.equal(result.isImageDownloadActive, false);
   });
 
   it('disables image download when the download tab is active', () => {
     const result = capturedMapState(makeState({ sidebar: { activeTab: 'download' } }));
-    expect(result.isImageDownloadActive).toBe(false);
+    assert.equal(result.isImageDownloadActive, false);
   });
 
   it('disables projection switching while animating to an event', () => {
     const result = capturedMapState(makeState({ events: { isAnimatingToEvent: true } }));
-    expect(result.isProjectionSwitchActive).toBe(false);
+    assert.equal(result.isProjectionSwitchActive, false);
   });
 
   it('collapses when the snapshot modal is open', () => {
     const result = capturedMapState(makeState({ modal: { isOpen: true, id: 'TOOLBAR_SNAPSHOT' } }));
-    expect(result.shouldBeCollapsed).toBe(true);
+    assert.equal(result.shouldBeCollapsed, true);
   });
 
   it('detects rotation', () => {
     const result = capturedMapState(makeState({ map: { rotation: 30, ui: { selected: {} } } }));
-    expect(result.isRotated).toBe(true);
-    expect(result.rotation).toBe(30);
+    assert.equal(result.isRotated, true);
+    assert.equal(result.rotation, 30);
   });
 });
 
@@ -449,89 +500,89 @@ describe('mapDispatchToProps', () => {
   let dispatch;
   let props;
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     props = capturedMapDispatch(dispatch);
   });
 
   it('toggleDistractionFreeModeAction dispatches the toggle', () => {
     props.toggleDistractionFreeModeAction();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_DISTRACTION_FREE' });
+    assertCalledWith(dispatch, { type: 'TOGGLE_DISTRACTION_FREE' });
   });
 
   it('toggleDialogVisible dispatches visibility', () => {
     props.toggleDialogVisible(false);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_DIALOG_VISIBLE', visible: false });
+    assertCalledWith(dispatch, { type: 'TOGGLE_DIALOG_VISIBLE', visible: false });
   });
 
   it('toggleShowLocationSearch dispatches the toggle', () => {
     props.toggleShowLocationSearch();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_SHOW_LOCATION_SEARCH' });
+    assertCalledWith(dispatch, { type: 'TOGGLE_SHOW_LOCATION_SEARCH' });
   });
 
   it('refreshStateAfterImageDownload restores palettes, rotation and layers', () => {
     props.refreshStateAfterImageDownload({ p: 1 }, 99, [{ id: 'l' }]);
-    expect(refreshPalettes).toHaveBeenCalledWith({ p: 1 });
-    expect(refreshRotation).toHaveBeenCalledWith(99);
-    expect(showLayers).toHaveBeenCalledWith([{ id: 'l' }]);
-    expect(dispatch).toHaveBeenCalledTimes(3);
+    assertCalledWith(refreshPalettes, { p: 1 });
+    assertCalledWith(refreshRotation, 99);
+    assertCalledWith(showLayers, [{ id: 'l' }]);
+    assert.equal(dispatch.mock.callCount(), 3);
   });
 
   it('refreshStateAfterImageDownload skips falsy values', () => {
     props.refreshStateAfterImageDownload(undefined, 0, null);
-    expect(dispatch).not.toHaveBeenCalled();
+    assert.equal(dispatch.mock.callCount(), 0);
   });
 
   it('openModal dispatches openCustomContent', () => {
     props.openModal('SOME_KEY', { a: 1 });
-    expect(openCustomContent).toHaveBeenCalledWith('SOME_KEY', { a: 1 });
+    assertCalledWith(openCustomContent, 'SOME_KEY', { a: 1 });
   });
 
   it('openAboutModal opens the about modal and toggles on close', () => {
     props.openAboutModal();
-    expect(openCustomContent).toHaveBeenCalledWith('ABOUT_MODAL', expect.objectContaining({
+    assertCalledWith(openCustomContent, 'ABOUT_MODAL', match.objectContaining({
       headerText: 'About',
     }));
-    const { onClose } = openCustomContent.mock.calls.at(-1)[1];
+    const { onClose } = openCustomContent.mock.calls.at(-1).arguments[1];
     onClose();
-    expect(toggleAboutModal).toHaveBeenCalledWith(false);
+    assertCalledWith(toggleAboutModal, false);
   });
 
   it('notify opens a confirmation modal and resolves on accept', async () => {
     const promise = props.notify('palette', clearCustomsSnapshot, []);
-    expect(openCustomContent).toHaveBeenCalledWith('image_download_notify_palette', expect.objectContaining({
+    assertCalledWith(openCustomContent, 'image_download_notify_palette', match.objectContaining({
       headerText: 'Notify',
     }));
-    const { bodyComponentProps } = openCustomContent.mock.calls.at(-1)[1];
-    expect(bodyComponentProps.bodyText).toBe('palette-warning');
+    const { bodyComponentProps } = openCustomContent.mock.calls.at(-1).arguments[1];
+    assert.equal(bodyComponentProps.bodyText, 'palette-warning');
     bodyComponentProps.cancel();
-    expect(onToggle).toHaveBeenCalled();
+    assert.ok(onToggle.mock.callCount() > 0);
     bodyComponentProps.accept();
-    expect(clearCustomsSnapshot).toHaveBeenCalled();
+    assert.ok(clearCustomsSnapshot.mock.callCount() > 0);
     await promise;
   });
 
   it('notify uses the non-downloadable layer warning for layer type', () => {
     props.notify('layers', hideLayers, [{ id: 'vl' }]);
-    const { bodyComponentProps } = openCustomContent.mock.calls.at(-1)[1];
-    expect(getNonDownloadableLayers).toHaveBeenCalledWith([{ id: 'vl' }], true);
-    expect(bodyComponentProps.bodyText).toBe('non-downloadable-warning');
+    const { bodyComponentProps } = openCustomContent.mock.calls.at(-1).arguments[1];
+    assertCalledWith(getNonDownloadableLayers, [{ id: 'vl' }], true);
+    assert.equal(bodyComponentProps.bodyText, 'non-downloadable-warning');
     bodyComponentProps.accept();
-    expect(hideLayers).toHaveBeenCalledWith([{ id: 'bad-layer' }]);
+    assertCalledWith(hideLayers, [{ id: 'bad-layer' }]);
   });
 
   it('requestNotifications dispatches and stores returned notifications', async () => {
-    dispatch.mockReturnValueOnce(Promise.resolve('{"notifications": [{"id": 1}]}'));
+    mockImplementationOnce(dispatch, returns(Promise.resolve('{"notifications": [{"id": 1}]}')));
     props.requestNotifications('some/url');
-    expect(requestNotificationsAction).toHaveBeenCalledWith('some/url');
+    assertCalledWith(requestNotificationsAction, 'some/url');
     await waitFor(() => {
-      expect(setNotifications).toHaveBeenCalledWith([{ id: 1 }]);
+      assertCalledWith(setNotifications, [{ id: 1 }]);
     });
   });
 
   it('requestNotifications ignores responses without notifications', async () => {
-    dispatch.mockReturnValueOnce(Promise.resolve('{}'));
+    mockImplementationOnce(dispatch, returns(Promise.resolve('{}')));
     props.requestNotifications('some/url');
     await act(async () => {});
-    expect(setNotifications).not.toHaveBeenCalled();
+    assert.equal(setNotifications.mock.callCount(), 0);
   });
 });

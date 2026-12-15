@@ -1,6 +1,16 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertDisabled,
+  assertEnabled,
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import ResolutionTable from './grid';
 
 describe('ResolutionTable', () => {
@@ -9,32 +19,32 @@ describe('ResolutionTable', () => {
     width: 100,
     height: 200,
     maxImageSize: '4096',
-    onClick: jest.fn(),
+    onClick: mock.fn(),
     validLayers: true,
     validSize: true,
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders valid image size and maximum size when validSize is true', () => {
     render(<ResolutionTable {...defaultProps} />);
 
-    expect(screen.getByText('Raw Size')).toBeInTheDocument();
-    expect(screen.getByText('Maximum')).toBeInTheDocument();
-    expect(screen.getByText('~2 MB')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Raw Size'));
+    assertInDocument(screen.getByText('Maximum'));
+    assertInDocument(screen.getByText('~2 MB'));
 
     const imageSizeContainer = screen.getByText('~2 MB').closest('#wv-image-size');
-    expect(imageSizeContainer).toHaveClass('wv-image-size');
-    expect(imageSizeContainer).not.toHaveClass('wv-image-size-invalid');
+    assertHasClass(imageSizeContainer, 'wv-image-size');
+    assertNotHasClass(imageSizeContainer, 'wv-image-size-invalid');
 
     const maxSizeContainer = screen.getByText('4096').closest('.wv-image-max-size');
-    expect(maxSizeContainer).toHaveClass('wv-image-max-size');
-    expect(maxSizeContainer).not.toHaveClass('wv-image-size-invalid');
+    assertHasClass(maxSizeContainer, 'wv-image-max-size');
+    assertNotHasClass(maxSizeContainer, 'wv-image-size-invalid');
 
-    expect(screen.getByText('100 x 200px')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+    assertInDocument(screen.getByText('100 x 200px'));
+    assertEnabled(screen.getByRole('button', { name: 'Download' }));
   });
 
   it('renders invalid image size and marks maximum size invalid when validSize is false', () => {
@@ -50,23 +60,23 @@ describe('ResolutionTable', () => {
     );
 
     const invalidSizeContainer = screen.getByText('~3MB').closest('#wv-image-size');
-    expect(invalidSizeContainer).toHaveClass('wv-image-size-invalid');
+    assertHasClass(invalidSizeContainer, 'wv-image-size-invalid');
 
     const maxSizeContainer = screen.getByText('1024').closest('.wv-image-max-size');
-    expect(maxSizeContainer).toHaveClass('wv-image-max-size');
-    expect(maxSizeContainer).toHaveClass('wv-image-size-invalid');
+    assertHasClass(maxSizeContainer, 'wv-image-max-size');
+    assertHasClass(maxSizeContainer, 'wv-image-size-invalid');
 
-    expect(screen.getByText('5 x 10px')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
+    assertInDocument(screen.getByText('5 x 10px'));
+    assertDisabled(screen.getByRole('button', { name: 'Download' }));
   });
 
   it('calls onClick with width and height when the Download button is clicked', async () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     render(<ResolutionTable {...defaultProps} onClick={onClick} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
 
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onClick).toHaveBeenCalledWith(100, 200);
+    assert.equal(onClick.mock.callCount(), 1);
+    assertCalledWith(onClick, 100, 200);
   });
 });

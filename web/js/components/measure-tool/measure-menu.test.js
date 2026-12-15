@@ -1,35 +1,50 @@
-/* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, match } from '#test/assert';
+import { assertChecked, assertHasAttribute, assertInDocument, assertNotChecked } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import MeasureMenu from './measure-menu';
 
-jest.mock('../../modules/modal/actions', () => ({
-  onToggle: jest.fn(() => ({ type: 'ON_TOGGLE' })),
-}));
-
-jest.mock('../../modules/measure/actions', () => ({
-  changeUnits: jest.fn((units) => ({ type: 'CHANGE_UNITS', units })),
-}));
-
-jest.mock('../../util/util', () => ({
-  events: { trigger: jest.fn() },
-}));
-
-jest.mock('../util/icon-list', () => function MockIconList({ list, onClick, size }) {
-  return (
-    <ul data-testid="icon-list" data-size={size}>
-      {list.filter((item) => !item.hidden).map((item) => (
-        <li key={item.key}>
-          <button type="button" data-testid={item.id} onClick={() => onClick(item.key)}>
-            {item.text}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    onToggle: mock.fn(() => ({ type: 'ON_TOGGLE' })),
+  },
 });
+mock.module('../../modules/measure/actions', {
+  cache: true,
+  exports: {
+    changeUnits: mock.fn((units) => ({ type: 'CHANGE_UNITS', units })),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    events: { trigger: mock.fn() },
+  },
+});
+mock.module('../util/icon-list', {
+  cache: true,
+  exports: {
+    default: function MockIconList({ list, onClick, size }) {
+      return (
+        <ul data-testid="icon-list" data-size={size}>
+          {list.filter((item) => !item.hidden).map((item) => (
+            <li key={item.key}>
+              <button type="button" data-testid={item.id} onClick={() => onClick(item.key)}>
+                {item.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    },
+  },
+});
+
+const { default: MeasureMenu } = require('./measure-menu');
 
 const mockStore = configureStore([]);
 
@@ -60,43 +75,43 @@ function renderMenu(stateOverrides = {}) {
 }
 
 describe('MeasureMenu', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   describe('rendering', () => {
     it('renders the unit toggle switch', () => {
       renderMenu();
-      expect(screen.getByRole('checkbox', { name: /km/i })).toBeInTheDocument();
+      assertInDocument(screen.getByRole('checkbox', { name: /km/i }));
     });
 
     it('shows km label when unitOfMeasure is km', () => {
       renderMenu();
-      expect(screen.getByText('km')).toBeInTheDocument();
+      assertInDocument(screen.getByText('km'));
     });
 
     it('shows mi label when unitOfMeasure is mi', () => {
       renderMenu({ measure: { unitOfMeasure: 'mi', allMeasurements: { 'EPSG:4326': {} } } });
-      expect(screen.getByText('mi')).toBeInTheDocument();
+      assertInDocument(screen.getByText('mi'));
     });
 
     it('unit toggle is unchecked when unit is km', () => {
       renderMenu();
-      expect(screen.getByRole('checkbox')).not.toBeChecked();
+      assertNotChecked(screen.getByRole('checkbox'));
     });
 
     it('unit toggle is checked when unit is mi', () => {
       renderMenu({ measure: { unitOfMeasure: 'mi', allMeasurements: { 'EPSG:4326': {} } } });
-      expect(screen.getByRole('checkbox')).toBeChecked();
+      assertChecked(screen.getByRole('checkbox'));
     });
 
     it('renders the distance and area measure buttons', () => {
       renderMenu();
-      expect(screen.getByTestId('measure-distance-button')).toBeInTheDocument();
-      expect(screen.getByTestId('measure-area-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('measure-distance-button'));
+      assertInDocument(screen.getByTestId('measure-area-button'));
     });
 
     it('hides remove-measurements button when no measurements exist', () => {
       renderMenu();
-      expect(screen.queryByTestId('clear-measurements-button')).toBeNull();
+      assert.equal(screen.queryByTestId('clear-measurements-button'), null);
     });
 
     it('shows remove-measurements button when measurements exist', () => {
@@ -106,12 +121,12 @@ describe('MeasureMenu', () => {
           allMeasurements: { 'EPSG:4326': { m1: {} } },
         },
       });
-      expect(screen.getByTestId('clear-measurements-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('clear-measurements-button'));
     });
 
     it('hides download-geojson button when no measurements exist', () => {
       renderMenu();
-      expect(screen.queryByTestId('download-geojson-button')).toBeNull();
+      assert.equal(screen.queryByTestId('download-geojson-button'), null);
     });
 
     it('shows download-geojson button when measurements exist and not mobile', () => {
@@ -122,7 +137,7 @@ describe('MeasureMenu', () => {
         },
         screenSize: { isMobileDevice: false },
       });
-      expect(screen.getByTestId('download-geojson-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('download-geojson-button'));
     });
 
     it('hides download-geojson button on mobile even when measurements exist', () => {
@@ -133,19 +148,19 @@ describe('MeasureMenu', () => {
         },
         screenSize: { isMobileDevice: true },
       });
-      expect(screen.queryByTestId('download-geojson-button')).toBeNull();
+      assert.equal(screen.queryByTestId('download-geojson-button'), null);
     });
   });
 
   describe('icon list size', () => {
     it('uses small icon list for non-touch devices', () => {
       renderMenu({ modal: { customProps: { touchDevice: false } } });
-      expect(screen.getByTestId('icon-list')).toHaveAttribute('data-size', 'small');
+      assertHasAttribute(screen.getByTestId('icon-list'), 'data-size', 'small');
     });
 
     it('uses large icon list for touch devices', () => {
       renderMenu({ modal: { customProps: { touchDevice: true } } });
-      expect(screen.getByTestId('icon-list')).toHaveAttribute('data-size', 'large');
+      assertHasAttribute(screen.getByTestId('icon-list'), 'data-size', 'large');
     });
   });
 
@@ -154,32 +169,32 @@ describe('MeasureMenu', () => {
       const { store } = renderMenu();
       fireEvent.click(screen.getByRole('checkbox'));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'CHANGE_UNITS', units: 'mi' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'CHANGE_UNITS', units: 'mi' }));
     });
 
     it('dispatches changeUnits with km when toggle is unchecked', () => {
       const { store } = renderMenu({ measure: { unitOfMeasure: 'mi', allMeasurements: { 'EPSG:4326': {} } } });
       fireEvent.click(screen.getByRole('checkbox'));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'CHANGE_UNITS', units: 'km' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'CHANGE_UNITS', units: 'km' }));
     });
 
     it('triggers measure:distance event and closes modal on distance button click', () => {
       const util = require('../../util/util');
       const { store } = renderMenu();
       fireEvent.click(screen.getByTestId('measure-distance-button'));
-      expect(util.events.trigger).toHaveBeenCalledWith('measure:distance');
+      assertCalledWith(util.events.trigger, 'measure:distance');
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'ON_TOGGLE' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'ON_TOGGLE' }));
     });
 
     it('triggers measure:area event and closes modal on area button click', () => {
       const util = require('../../util/util');
       const { store } = renderMenu();
       fireEvent.click(screen.getByTestId('measure-area-button'));
-      expect(util.events.trigger).toHaveBeenCalledWith('measure:area');
+      assertCalledWith(util.events.trigger, 'measure:area');
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'ON_TOGGLE' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'ON_TOGGLE' }));
     });
 
     it('triggers measure:clear event on remove-measurements click', () => {
@@ -191,9 +206,9 @@ describe('MeasureMenu', () => {
         },
       });
       fireEvent.click(screen.getByTestId('clear-measurements-button'));
-      expect(util.events.trigger).toHaveBeenCalledWith('measure:clear');
+      assertCalledWith(util.events.trigger, 'measure:clear');
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'ON_TOGGLE' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'ON_TOGGLE' }));
     });
   });
 });

@@ -1,7 +1,6 @@
 import babelParser from '@babel/eslint-parser'
 import globals from 'globals'
 import importPlugin from 'eslint-plugin-import'
-import jest from 'eslint-plugin-jest'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import neostandard, { plugins } from 'neostandard'
 
@@ -48,7 +47,6 @@ export default [
       '**/*.cjs',
       '**/*.config.js',
       '**/webpack*.js',
-      '**/jest*.js',
       '**/scripts/**/*.js',
       '**/tasks/**/*.js',
       '**/*.spec.js',
@@ -70,7 +68,6 @@ export default [
     files: ['web/**/*.js'],
     plugins: {
       import: importPlugin,
-      jest,
       'jsx-a11y': jsxA11y,
       react: plugins.react,
       '@stylistic': plugins['@stylistic']
@@ -81,7 +78,6 @@ export default [
       parser: babelParser,
       globals: {
         ...globals.browser,
-        ...jest.environments.globals.globals,
       },
       parserOptions: {
         requireConfigFile: false,
@@ -180,5 +176,13 @@ export default [
       '@stylistic/space-in-parens': 'error',
       '@stylistic/no-trailing-spaces': 'error',
     },
-  }
+  },
+  // Unit tests (node --test): compiled to CommonJS, so require() and the
+  // Node globals are available alongside the browser ones.
+  {
+    files: ['web/**/*.test.js'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
 ]

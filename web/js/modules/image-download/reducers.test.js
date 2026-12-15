@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { imageDownloadReducer, defaultState } from './reducers';
 import { assign as lodashAssign } from 'lodash';
 import {
@@ -10,54 +12,54 @@ import { CHANGE_PROJECTION } from '../projection/constants';
 
 describe('imageDownloadReducer', () => {
   it('should return the default state', () => {
-    expect(imageDownloadReducer(undefined, {})).toEqual(defaultState);
+    assert.deepEqual(imageDownloadReducer(undefined, {}), defaultState);
   });
   it('should update boundaries', () => {
     const boundaries = [1, 2, 3, 4];
-    expect(imageDownloadReducer(undefined, {
+    assert.deepEqual(imageDownloadReducer(undefined, {
       type: UPDATE_BOUNDARIES,
       boundaries,
-    })).toEqual(lodashAssign({}, defaultState, { boundaries }));
+    }), lodashAssign({}, defaultState, { boundaries }));
   });
 
   it('should update file type', () => {
     const fileType = 'image/png';
-    expect(imageDownloadReducer(undefined, {
+    assert.deepEqual(imageDownloadReducer(undefined, {
       type: UPDATE_FILE_TYPE,
       value: fileType,
-    })).toEqual(lodashAssign({}, defaultState, { fileType }));
+    }), lodashAssign({}, defaultState, { fileType }));
   });
 
   it('should update worldfile', () => {
     const isWorldfile = true;
-    expect(imageDownloadReducer(undefined, {
+    assert.deepEqual(imageDownloadReducer(undefined, {
       type: UPDATE_WORLDFILE,
       value: isWorldfile,
-    })).toEqual(lodashAssign({}, defaultState, { isWorldfile }));
+    }), lodashAssign({}, defaultState, { isWorldfile }));
   });
 
   it('should update resolution', () => {
     const resolution = '10';
-    expect(imageDownloadReducer(undefined, {
+    assert.deepEqual(imageDownloadReducer(undefined, {
       type: UPDATE_RESOLUTION,
       value: resolution,
-    })).toEqual(lodashAssign({}, defaultState, { resolution }));
+    }), lodashAssign({}, defaultState, { resolution }));
   });
 
   it('should change projection and reset to default state', () => {
     const selected = 'geographic';
-    expect(imageDownloadReducer(undefined, {
+    assert.deepEqual(imageDownloadReducer(undefined, {
       type: CHANGE_PROJECTION,
       selected,
-    })).toEqual(defaultState);
+    }), defaultState);
   });
 
   it('should change projection and reset to default state with file type image/jpeg', () => {
     const selected = 'polar';
     const fileType = 'image/png';
-    expect(imageDownloadReducer(lodashAssign({}, defaultState, { fileType }), {
+    assert.deepEqual(imageDownloadReducer(lodashAssign({}, defaultState, { fileType }), {
       type: CHANGE_PROJECTION,
       selected,
-    })).toEqual(lodashAssign({}, defaultState, { fileType: 'image/png' }));
+    }), lodashAssign({}, defaultState, { fileType: 'image/png' }));
   });
 });

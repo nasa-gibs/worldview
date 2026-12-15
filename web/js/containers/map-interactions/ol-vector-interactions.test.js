@@ -1,56 +1,93 @@
+import { describe, test, before, after, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith } from '#test/assert';
+import { mockImplementationOnce } from '#test/mock';
 import React from 'react';
 import { act } from 'react';
 import renderer from 'react-test-renderer';
 import { Provider } from 'react-redux';
-import util from '../../util/util';
-import { VectorInteractions } from './ol-vector-interactions';
-import VectorInteractionsConnected from './ol-vector-interactions';
-import { registerProjections } from '../../fixtures';
-import { MAP_MOUSE_MOVE, MAP_SINGLE_CLICK, GRANULE_HOVERED, MAP_MOVE_END, MAP_MOUSE_OUT, GRANULE_HOVER_UPDATE } from '../../util/constants';
-import { hasNonClickableVectorLayer } from '../../modules/layers/util';
-import { areCoordinatesAndPolygonExtentValid } from '../../map/granule/util';
 
-jest.mock('../../modules/layers/util', () => ({
-  hasNonClickableVectorLayer: jest.fn(() => false),
-}));
-jest.mock('../../map/granule/util', () => ({
-  areCoordinatesAndPolygonExtentValid: jest.fn(() => false),
-}));
-jest.mock('../../modules/compare/util', () => ({
-  isFromActiveCompareRegion: jest.fn(() => true),
-}));
-jest.mock('../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => []),
-  getGranulePlatform: jest.fn(() => null),
-  getActiveGranuleFootPrints: jest.fn(() => null),
-}));
-jest.mock('../../modules/vector-styles/util', () => ({
-  onMapClickGetVectorFeatures: jest.fn(() => ({ metaArray: [], selected: {} })),
-}));
-jest.mock('../../modules/modal/actions', () => ({
-  openCustomContent: jest.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
-  onClose: jest.fn(() => ({ type: 'ON_CLOSE' })),
-}));
-jest.mock('../../modules/vector-styles/actions', () => ({
-  selectVectorFeatures: jest.fn(() => ({ type: 'SELECT_VECTOR_FEATURES' })),
-}));
-jest.mock('../../modules/map/actions', () => ({
-  changeCursor: jest.fn(() => ({ type: 'CHANGE_CURSOR' })),
-}));
+mock.module('../../modules/layers/util', {
+  cache: true,
+  exports: {
+    hasNonClickableVectorLayer: mock.fn(() => false),
+  },
+});
+mock.module('../../map/granule/util', {
+  cache: true,
+  exports: {
+    areCoordinatesAndPolygonExtentValid: mock.fn(() => false),
+  },
+});
+mock.module('../../modules/compare/util', {
+  cache: true,
+  exports: {
+    isFromActiveCompareRegion: mock.fn(() => true),
+  },
+});
+mock.module('../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => []),
+    getGranulePlatform: mock.fn(() => null),
+    getActiveGranuleFootPrints: mock.fn(() => null),
+  },
+});
+mock.module('../../modules/vector-styles/util', {
+  cache: true,
+  exports: {
+    onMapClickGetVectorFeatures: mock.fn(() => ({ metaArray: [], selected: {} })),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    openCustomContent: mock.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
+    onClose: mock.fn(() => ({ type: 'ON_CLOSE' })),
+  },
+});
+mock.module('../../modules/vector-styles/actions', {
+  cache: true,
+  exports: {
+    selectVectorFeatures: mock.fn(() => ({ type: 'SELECT_VECTOR_FEATURES' })),
+  },
+});
+mock.module('../../modules/map/actions', {
+  cache: true,
+  exports: {
+    changeCursor: mock.fn(() => ({ type: 'CHANGE_CURSOR' })),
+  },
+});
+
+const { default: util } = require('../../util/util');
+const { VectorInteractions } = require('./ol-vector-interactions');
+const { default: VectorInteractionsConnected } = require('./ol-vector-interactions');
+const { registerProjections } = require('../../fixtures');
+const {
+  MAP_MOUSE_MOVE,
+  MAP_SINGLE_CLICK,
+  GRANULE_HOVERED,
+  MAP_MOVE_END,
+  MAP_MOUSE_OUT,
+  GRANULE_HOVER_UPDATE,
+} = require('../../util/constants');
+const { hasNonClickableVectorLayer } = require('../../modules/layers/util');
+const { areCoordinatesAndPolygonExtentValid } = require('../../map/granule/util');
 
 let consoleErrorSpy;
+
 let originalConsoleError;
 
-beforeAll(() => {
+before(() => {
   originalConsoleError = console.error;
-  consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation((...args) => {
+  consoleErrorSpy = mock.method(console, 'error', (...args) => {
     if (typeof args[0] === 'string' && args[0].includes('react-test-renderer is deprecated')) return;
     originalConsoleError.call(console, ...args);
   });
 });
 
-afterAll(() => {
-  if (consoleErrorSpy) consoleErrorSpy.mockRestore();
+after(() => {
+  if (consoleErrorSpy) consoleErrorSpy.mock.restore();
 });
 
 afterEach(() => {
@@ -59,17 +96,24 @@ afterEach(() => {
 });
 
 const { events } = util;
+
 let component;
+
 let map;
+
 let changeCursor;
+
 let selectVectorFeatures;
+
 let getDialogObject;
+
 let openVectorDialog;
+
 beforeEach(() => {
   registerProjections();
-  changeCursor = jest.fn();
-  openVectorDialog = jest.fn();
-  selectVectorFeatures = jest.fn();
+  changeCursor = mock.fn();
+  openVectorDialog = mock.fn();
+  selectVectorFeatures = mock.fn();
   getDialogObject = () => ({
     metaArray: [0], selected: [1], offsetLeft: 100, offsetTop: 100,
   });
@@ -84,7 +128,7 @@ beforeEach(() => {
         selectVectorFeatures={selectVectorFeatures}
         lastSelected={{}}
         measureIsActive={false}
-        onCloseModal={jest.fn()}
+        onCloseModal={mock.fn()}
         modalState={{ id: [], isOpen: false }}
         isDistractionFreeModeActive={false}
         isMobile={false}
@@ -97,46 +141,60 @@ beforeEach(() => {
     );
   });
   map = {
-    getEventPixel: jest.fn(),
+    getEventPixel: mock.fn(),
     getCoordinateFromPixel: () => [0, 0],
     hasFeatureAtPixel: () => false,
-    getView: jest.fn().mockReturnThis(),
+    getView: mock.fn(function () { return this; }),
     getResolution: () => 0.0175,
   };
 });
 
-function doAsync(c) {
-  setTimeout(() => {
-    c(true);
-  }, 10);
+// Runs `check` 10ms later; await it so the assertion counts toward the test.
+function doAsync(check) {
+  return new Promise((resolve) => { setTimeout(resolve, 10); }).then(check);
 }
 
-test('if there is a feature at pixel dispatch changeCursor action', () => {
+test('if there is a feature at pixel dispatch changeCursor action', async () => {
+  // Under Jest this test passed without checking anything: its assertion ran
+  // after the test had finished, and forEachFeatureAtPixel was a no-op, so no
+  // feature on an active layer was ever reported. Report one here.
+  const feature = { getGeometry: () => ({ getType: () => 'Point' }) };
+  const layer = {
+    wv: { def: { id: 'vector-layer' }, group: 'active' },
+    get: () => undefined,
+  };
   map.hasFeatureAtPixel = () => true;
-  map.forEachFeatureAtPixel = () => {};
-  events.trigger(MAP_MOUSE_MOVE, {}, map, 'EPSG:3413');
-  doAsync(() => expect(changeCursor.mock.calls.length).toBe(1));
+  map.forEachFeatureAtPixel = (pixel, callback) => callback(feature, layer);
+  events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:3413');
+  await doAsync(() => {
+    assert.equal(changeCursor.mock.callCount(), 1);
+    assert.deepEqual(changeCursor.mock.calls[0].arguments, [true]);
+  });
 });
+
 test('if there is a feature at pixel on click get dialog', () => {
   act(() => {
     events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326');
   });
-  expect(changeCursor.mock.calls.length).toBe(0);
-  expect(selectVectorFeatures.mock.calls.length).toBe(1);
-  expect(openVectorDialog.mock.calls.length).toBe(1);
+  assert.equal(changeCursor.mock.callCount(), 0);
+  assert.equal(selectVectorFeatures.mock.callCount(), 1);
+  assert.equal(openVectorDialog.mock.callCount(), 1);
 });
-test('if there is not a feature at pixel do not dispatch changeCursor action', () => {
+
+test('if there is not a feature at pixel do not dispatch changeCursor action', async () => {
   map.hasFeatureAtPixel = () => false;
   events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-  doAsync(() => expect(changeCursor.mock.calls.length).toBe(0));
+  await doAsync(() => assert.equal(changeCursor.mock.callCount(), 0));
 });
-test('Check that hover changes', () => {
+
+test('Check that hover changes', async () => {
   map.hasFeatureAtPixel = () => false;
   events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-  doAsync(() => expect(changeCursor.mock.calls.length).toBe(0));
+  await doAsync(() => assert.equal(changeCursor.mock.callCount(), 0));
 });
-test('Check that cursor-hover class is not present', () => {
-  expect(component.toJSON()).toMatchSnapshot();
+
+test('Check that cursor-hover class is not present', (t) => {
+  t.assert.snapshot(component.toJSON());
 });
 
 describe('componentDidUpdate - clear orphaned granule footprint', () => {
@@ -144,7 +202,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
   let granuleHoveredSpy;
 
   beforeEach(() => {
-    granuleHoveredSpy = jest.fn();
+    granuleHoveredSpy = mock.fn();
     events.on(GRANULE_HOVERED, granuleHoveredSpy);
   });
 
@@ -172,7 +230,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -198,7 +256,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -211,7 +269,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
     });
 
     // Verify GRANULE_HOVERED event was triggered with null
-    expect(granuleHoveredSpy).toHaveBeenCalledWith(null);
+    assertCalledWith(granuleHoveredSpy, null);
   });
 
   test('does NOT clear granule footprint when granuleDate is null', () => {
@@ -229,7 +287,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -251,7 +309,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -262,7 +320,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
       );
     });
 
-    expect(granuleHoveredSpy).not.toHaveBeenCalled();
+    assert.equal(granuleHoveredSpy.mock.callCount(), 0);
   });
 
   test('does NOT clear granule footprint when granuleFootprints prop is the same reference', () => {
@@ -279,7 +337,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -302,7 +360,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
           selectVectorFeatures={selectVectorFeatures}
           lastSelected={{}}
           measureIsActive={false}
-          onCloseModal={jest.fn()}
+          onCloseModal={mock.fn()}
           modalState={{ id: [], isOpen: false }}
           isDistractionFreeModeActive={false}
           isMobile={false}
@@ -314,7 +372,7 @@ describe('componentDidUpdate - clear orphaned granule footprint', () => {
     });
 
     // Should NOT clear because same reference
-    expect(granuleHoveredSpy).not.toHaveBeenCalled();
+    assert.equal(granuleHoveredSpy.mock.callCount(), 0);
   });
 });
 
@@ -331,7 +389,7 @@ function makeComponent(extraProps = {}) {
     selectVectorFeatures,
     lastSelected: {},
     measureIsActive: false,
-    onCloseModal: jest.fn(),
+    onCloseModal: mock.fn(),
     modalState: { id: [], isOpen: false },
     isDistractionFreeModeActive: false,
     isMobile: false,
@@ -352,22 +410,22 @@ function makeComponent(extraProps = {}) {
 // ---------------------------------------------------------------------------
 describe('moveEnd', () => {
   test('triggers GRANULE_HOVER_UPDATE when granuleDate and granulePlatform are set', () => {
-    const spy = jest.fn();
+    const spy = mock.fn();
     events.on(GRANULE_HOVER_UPDATE, spy);
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(true);
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => true);
     act(() => {
       events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
     });
     events.trigger(MAP_MOVE_END);
-    expect(spy).toHaveBeenCalledWith('MODIS', '2024-01-15');
+    assertCalledWith(spy, 'MODIS', '2024-01-15');
     events.off(GRANULE_HOVER_UPDATE, spy);
   });
 
   test('does not trigger GRANULE_HOVER_UPDATE when granule state is empty', () => {
-    const spy = jest.fn();
+    const spy = mock.fn();
     events.on(GRANULE_HOVER_UPDATE, spy);
     events.trigger(MAP_MOVE_END);
-    expect(spy).not.toHaveBeenCalled();
+    assert.equal(spy.mock.callCount(), 0);
     events.off(GRANULE_HOVER_UPDATE, spy);
   });
 });
@@ -376,10 +434,10 @@ describe('moveEnd', () => {
 // mouseOut
 // ---------------------------------------------------------------------------
 test('mouseOut triggers GRANULE_HOVERED with null', () => {
-  const spy = jest.fn();
+  const spy = mock.fn();
   events.on(GRANULE_HOVERED, spy);
   events.trigger(MAP_MOUSE_OUT);
-  expect(spy).toHaveBeenCalledWith(null);
+  assertCalledWith(spy, null);
   events.off(GRANULE_HOVERED, spy);
 });
 
@@ -391,9 +449,9 @@ describe('mouseMove early returns', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ measureIsActive: true });
     map.hasFeatureAtPixel = () => true;
-    map.forEachFeatureAtPixel = jest.fn();
+    map.forEachFeatureAtPixel = mock.fn();
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalled();
+    assert.equal(changeCursor.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
@@ -401,9 +459,9 @@ describe('mouseMove early returns', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ isCoordinateSearchActive: true });
     map.hasFeatureAtPixel = () => true;
-    map.forEachFeatureAtPixel = jest.fn();
+    map.forEachFeatureAtPixel = mock.fn();
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalled();
+    assert.equal(changeCursor.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
@@ -414,7 +472,7 @@ describe('mouseMove early returns', () => {
     map.hasFeatureAtPixel = () => false;
     map.getCoordinateFromPixel = () => [300, 0]; // lon 300 > 250
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalled();
+    assert.equal(changeCursor.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 });
@@ -432,7 +490,7 @@ describe('handleCursorChange', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).toHaveBeenCalledWith(true);
+    assertCalledWith(changeCursor, true);
   });
 
   test('calls changeCursor(false) when no features and isShowingClick is true', () => {
@@ -440,7 +498,7 @@ describe('handleCursorChange', () => {
     const testComp = makeComponent({ isShowingClick: true });
     map.hasFeatureAtPixel = () => false;
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).toHaveBeenCalledWith(false);
+    assertCalledWith(changeCursor, false);
     act(() => { testComp.unmount(); });
   });
 
@@ -453,7 +511,7 @@ describe('handleCursorChange', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalledWith(true);
+    assertNotCalledWith(changeCursor, true);
   });
 
   test('skips feature when geometry type is in clickDisabledFeatures', () => {
@@ -465,7 +523,7 @@ describe('handleCursorChange', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalledWith(true);
+    assertNotCalledWith(changeCursor, true);
   });
 });
 
@@ -477,8 +535,8 @@ describe('singleClick additional branches', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ measureIsActive: true });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(openVectorDialog).not.toHaveBeenCalled();
-    expect(selectVectorFeatures).not.toHaveBeenCalled();
+    assert.equal(openVectorDialog.mock.callCount(), 0);
+    assert.equal(selectVectorFeatures.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
@@ -486,8 +544,8 @@ describe('singleClick additional branches', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ isCoordinateSearchActive: true });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(openVectorDialog).not.toHaveBeenCalled();
-    expect(selectVectorFeatures).not.toHaveBeenCalled();
+    assert.equal(openVectorDialog.mock.callCount(), 0);
+    assert.equal(selectVectorFeatures.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
@@ -502,13 +560,13 @@ describe('singleClick additional branches', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ getDialogObject: markerDialog });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(openVectorDialog).not.toHaveBeenCalled();
+    assert.equal(openVectorDialog.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
   test('activates zoom alert when hasNonClickableVectorLayer is true and metaArray has items', () => {
-    hasNonClickableVectorLayer.mockReturnValueOnce(true);
-    const activateVectorZoomAlert = jest.fn();
+    mockImplementationOnce(hasNonClickableVectorLayer, () => true);
+    const activateVectorZoomAlert = mock.fn();
     const dialogWithMeta = () => ({
       metaArray: [{ id: 'some-layer' }],
       selected: {},
@@ -518,23 +576,23 @@ describe('singleClick additional branches', () => {
     act(() => { component.unmount(); });
     const testComp = makeComponent({ getDialogObject: dialogWithMeta, activateVectorZoomAlert });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(activateVectorZoomAlert).toHaveBeenCalled();
+    assert.ok(activateVectorZoomAlert.mock.callCount() > 0);
     act(() => { testComp.unmount(); });
   });
 
   test('activates zoom alert when hasNonClickableVectorLayer is true and metaArray is empty', () => {
-    hasNonClickableVectorLayer.mockReturnValueOnce(true);
-    const activateVectorZoomAlert = jest.fn();
+    mockImplementationOnce(hasNonClickableVectorLayer, () => true);
+    const activateVectorZoomAlert = mock.fn();
     const emptyDialog = () => ({ metaArray: [], selected: {}, offsetLeft: 10, offsetTop: 10 });
     act(() => { component.unmount(); });
     const testComp = makeComponent({ getDialogObject: emptyDialog, activateVectorZoomAlert });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(activateVectorZoomAlert).toHaveBeenCalled();
+    assert.ok(activateVectorZoomAlert.mock.callCount() > 0);
     act(() => { testComp.unmount(); });
   });
 
   test('activates exceeded results alert when exceededLengthLimit is true', () => {
-    const activateVectorExceededResultsAlert = jest.fn();
+    const activateVectorExceededResultsAlert = mock.fn();
     const exceededDialog = () => ({
       metaArray: [{ id: 'some-layer' }],
       selected: {},
@@ -548,12 +606,12 @@ describe('singleClick additional branches', () => {
       activateVectorExceededResultsAlert,
     });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(activateVectorExceededResultsAlert).toHaveBeenCalled();
+    assert.ok(activateVectorExceededResultsAlert.mock.callCount() > 0);
     act(() => { testComp.unmount(); });
   });
 
   test('clears exceeded results alert when isVectorExceededAlertPresent and no exceeded limit', () => {
-    const clearVectorExceededResultsAlert = jest.fn();
+    const clearVectorExceededResultsAlert = mock.fn();
     const normalDialog = () => ({
       metaArray: [{ id: 'some-layer' }],
       selected: {},
@@ -567,12 +625,12 @@ describe('singleClick additional branches', () => {
       isVectorExceededAlertPresent: true,
     });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(clearVectorExceededResultsAlert).toHaveBeenCalled();
+    assert.ok(clearVectorExceededResultsAlert.mock.callCount() > 0);
     act(() => { testComp.unmount(); });
   });
 
   test('closes modal and clears features when vector modal is open but no selection', () => {
-    const onCloseModal = jest.fn();
+    const onCloseModal = mock.fn();
     const emptyDialog = () => ({ metaArray: [], selected: {}, offsetLeft: 10, offsetTop: 10 });
     act(() => { component.unmount(); });
     const testComp = makeComponent({
@@ -582,8 +640,8 @@ describe('singleClick additional branches', () => {
       lastSelected: {},
     });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(onCloseModal).toHaveBeenCalled();
-    expect(selectVectorFeatures).toHaveBeenCalledWith({});
+    assert.ok(onCloseModal.mock.callCount() > 0);
+    assertCalledWith(selectVectorFeatures, {});
     act(() => { testComp.unmount(); });
   });
 
@@ -610,8 +668,8 @@ describe('singleClick additional branches', () => {
 // ---------------------------------------------------------------------------
 describe('handleGranuleHover', () => {
   test('triggers GRANULE_HOVERED with platform and date when a valid polygon is found', () => {
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(true);
-    const spy = jest.fn();
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => true);
+    const spy = mock.fn();
     events.on(GRANULE_HOVERED, spy);
     act(() => { component.unmount(); });
     const testComp = makeComponent({
@@ -622,15 +680,15 @@ describe('handleGranuleHover', () => {
       isMobile: false,
     });
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(spy).toHaveBeenCalledWith('MODIS', '2024-01-15');
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(false);
+    assertCalledWith(spy, 'MODIS', '2024-01-15');
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => false);
     events.off(GRANULE_HOVERED, spy);
     act(() => { testComp.unmount(); });
   });
 
   test('clears granule footprint via GRANULE_HOVERED null when no valid polygon found', () => {
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(false);
-    const spy = jest.fn();
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => false);
+    const spy = mock.fn();
     events.on(GRANULE_HOVERED, spy);
     act(() => { component.unmount(); });
     const testComp = makeComponent({
@@ -640,18 +698,18 @@ describe('handleGranuleHover', () => {
       visibleExtent: [-180, -90, 180, 90],
       isMobile: false,
     });
-    spy.mockClear();
+    spy.mock.resetCalls();
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(spy).toHaveBeenCalledWith(null);
+    assertCalledWith(spy, null);
     events.off(GRANULE_HOVERED, spy);
     act(() => { testComp.unmount(); });
   });
 
   test('returns early when compare is active and pixel is outside active region', () => {
     const { isFromActiveCompareRegion: mockIsFAR } = require('../../modules/compare/util');
-    mockIsFAR.mockReturnValueOnce(false);
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(true);
-    const spy = jest.fn();
+    mockImplementationOnce(mockIsFAR, () => false);
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => true);
+    const spy = mock.fn();
     events.on(GRANULE_HOVERED, spy);
     act(() => { component.unmount(); });
     const testComp = makeComponent({
@@ -663,8 +721,8 @@ describe('handleGranuleHover', () => {
       isMobile: false,
     });
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(spy).not.toHaveBeenCalledWith('MODIS', '2024-01-15');
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(false);
+    assertNotCalledWith(spy, 'MODIS', '2024-01-15');
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => false);
     events.off(GRANULE_HOVERED, spy);
     act(() => { testComp.unmount(); });
   });
@@ -679,7 +737,7 @@ describe('handleCursorChange additional branches', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, null); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalledWith(true);
+    assertNotCalledWith(changeCursor, true);
   });
 
   test('skips feature when layer has no wv.def', () => {
@@ -688,7 +746,7 @@ describe('handleCursorChange additional branches', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalledWith(true);
+    assertNotCalledWith(changeCursor, true);
   });
 
   test('skips feature when coordinate is outside layer extent', () => {
@@ -701,7 +759,7 @@ describe('handleCursorChange additional branches', () => {
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     map.getCoordinateFromPixel = () => [0, 0]; // outside [10,10,20,20]
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).not.toHaveBeenCalledWith(true);
+    assertNotCalledWith(changeCursor, true);
   });
 
   test('treats feature as rendered when layer is wrapped (wrapadjacentdays=true)', () => {
@@ -713,7 +771,7 @@ describe('handleCursorChange additional branches', () => {
     map.hasFeatureAtPixel = () => true;
     map.forEachFeatureAtPixel = (pixel, cb) => { cb(mockFeature, mockLayer); };
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(changeCursor).toHaveBeenCalledWith(true);
+    assertCalledWith(changeCursor, true);
   });
 });
 
@@ -732,7 +790,7 @@ describe('singleClick additional branch coverage', () => {
     const testComp = makeComponent({ getDialogObject: aeronetDialog });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
     // openVectorDialog should be called (not zoom alert, since hasNonClickableVectorLayer = false)
-    expect(openVectorDialog).toHaveBeenCalled();
+    assert.ok(openVectorDialog.mock.callCount() > 0);
     act(() => { testComp.unmount(); });
   });
 
@@ -750,13 +808,13 @@ describe('singleClick additional branch coverage', () => {
       modalState: { id: [], isOpen: false },
     });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(selectVectorFeatures).toHaveBeenCalledWith({});
+    assertCalledWith(selectVectorFeatures, {});
     act(() => { testComp.unmount(); });
   });
 
   test('skips selectVectorFeatures on mobile when hasNonClickableVectorLayer', () => {
-    hasNonClickableVectorLayer.mockReturnValueOnce(true);
-    const activateVectorZoomAlert = jest.fn();
+    mockImplementationOnce(hasNonClickableVectorLayer, () => true);
+    const activateVectorZoomAlert = mock.fn();
     const dialogWithSelected = () => ({
       metaArray: [],
       selected: { someLayer: [{}] },
@@ -775,13 +833,13 @@ describe('singleClick additional branch coverage', () => {
       granuleFootprints: {},
     });
     act(() => { events.trigger(MAP_SINGLE_CLICK, { pixel: [0, 0] }, map, 'EPSG:4326'); });
-    expect(selectVectorFeatures).not.toHaveBeenCalled();
+    assert.equal(selectVectorFeatures.mock.callCount(), 0);
     act(() => { testComp.unmount(); });
   });
 
   test('mouseMove skips granuleHover when isMobile is true', () => {
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(true);
-    const spy = jest.fn();
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => true);
+    const spy = mock.fn();
     events.on(GRANULE_HOVERED, spy);
     act(() => { component.unmount(); });
     const testComp = makeComponent({
@@ -792,8 +850,8 @@ describe('singleClick additional branch coverage', () => {
       isMobile: true,
     });
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(spy).not.toHaveBeenCalledWith('MODIS', '2024-01-15');
-    areCoordinatesAndPolygonExtentValid.mockReturnValue(false);
+    assertNotCalledWith(spy, 'MODIS', '2024-01-15');
+    areCoordinatesAndPolygonExtentValid.mock.mockImplementation(() => false);
     events.off(GRANULE_HOVERED, spy);
     act(() => { testComp.unmount(); });
   });
@@ -803,19 +861,19 @@ describe('singleClick additional branch coverage', () => {
 // componentWillUnmount
 // ---------------------------------------------------------------------------
 test('componentWillUnmount removes event listeners so events no longer reach handlers', () => {
-  const spy = jest.fn();
+  const spy = mock.fn();
   events.on(GRANULE_HOVERED, spy);
 
   // Confirm handler is active before unmount
   events.trigger(MAP_MOUSE_OUT);
-  expect(spy).toHaveBeenCalledTimes(1);
-  spy.mockClear();
+  assert.equal(spy.mock.callCount(), 1);
+  spy.mock.resetCalls();
 
   act(() => { component.unmount(); });
 
   // After unmount the component's mouseOut handler is unregistered; GRANULE_HOVERED won't fire
   events.trigger(MAP_MOUSE_OUT);
-  expect(spy).not.toHaveBeenCalled();
+  assert.equal(spy.mock.callCount(), 0);
 
   events.off(GRANULE_HOVERED, spy);
 });
@@ -843,7 +901,7 @@ describe('connected component', () => {
   const mockStore = {
     getState: () => mockReduxState,
     subscribe: () => () => {},
-    dispatch: jest.fn(),
+    dispatch: mock.fn(),
   };
 
   test('renders via Redux connect, exercising mapStateToProps and mapDispatchToProps', () => {
@@ -855,7 +913,7 @@ describe('connected component', () => {
           React.createElement(VectorInteractionsConnected, null)),
       );
     });
-    expect(connectedComp.toJSON()).toBeNull();
+    assert.equal(connectedComp.toJSON(), null);
     act(() => { connectedComp.unmount(); });
   });
 
@@ -877,7 +935,7 @@ describe('connected component', () => {
       );
     });
     events.trigger(MAP_MOUSE_MOVE, { pixel: [0, 0] }, map, 'EPSG:4326');
-    expect(mockStore.dispatch).toHaveBeenCalled();
+    assert.ok(mockStore.dispatch.mock.callCount() > 0);
     act(() => { connectedComp.unmount(); });
   });
 });

@@ -1,0 +1,197 @@
+exports[`Check that there is not popup 1`] = `
+{
+  "type": "div",
+  "props": {},
+  "children": [
+    {
+      "type": "div",
+      "props": {},
+      "children": [
+        {
+          "type": "table",
+          "props": {
+            "className": "table table-sm"
+          },
+          "children": [
+            {
+              "type": "thead",
+              "props": {},
+              "children": [
+                {
+                  "type": "tr",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "th",
+                      "props": {},
+                      "children": [
+                        "Choclococha"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tbody",
+              "props": {},
+              "children": [
+                {
+                  "type": "tr",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "div",
+                          "props": {
+                            "className": "vector-feature-name-cell"
+                          },
+                          "children": [
+                            "GRAND_ID"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "span",
+                          "props": {},
+                          "children": [
+                            "4886"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+`;
+
+exports[`If there is a valuemap, use valuemap 1`] = `
+{
+  "type": "div",
+  "props": {},
+  "children": [
+    {
+      "type": "div",
+      "props": {},
+      "children": [
+        {
+          "type": "table",
+          "props": {
+            "className": "table table-sm"
+          },
+          "children": [
+            {
+              "type": "thead",
+              "props": {},
+              "children": [
+                {
+                  "type": "tr",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "th",
+                      "props": {},
+                      "children": [
+                        "Choclococha"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tbody",
+              "props": {},
+              "children": [
+                {
+                  "type": "tr",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "div",
+                          "props": {
+                            "className": "vector-feature-name-cell"
+                          },
+                          "children": [
+                            "GRAND_ID"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "span",
+                          "props": {},
+                          "children": [
+                            "4886"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tr",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "div",
+                          "props": {
+                            "className": "vector-feature-name-cell"
+                          },
+                          "children": [
+                            "Urborrur"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "td",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "span",
+                          "props": {},
+                          "children": [
+                            "Urban"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+`;

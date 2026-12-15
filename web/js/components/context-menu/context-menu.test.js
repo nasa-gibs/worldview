@@ -1,54 +1,78 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce } from '#test/mock';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import copy from 'copy-to-clipboard';
-import RightClickMenu from './context-menu';
-import util from '../../util/util';
-import { areCoordinatesWithinExtent } from '../../modules/location-search/util';
 
-jest.mock('../../util/util', () => ({
-  events: {
-    on: jest.fn(),
-    off: jest.fn(),
-    trigger: jest.fn(),
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    events: {
+      on: mock.fn(),
+      off: mock.fn(),
+      trigger: mock.fn(),
+    },
+    MAP_SINGLE_CLICK: 'map:singleclick',
+    MAP_CONTEXT_MENU: 'map:contextmenu',
   },
-  MAP_SINGLE_CLICK: 'map:singleclick',
-  MAP_CONTEXT_MENU: 'map:contextmenu',
-}));
-
-jest.mock('../../util/context-menu/index', () => ({
-  ContextMenu: ({ children }) => <div data-testid="context-menu-wrapper">{children}</div>,
-  MenuItem: ({ children, onClick, className, attributes }) => (
-    <div data-testid={`menu-item-${attributes?.id}`} className={className} onClick={onClick}>
-      {children}
-    </div>
-  ),
-  MenuItemDivider: () => <hr />,
-}));
-
-jest.mock('../location-search/copy-tooltip', () => function MockTooltip() {
-  return <div data-testid="copy-tooltip" />;
+});
+mock.module('../../util/context-menu/index', {
+  cache: true,
+  exports: {
+    ContextMenu: ({ children }) => <div data-testid="context-menu-wrapper">{children}</div>,
+    MenuItem: ({ children, onClick, className, attributes }) => (
+      <div data-testid={`menu-item-${attributes?.id}`} className={className} onClick={onClick}>
+        {children}
+      </div>
+    ),
+    MenuItemDivider: () => <hr />,
+  },
+});
+mock.module('../location-search/copy-tooltip', {
+  cache: true,
+  exports: {
+    default: function MockTooltip() {
+      return <div data-testid="copy-tooltip" />;
+    },
+  },
+});
+mock.module('copy-to-clipboard', {
+  cache: true,
+  exports: { default: mock.fn(() => Promise.resolve()) },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn(() => [0, 0]),
+  },
+});
+mock.module('../location-search/util', {
+  cache: true,
+  exports: {
+    getFormattedCoordinates: mock.fn(() => '0.000, 0.000'),
+    getNormalizedCoordinate: mock.fn(() => [0, 0]),
+  },
+});
+mock.module('../../modules/location-search/util', {
+  cache: true,
+  exports: {
+    areCoordinatesWithinExtent: mock.fn(() => true),
+  },
+});
+mock.module('../../modules/measure/actions', {
+  cache: true,
+  exports: {
+    changeUnits: mock.fn(() => ({ type: 'CHANGE_UNITS' })),
+  },
 });
 
-jest.mock('copy-to-clipboard', () => jest.fn(() => Promise.resolve()));
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn(() => [0, 0]),
-}));
-
-jest.mock('../location-search/util', () => ({
-  getFormattedCoordinates: jest.fn(() => '0.000, 0.000'),
-  getNormalizedCoordinate: jest.fn(() => [0, 0]),
-}));
-
-jest.mock('../../modules/location-search/util', () => ({
-  areCoordinatesWithinExtent: jest.fn(() => true),
-}));
-
-jest.mock('../../modules/measure/actions', () => ({
-  changeUnits: jest.fn(() => ({ type: 'CHANGE_UNITS' })),
-}));
+const copy = require('copy-to-clipboard');
+const { default: RightClickMenu } = require('./context-menu');
+const util = require('../../util/util');
+const { areCoordinatesWithinExtent } = require('../../modules/location-search/util');
 
 const mockStore = configureStore([]);
 
@@ -60,7 +84,7 @@ describe('RightClickMenu', () => {
     map: {
       ui: {
         selected: {
-          getCoordinateFromPixel: jest.fn(() => [0, 0]),
+          getCoordinateFromPixel: mock.fn(() => [0, 0]),
         },
       },
     },
@@ -87,10 +111,10 @@ describe('RightClickMenu', () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     eventHandlers = {};
 
-    util.events.on.mockImplementation((event, handler) => {
+    util.events.on.mock.mockImplementation((event, handler) => {
       eventHandlers[event] = handler;
     });
 
@@ -101,7 +125,7 @@ describe('RightClickMenu', () => {
     act(() => {
       if (eventHandlers['map:contextmenu']) {
         eventHandlers['map:contextmenu']({
-          originalEvent: { preventDefault: jest.fn() },
+          originalEvent: { preventDefault: mock.fn() },
           pixel,
         });
       }
@@ -122,7 +146,7 @@ describe('RightClickMenu', () => {
         <RightClickMenu />
       </Provider>,
     );
-    expect(util.events.on).toHaveBeenCalled();
+    assert.ok(util.events.on.mock.callCount() > 0);
   });
 
   it('cleans up event listeners on unmount', () => {
@@ -132,11 +156,11 @@ describe('RightClickMenu', () => {
       </Provider>,
     );
     unmount();
-    expect(util.events.off).toHaveBeenCalled();
+    assert.ok(util.events.off.mock.callCount() > 0);
   });
 
   it('shows menu when map context menu event is triggered within extent', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -144,11 +168,11 @@ describe('RightClickMenu', () => {
     );
 
     triggerContextMenu([100, 100]);
-    expect(screen.getByTestId('context-menu-wrapper')).toBeDefined();
+    assert.notEqual(screen.getByTestId('context-menu-wrapper'), undefined);
   });
 
   it('does not show menu if areCoordinatesWithinExtent is false', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(false);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => false);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -156,7 +180,7 @@ describe('RightClickMenu', () => {
     );
 
     triggerContextMenu([100, 100]);
-    expect(screen.queryByTestId('context-menu-wrapper')).toBeNull();
+    assert.equal(screen.queryByTestId('context-menu-wrapper'), null);
   });
 
   it('ignores context menu event if measurement is active', () => {
@@ -171,11 +195,11 @@ describe('RightClickMenu', () => {
     );
 
     triggerContextMenu([100, 100]);
-    expect(screen.queryByTestId('context-menu-wrapper')).toBeNull();
+    assert.equal(screen.queryByTestId('context-menu-wrapper'), null);
   });
 
   it('hides menu on map single click', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -183,14 +207,14 @@ describe('RightClickMenu', () => {
     );
 
     triggerContextMenu([100, 100]);
-    expect(screen.getByTestId('context-menu-wrapper')).toBeDefined();
+    assert.notEqual(screen.getByTestId('context-menu-wrapper'), undefined);
 
     triggerSingleClick();
-    expect(screen.queryByTestId('context-menu-wrapper')).toBeNull();
+    assert.equal(screen.queryByTestId('context-menu-wrapper'), null);
   });
 
   it('handles add place marker click', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -201,16 +225,11 @@ describe('RightClickMenu', () => {
     const markerItem = screen.getByTestId('menu-item-context-menu-add-marker');
     fireEvent.click(markerItem);
 
-    expect(util.events.trigger).toHaveBeenCalledWith(
-      'context-menu:location',
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-    );
+    assertCalledWith(util.events.trigger, 'context-menu:location', match.anything(), match.anything(), match.anything());
   });
 
   it('handles copy coordinates to clipboard', async () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -224,11 +243,11 @@ describe('RightClickMenu', () => {
       fireEvent.click(copyItem);
     });
 
-    expect(copy).toHaveBeenCalled();
+    assert.ok(copy.mock.callCount() > 0);
   });
 
   it('handles measure distance click', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -239,11 +258,11 @@ describe('RightClickMenu', () => {
     const distanceItem = screen.getByTestId('menu-item-context-menu-measure-distance');
     fireEvent.click(distanceItem);
 
-    expect(util.events.trigger).toHaveBeenCalledWith('measure:distance');
+    assertCalledWith(util.events.trigger, 'measure:distance');
   });
 
   it('handles measure area click', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -254,11 +273,11 @@ describe('RightClickMenu', () => {
     const areaItem = screen.getByTestId('menu-item-context-menu-measure-area');
     fireEvent.click(areaItem);
 
-    expect(util.events.trigger).toHaveBeenCalledWith('measure:area');
+    assertCalledWith(util.events.trigger, 'measure:area');
   });
 
   it('handles clear measurements click', () => {
-    areCoordinatesWithinExtent.mockReturnValueOnce(true);
+    mockImplementationOnce(areCoordinatesWithinExtent, () => true);
     render(
       <Provider store={store}>
         <RightClickMenu />
@@ -269,6 +288,6 @@ describe('RightClickMenu', () => {
     const clearItem = screen.getByTestId('menu-item-context-menu-clear-measurements');
     fireEvent.click(clearItem);
 
-    expect(util.events.trigger).toHaveBeenCalledWith('measure:clear');
+    assertCalledWith(util.events.trigger, 'measure:clear');
   });
 });

@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render } from '@testing-library/react';
 import SimpleStatistics from './simple-statistics';
 
@@ -27,30 +29,30 @@ describe('SimpleStatistics', () => {
   it('renders dates and labels correctly', () => {
     const { getByText } = render(<SimpleStatistics data={standardData} />);
 
-    expect(getByText('Date: 2023-01-01')).toBeTruthy();
-    expect(getByText('Median:')).toBeTruthy();
-    expect(getByText('Mean:')).toBeTruthy();
-    expect(getByText('Min:')).toBeTruthy();
-    expect(getByText('Max:')).toBeTruthy();
-    expect(getByText('Stdev:')).toBeTruthy();
-    expect(getByText(/Numerical analyses performed on imagery should/i)).toBeTruthy();
+    assert.ok(getByText('Date: 2023-01-01'));
+    assert.ok(getByText('Median:'));
+    assert.ok(getByText('Mean:'));
+    assert.ok(getByText('Min:'));
+    assert.ok(getByText('Max:'));
+    assert.ok(getByText('Stdev:'));
+    assert.ok(getByText(/Numerical analyses performed on imagery should/i));
   });
 
   it('formats standard numbers to three decimal places', () => {
     const { getByText } = render(<SimpleStatistics data={standardData} />);
 
-    expect(getByText('10.123')).toBeTruthy();
-    expect(getByText('15.568')).toBeTruthy();
-    expect(getByText('1.200')).toBeTruthy();
-    expect(getByText('2.346')).toBeTruthy();
+    assert.ok(getByText('10.123'));
+    assert.ok(getByText('15.568'));
+    assert.ok(getByText('1.200'));
+    assert.ok(getByText('2.346'));
   });
 
   it('formats large numbers using scientific notation precision when digits before decimal are greater than 4', () => {
     const { getByText } = render(<SimpleStatistics data={largeNumberData} />);
 
-    expect(getByText('1.23e+4')).toBeTruthy();
-    expect(getByText('9.88e+4')).toBeTruthy();
-    expect(getByText('1.00e+6')).toBeTruthy();
-    expect(getByText('1234.500')).toBeTruthy();
+    assert.ok(getByText('1.23e+4'));
+    assert.ok(getByText('9.88e+4'));
+    assert.ok(getByText('1.00e+6'));
+    assert.ok(getByText('1234.500'));
   });
 });

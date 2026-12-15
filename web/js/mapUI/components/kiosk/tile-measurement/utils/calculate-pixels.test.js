@@ -1,3 +1,7 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import calculateBlackPixelRatio from './calculate-pixels';
 
 // ─── Canvas mock setup ────────────────────────────────────────────────────────
@@ -5,15 +9,15 @@ import calculateBlackPixelRatio from './calculate-pixels';
 // Builds a mock canvas context whose getImageData returns a controlled pixel array
 function buildMockCtx(pixelData) {
   return {
-    drawImage: jest.fn(),
-    getImageData: jest.fn(() => ({ data: pixelData })),
+    drawImage: mock.fn(),
+    getImageData: mock.fn(() => ({ data: pixelData })),
   };
 }
 
 // Builds a mock canvas element using a given ctx
 function buildMockCanvas(ctx) {
   return {
-    getContext: jest.fn(() => ctx),
+    getContext: mock.fn(() => ctx),
     width: 0,
     height: 0,
   };
@@ -36,16 +40,16 @@ describe('calculateBlackPixelRatio', () => {
   let mockCanvas;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'error', () => {});
 
     mockImgInstance = { src: null, onload: null, onerror: null };
-    jest.spyOn(global, 'Image').mockImplementation(() => mockImgInstance);
+    mock.method(global, 'Image', () => mockImgInstance);
 
     mockCtx = buildMockCtx([]);
     mockCanvas = buildMockCanvas(mockCtx);
 
-    jest.spyOn(document, 'createElement').mockImplementation((tag) => {
+    mock.method(document, 'createElement', (tag) => {
       if (tag === 'canvas') return mockCanvas;
       return document.createElement.wrappedMethod
         ? document.createElement.wrappedMethod(tag)
@@ -54,9 +58,9 @@ describe('calculateBlackPixelRatio', () => {
   });
 
   afterEach(() => {
-    console.error.mockRestore();
-    global.Image.mockRestore();
-    document.createElement.mockRestore();
+    console.error.mock.restore();
+    global.Image.mock.restore();
+    document.createElement.mock.restore();
   });
 
   // ── Return value ───────────────────────────────────────────────────────────
@@ -64,7 +68,7 @@ describe('calculateBlackPixelRatio', () => {
   describe('Return value', () => {
     it('returns a Promise', () => {
       const result = calculateBlackPixelRatio('blob:mock-url');
-      expect(result).toBeInstanceOf(Promise);
+      assert.ok(result instanceof Promise);
     });
   });
 
@@ -73,12 +77,12 @@ describe('calculateBlackPixelRatio', () => {
   describe('img.src', () => {
     it('sets img.src to the provided blobUrl', () => {
       calculateBlackPixelRatio('blob:test-url');
-      expect(mockImgInstance.src).toBe('blob:test-url');
+      assert.equal(mockImgInstance.src, 'blob:test-url');
     });
 
     it('sets img.src to an empty string when blobUrl is empty', () => {
       calculateBlackPixelRatio('');
-      expect(mockImgInstance.src).toBe('');
+      assert.equal(mockImgInstance.src, '');
     });
   });
 
@@ -87,60 +91,68 @@ describe('calculateBlackPixelRatio', () => {
   describe('canvas setup', () => {
     it('creates a canvas element via document.createElement', async () => {
       const target = buildTarget(4, 4);
-      mockCtx.getImageData.mockReturnValue({ data: buildPixelData(Array(16).fill([0, 0, 0, 0])) });
+      mockCtx.getImageData.mock.mockImplementation(
+        returns({ data: buildPixelData(Array(16).fill([0, 0, 0, 0])) }),
+      );
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(document.createElement).toHaveBeenCalledWith('canvas');
+      assertCalledWith(document.createElement, 'canvas');
     });
 
     it('sets canvas.width to target.width', async () => {
       const target = buildTarget(10, 5);
-      mockCtx.getImageData.mockReturnValue({ data: buildPixelData(Array(50).fill([0, 0, 0, 0])) });
+      mockCtx.getImageData.mock.mockImplementation(
+        returns({ data: buildPixelData(Array(50).fill([0, 0, 0, 0])) }),
+      );
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(mockCanvas.width).toBe(10);
+      assert.equal(mockCanvas.width, 10);
     });
 
     it('sets canvas.height to target.height', async () => {
       const target = buildTarget(10, 5);
-      mockCtx.getImageData.mockReturnValue({ data: buildPixelData(Array(50).fill([0, 0, 0, 0])) });
+      mockCtx.getImageData.mock.mockImplementation(
+        returns({ data: buildPixelData(Array(50).fill([0, 0, 0, 0])) }),
+      );
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(mockCanvas.height).toBe(5);
+      assert.equal(mockCanvas.height, 5);
     });
 
     it('calls ctx.drawImage with the target and its dimensions', async () => {
       const target = buildTarget(8, 8);
-      mockCtx.getImageData.mockReturnValue({
+      mockCtx.getImageData.mock.mockImplementation(returns({
         data: buildPixelData(Array(64).fill([255, 255, 255, 255])),
-      });
+      }));
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(mockCtx.drawImage).toHaveBeenCalledWith(target, 0, 0, 8, 8);
+      assertCalledWith(mockCtx.drawImage, target, 0, 0, 8, 8);
     });
 
     it('calls ctx.getImageData with correct dimensions', async () => {
       const target = buildTarget(3, 3);
-      mockCtx.getImageData.mockReturnValue({
+      mockCtx.getImageData.mock.mockImplementation(returns({
         data: buildPixelData(Array(9).fill([255, 255, 255, 255])),
-      });
+      }));
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(mockCtx.getImageData).toHaveBeenCalledWith(0, 0, 3, 3);
+      assertCalledWith(mockCtx.getImageData, 0, 0, 3, 3);
     });
 
     it('calls canvas.getContext with "2d"', async () => {
       const target = buildTarget(2, 2);
-      mockCtx.getImageData.mockReturnValue({ data: buildPixelData(Array(4).fill([0, 0, 0, 0])) });
+      mockCtx.getImageData.mock.mockImplementation(
+        returns({ data: buildPixelData(Array(4).fill([0, 0, 0, 0])) }),
+      );
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       await promise;
-      expect(mockCanvas.getContext).toHaveBeenCalledWith('2d');
+      assertCalledWith(mockCanvas.getContext, '2d');
     });
   });
 
@@ -149,7 +161,7 @@ describe('calculateBlackPixelRatio', () => {
   describe('black pixel counting', () => {
     async function resolveWithPixels(pixels, width, height) {
       const target = buildTarget(width, height);
-      mockCtx.getImageData.mockReturnValue({ data: buildPixelData(pixels) });
+      mockCtx.getImageData.mock.mockImplementation(returns({ data: buildPixelData(pixels) }));
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       return promise;
@@ -160,7 +172,7 @@ describe('calculateBlackPixelRatio', () => {
         Array(4).fill([255, 255, 255, 255]),
         2, 2,
       );
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('resolves with 1 when all pixels are fully black (0,0,0,255)', async () => {
@@ -168,7 +180,7 @@ describe('calculateBlackPixelRatio', () => {
         Array(4).fill([0, 0, 0, 255]),
         2, 2,
       );
-      expect(result).toBe(1);
+      assert.equal(result, 1);
     });
 
     it('resolves with 1 when all pixels are transparent black (0,0,0,0)', async () => {
@@ -176,7 +188,7 @@ describe('calculateBlackPixelRatio', () => {
         Array(4).fill([0, 0, 0, 0]),
         2, 2,
       );
-      expect(result).toBe(1);
+      assert.equal(result, 1);
     });
 
     it('resolves with 0.5 when half the pixels are black (0,0,0,255)', async () => {
@@ -187,7 +199,7 @@ describe('calculateBlackPixelRatio', () => {
         [255, 255, 255, 255],
       ];
       const result = await resolveWithPixels(pixels, 2, 2);
-      expect(result).toBe(0.5);
+      assert.equal(result, 0.5);
     });
 
     it('resolves with 0.25 when one of four pixels is black', async () => {
@@ -198,41 +210,41 @@ describe('calculateBlackPixelRatio', () => {
         [0, 0, 255, 255],
       ];
       const result = await resolveWithPixels(pixels, 2, 2);
-      expect(result).toBe(0.25);
+      assert.equal(result, 0.25);
     });
 
     it('does NOT count a pixel as black when alpha is not 255 or 0', async () => {
       const pixels = [[0, 0, 0, 128]];
       const result = await resolveWithPixels(pixels, 1, 1);
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('does NOT count a pixel as black when only R is 0', async () => {
       const pixels = [[0, 255, 255, 255]];
       const result = await resolveWithPixels(pixels, 1, 1);
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('does NOT count a pixel as black when only G is 0', async () => {
       const pixels = [[255, 0, 255, 255]];
       const result = await resolveWithPixels(pixels, 1, 1);
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('does NOT count a pixel as black when only B is 0', async () => {
       const pixels = [[255, 255, 0, 255]];
       const result = await resolveWithPixels(pixels, 1, 1);
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('resolves with 1 for a single fully black pixel (1×1)', async () => {
       const result = await resolveWithPixels([[0, 0, 0, 255]], 1, 1);
-      expect(result).toBe(1);
+      assert.equal(result, 1);
     });
 
     it('resolves with 0 for a single white pixel (1×1)', async () => {
       const result = await resolveWithPixels([[255, 255, 255, 255]], 1, 1);
-      expect(result).toBe(0);
+      assert.equal(result, 0);
     });
 
     it('correctly counts transparent black pixels (alpha 0) as black', async () => {
@@ -241,16 +253,16 @@ describe('calculateBlackPixelRatio', () => {
         [255, 255, 255, 255],
       ];
       const result = await resolveWithPixels(pixels, 2, 1);
-      expect(result).toBe(0.5);
+      assert.equal(result, 0.5);
     });
 
     it('resolves with 0 for an image with no pixels (0×0)', async () => {
       const target = buildTarget(0, 0);
-      mockCtx.getImageData.mockReturnValue({ data: new Uint8ClampedArray([]) });
+      mockCtx.getImageData.mock.mockImplementation(returns({ data: new Uint8ClampedArray([]) }));
       const promise = calculateBlackPixelRatio('blob:url');
       await mockImgInstance.onload({ target });
       const result = await promise;
-      expect(result).toBeNaN();
+      assert.ok(Number.isNaN(result));
     });
 
     it('handles a large image correctly', async () => {
@@ -258,7 +270,7 @@ describe('calculateBlackPixelRatio', () => {
       const halfBlack = Array(size * size / 2).fill([0, 0, 0, 255]);
       const halfWhite = Array(size * size / 2).fill([255, 255, 255, 255]);
       const result = await resolveWithPixels([...halfBlack, ...halfWhite], size, size);
-      expect(result).toBe(0.5);
+      assert.equal(result, 0.5);
     });
   });
 
@@ -269,7 +281,7 @@ describe('calculateBlackPixelRatio', () => {
       const mockError = new Error('load failed');
       const promise = calculateBlackPixelRatio('blob:bad-url');
       mockImgInstance.onerror(mockError);
-      await expect(promise).rejects.toThrow('load failed');
+      await assert.rejects(promise, /load failed/);
     });
 
     it('calls console.error with "Image loading error:" when onerror fires', async () => {
@@ -277,14 +289,17 @@ describe('calculateBlackPixelRatio', () => {
       const promise = calculateBlackPixelRatio('blob:bad-url');
       mockImgInstance.onerror(mockError);
       await promise.catch(() => {});
-      expect(console.error).toHaveBeenCalledWith('Image loading error:', mockError);
+      assertCalledWith(console.error, 'Image loading error:', mockError);
     });
 
     it('rejects with the original error object', async () => {
       const mockError = new Event('error');
       const promise = calculateBlackPixelRatio('blob:bad-url');
       mockImgInstance.onerror(mockError);
-      await expect(promise).rejects.toBe(mockError);
+      await assert.rejects(promise, (error) => {
+        assert.equal(error, mockError);
+        return true;
+      });
     });
 
     it('does NOT resolve when onerror fires', async () => {
@@ -294,7 +309,7 @@ describe('calculateBlackPixelRatio', () => {
       promise.then(() => { resolved = true; }).catch(() => {});
       mockImgInstance.onerror(mockError);
       await promise.catch(() => {});
-      expect(resolved).toBe(false);
+      assert.equal(resolved, false);
     });
   });
 });

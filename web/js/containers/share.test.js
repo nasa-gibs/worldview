@@ -1,80 +1,116 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, esModule } from '#test/mock';
 import {
   render, fireEvent, act, waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-let capturedMapState;
-let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
-  },
-}));
+const mockUnlisten = mock.fn();
 
-jest.mock('copy-to-clipboard', () => ({
-  __esModule: true,
-  default: jest.fn(() => Promise.resolve()),
-}));
-
-jest.mock('googleTagManager', () => ({
-  __esModule: true,
-  default: { pushEvent: jest.fn() },
-}));
-
-jest.mock('../components/toolbar/share/tooltips', () => () => <div data-testid="share-tooltips" />);
-jest.mock('../components/util/hover-tooltip', () => () => <span data-testid="hover-tooltip" />);
-
-let mockCheckboxProps = null;
-jest.mock('../components/util/checkbox', () => (props) => {
-  mockCheckboxProps = props;
-  return <div data-testid="shorten-checkbox" data-checked={props.checked} />;
-});
-
-jest.mock('../modules/link/util', () => ({
-  getPermalink: jest.fn((qs, date, isEmbed) => `permalink:${qs}:${isEmbed ? 'embed' : 'std'}`),
-  wrapWithIframe: jest.fn((url) => `<iframe src="${url}"></iframe>`),
-}));
-
-jest.mock('../modules/feedback/util', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}));
-
-jest.mock('../modules/feedback/actions', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ type: 'INIT_FEEDBACK' })),
-}));
-
-jest.mock('../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => new Date('2021-01-01T00:00:00Z')),
-}));
-
-jest.mock('../modules/link/actions', () => ({
-  requestShortLink: jest.fn((location, type, signal, options) => ({
-    type: 'REQUEST_SHORT_LINK', location, contentType: type, options,
-  })),
-}));
-
-const mockUnlisten = jest.fn();
 const mockHistory = {
   location: { search: '?p=geographic' },
-  listen: jest.fn(() => mockUnlisten),
+  listen: mock.fn(() => mockUnlisten),
 };
-jest.mock('../main', () => ({
-  __esModule: true,
-  default: mockHistory,
-}));
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('copy-to-clipboard', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(() => Promise.resolve()),
+  }),
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: esModule({
+    default: { pushEvent: mock.fn() },
+  }),
+});
+mock.module('../components/toolbar/share/tooltips', {
+  cache: true,
+  exports: { default: () => <div data-testid="share-tooltips" /> },
+});
+mock.module('../components/util/hover-tooltip', {
+  cache: true,
+  exports: { default: () => <span data-testid="hover-tooltip" /> },
+});
+mock.module('../components/util/checkbox', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockCheckboxProps = props;
+      return <div data-testid="shorten-checkbox" data-checked={props.checked} />;
+    },
+  },
+});
+mock.module('../modules/link/util', {
+  cache: true,
+  exports: {
+    getPermalink: mock.fn((qs, date, isEmbed) => `permalink:${qs}:${isEmbed ? 'embed' : 'std'}`),
+    wrapWithIframe: mock.fn((url) => `<iframe src="${url}"></iframe>`),
+  },
+});
+mock.module('../modules/feedback/util', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(),
+  }),
+});
+mock.module('../modules/feedback/actions', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(() => ({ type: 'INIT_FEEDBACK' })),
+  }),
+});
+mock.module('../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => new Date('2021-01-01T00:00:00Z')),
+  },
+});
+mock.module('../modules/link/actions', {
+  cache: true,
+  exports: {
+    requestShortLink: mock.fn((location, type, signal, options) => ({
+      type: 'REQUEST_SHORT_LINK', location, contentType: type, options,
+    })),
+  },
+});
+mock.module('../main', {
+  cache: true,
+  exports: esModule({
+    default: mockHistory,
+  }),
+});
+
+let capturedMapState;
+
+let capturedMapDispatch;
+
+let mockCheckboxProps = null;
 
 const ShareLinkContainer = require('./share').default;
+
 const copy = require('copy-to-clipboard').default;
+
 const googleTagManager = require('googleTagManager').default;
+
 const { getPermalink, wrapWithIframe } = require('../modules/link/util');
+
 const onClickFeedback = require('../modules/feedback/util').default;
+
 const initFeedback = require('../modules/feedback/actions').default;
+
 const { requestShortLink } = require('../modules/link/actions');
 
 const defaultProps = {
@@ -83,9 +119,9 @@ const defaultProps = {
   feedbackEnabled: true,
   isMobile: false,
   mock: '',
-  requestShortLinkAction: jest.fn(() => Promise.resolve()),
+  requestShortLinkAction: mock.fn(() => Promise.resolve()),
   selectedDate: new Date('2021-01-01T00:00:00Z'),
-  sendFeedback: jest.fn(),
+  sendFeedback: mock.fn(),
   shortLink: { isLoading: false, response: false, error: false },
   urlShortening: true,
 };
@@ -95,7 +131,7 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockCheckboxProps = null;
   mockHistory.location = { search: '?p=geographic' };
 });
@@ -104,62 +140,61 @@ describe('ShareLinkContainer tabs', () => {
   it('renders three tabs on desktop', () => {
     const { container } = renderComponent();
     const navLinks = container.querySelectorAll('.nav-link');
-    expect(navLinks).toHaveLength(3);
-    expect(navLinks[0].textContent).toBe('Link');
-    expect(navLinks[1].textContent).toBe('Embed');
-    expect(navLinks[2].textContent).toBe('Cite Us');
+    assert.equal(navLinks.length, 3);
+    assert.equal(navLinks[0].textContent, 'Link');
+    assert.equal(navLinks[1].textContent, 'Embed');
+    assert.equal(navLinks[2].textContent, 'Cite Us');
   });
 
   it('renders only link and cite-us tabs on mobile', () => {
     const { container } = renderComponent({ isMobile: true });
     const navLinks = container.querySelectorAll('.nav-link');
-    expect(navLinks).toHaveLength(2);
+    assert.equal(navLinks.length, 2);
   });
 
   it('disables the embed tab with a tooltip when embedDisableNavLink is set', () => {
     const { container, getAllByTestId } = renderComponent({ embedDisableNavLink: true });
     const embedLink = container.querySelector('.embed-share-nav .nav-link');
-    expect(embedLink.classList.contains('disabled')).toBe(true);
-    expect(getAllByTestId('hover-tooltip').length).toBeGreaterThan(0);
+    assert.equal(embedLink.classList.contains('disabled'), true);
+    assert.ok(getAllByTestId('hover-tooltip').length > 0);
   });
 
   it('switches to the embed tab and renders iframe code', () => {
     const { container } = renderComponent();
     fireEvent.click(container.querySelectorAll('.nav-link')[1]);
-    expect(wrapWithIframe).toHaveBeenCalledWith('permalink:?p=geographic:embed');
+    assertCalledWith(wrapWithIframe, 'permalink:?p=geographic:embed');
     const input = container.querySelector('#permalink-content-embed');
-    expect(input.value).toContain('<iframe');
-    expect(container.querySelector('.share-body').classList.contains('tall')).toBe(true);
+    assert.ok(input.value.includes('<iframe'));
+    assert.equal(container.querySelector('.share-body').classList.contains('tall'), true);
   });
 
   it('switches to cite-us tab and renders the citation textarea', () => {
     const { container } = renderComponent();
     fireEvent.click(container.querySelectorAll('.nav-link')[2]);
     const textarea = container.querySelector('textarea#permalink-content-cite-us');
-    expect(textarea.value).toContain('NASA Worldview application');
+    assert.ok(textarea.value.includes('NASA Worldview application'));
   });
 });
 
 describe('link tab behavior', () => {
   it('shows the permalink in the input', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#permalink-content-link').value)
-      .toBe('permalink:?p=geographic:std');
+    assert.equal(container.querySelector('#permalink-content-link').value, 'permalink:?p=geographic:std');
   });
 
   it('copies the link to the clipboard and records the event', async () => {
     const { container } = renderComponent();
     fireEvent.click(container.querySelector('#copy-to-clipboard-button-link'));
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'share_link_copy',
       link_type: 'link',
     });
-    expect(copy).toHaveBeenCalledWith('permalink:?p=geographic:std', { format: 'text/plain' });
+    assertCalledWith(copy, 'permalink:?p=geographic:std', { format: 'text/plain' });
     await act(async () => {});
   });
 
   it('shortens the link via the checkbox and shows the short link', async () => {
-    const requestShortLinkAction = jest.fn(() => Promise.resolve());
+    const requestShortLinkAction = mock.fn(() => Promise.resolve());
     const { container } = renderComponent({
       requestShortLinkAction,
       shortLink: { isLoading: false, response: { link: 'https://go.nasa.gov/x' }, error: false },
@@ -167,16 +202,15 @@ describe('link tab behavior', () => {
     await act(async () => {
       mockCheckboxProps.onCheck();
     });
-    expect(requestShortLinkAction).toHaveBeenCalledWith('mock/short_link.json');
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'share_link_shorten' });
-    expect(container.querySelector('#permalink-content-link').value).toBe('https://go.nasa.gov/x');
+    assertCalledWith(requestShortLinkAction, 'mock/short_link.json');
+    assertCalledWith(googleTagManager.pushEvent, { event: 'share_link_shorten' });
+    assert.equal(container.querySelector('#permalink-content-link').value, 'https://go.nasa.gov/x');
     // unchecking flips back without re-requesting
     await act(async () => {
       mockCheckboxProps.onCheck();
     });
-    expect(requestShortLinkAction).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('#permalink-content-link').value)
-      .toBe('permalink:?p=geographic:std');
+    assert.equal(requestShortLinkAction.mock.callCount(), 1);
+    assert.equal(container.querySelector('#permalink-content-link').value, 'permalink:?p=geographic:std');
   });
 
   it('shows "Please wait..." while the short link is loading', async () => {
@@ -186,7 +220,7 @@ describe('link tab behavior', () => {
     await act(async () => {
       mockCheckboxProps.onCheck();
     });
-    expect(container.querySelector('#permalink-content-link').value).toBe('Please wait...');
+    assert.equal(container.querySelector('#permalink-content-link').value, 'Please wait...');
   });
 
   it('resets isShort when the short link request errors', async () => {
@@ -196,7 +230,7 @@ describe('link tab behavior', () => {
     await act(async () => {
       mockCheckboxProps.onCheck();
     });
-    expect(container.querySelector('#permalink-content-link').value).toBe('short');
+    assert.equal(container.querySelector('#permalink-content-link').value, 'short');
     act(() => {
       rerender(
         <ShareLinkContainer
@@ -205,74 +239,71 @@ describe('link tab behavior', () => {
         />,
       );
     });
-    expect(container.querySelector('#permalink-content-link').value)
-      .toBe('permalink:?p=geographic:std');
+    assert.equal(container.querySelector('#permalink-content-link').value, 'permalink:?p=geographic:std');
   });
 });
 
 describe('history listener', () => {
   it('updates the query string when history location changes', async () => {
     const { container } = renderComponent();
-    expect(mockHistory.listen).toHaveBeenCalled();
-    const listener = mockHistory.listen.mock.calls[0][0];
+    assert.ok(mockHistory.listen.mock.callCount() > 0);
+    const listener = mockHistory.listen.mock.calls[0].arguments[0];
     mockHistory.location = { search: '?p=arctic' };
     act(() => {
       listener({ search: '?p=arctic' }, 'PUSH');
     });
     await waitFor(() => {
-      expect(container.querySelector('#permalink-content-link').value)
-        .toBe('permalink:?p=arctic:std');
+      assert.equal(container.querySelector('#permalink-content-link').value, 'permalink:?p=arctic:std');
     });
   });
 
   it('ignores listener updates with undefined search', () => {
     const { container } = renderComponent();
-    const listener = mockHistory.listen.mock.calls[0][0];
+    const listener = mockHistory.listen.mock.calls[0].arguments[0];
     act(() => {
       listener({ search: undefined }, 'PUSH');
     });
-    expect(container.querySelector('#permalink-content-link').value)
-      .toBe('permalink:?p=geographic:std');
+    assert.equal(container.querySelector('#permalink-content-link').value, 'permalink:?p=geographic:std');
   });
 
   it('unsubscribes from history on unmount', () => {
     const { unmount } = renderComponent();
     unmount();
-    expect(mockUnlisten).toHaveBeenCalled();
+    assert.ok(mockUnlisten.mock.callCount() > 0);
   });
 });
 
 describe('embed tab feedback link', () => {
   it('opens feedback on click when feedback is enabled', () => {
-    const sendFeedback = jest.fn();
+    const sendFeedback = mock.fn();
     const { container } = renderComponent({ sendFeedback });
     fireEvent.click(container.querySelectorAll('.nav-link')[1]);
     fireEvent.click(container.querySelector('#feedback-url'));
-    expect(sendFeedback).toHaveBeenCalledWith(false, false);
+    assertCalledWith(sendFeedback, false, false);
   });
 
   it('does not open feedback when feedback is disabled', () => {
-    const sendFeedback = jest.fn();
+    const sendFeedback = mock.fn();
     const { container } = renderComponent({ sendFeedback, feedbackEnabled: false });
     fireEvent.click(container.querySelectorAll('.nav-link')[1]);
     fireEvent.click(container.querySelector('#feedback-url'));
-    expect(sendFeedback).not.toHaveBeenCalled();
+    assert.equal(sendFeedback.mock.callCount(), 0);
   });
 
   it('opens feedback via Enter key', () => {
-    const sendFeedback = jest.fn();
+    const sendFeedback = mock.fn();
     const { container } = renderComponent({ sendFeedback });
     fireEvent.click(container.querySelectorAll('.nav-link')[1]);
     fireEvent.keyDown(container.querySelector('#feedback-url'), { key: 'Enter' });
-    expect(sendFeedback).toHaveBeenCalled();
+    assert.ok(sendFeedback.mock.callCount() > 0);
   });
 
   it('ignores other keys', () => {
-    const sendFeedback = jest.fn();
+    const sendFeedback = mock.fn();
     const { container } = renderComponent({ sendFeedback });
     fireEvent.click(container.querySelectorAll('.nav-link')[1]);
     fireEvent.keyDown(container.querySelector('#feedback-url'), { key: 'a' });
-    expect(sendFeedback).not.toHaveBeenCalled();
+    assert.equal(sendFeedback.mock.callCount(), 0);
   });
 });
 
@@ -292,21 +323,21 @@ describe('mapStateToProps', () => {
 
   it('maps share state', () => {
     const result = capturedMapState(makeState());
-    expect(result.urlShortening).toBe(true);
-    expect(result.feedbackEnabled).toBe(true);
-    expect(result.feedbackIsInitiated).toBe(true);
-    expect(result.embedDisableNavLink).toBe(false);
-    expect(result.mock).toBe('');
+    assert.equal(result.urlShortening, true);
+    assert.equal(result.feedbackEnabled, true);
+    assert.equal(result.feedbackIsInitiated, true);
+    assert.equal(result.embedDisableNavLink, false);
+    assert.equal(result.mock, '');
   });
 
   it('disables embed nav when the download tab is active', () => {
     const result = capturedMapState(makeState({ sidebar: { activeTab: 'download' } }));
-    expect(result.embedDisableNavLink).toBe(true);
+    assert.equal(result.embedDisableNavLink, true);
   });
 
   it('disables embed nav when the tour is active', () => {
     const result = capturedMapState(makeState({ tour: { active: true } }));
-    expect(result.embedDisableNavLink).toBe(true);
+    assert.equal(result.embedDisableNavLink, true);
   });
 
   it('passes the shorten mock parameter when configured', () => {
@@ -316,7 +347,7 @@ describe('mapStateToProps', () => {
         parameters: { shorten: 'mock-param' },
       },
     }));
-    expect(result.mock).toBe('mock-param');
+    assert.equal(result.mock, 'mock-param');
   });
 });
 
@@ -324,31 +355,31 @@ describe('mapDispatchToProps', () => {
   let dispatch;
   let props;
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     props = capturedMapDispatch(dispatch);
   });
 
   it('requestShortLinkAction dispatches requestShortLink', () => {
     props.requestShortLinkAction('some/location', { opt: 1 });
-    expect(requestShortLink).toHaveBeenCalledWith('some/location', 'application/json', null, { opt: 1 });
-    expect(dispatch).toHaveBeenCalled();
+    assertCalledWith(requestShortLink, 'some/location', 'application/json', null, { opt: 1 });
+    assert.ok(dispatch.mock.callCount() > 0);
   });
 
   it('sendFeedback initiates feedback when needed', () => {
     props.sendFeedback(false, false);
-    expect(onClickFeedback).toHaveBeenCalledWith(false, false);
-    expect(initFeedback).toHaveBeenCalled();
+    assertCalledWith(onClickFeedback, false, false);
+    assert.ok(initFeedback.mock.callCount() > 0);
   });
 
   it('sendFeedback skips init when already initiated', () => {
     props.sendFeedback(true, true);
-    expect(dispatch).not.toHaveBeenCalled();
+    assert.equal(dispatch.mock.callCount(), 0);
   });
 });
 
 describe('getPermalink usage', () => {
   it('builds permalink from current query string and selected date', () => {
     renderComponent();
-    expect(getPermalink).toHaveBeenCalledWith('?p=geographic', defaultProps.selectedDate, undefined);
+    assertCalledWith(getPermalink, '?p=geographic', defaultProps.selectedDate, undefined);
   });
 });

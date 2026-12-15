@@ -1,12 +1,19 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertInDocument, assertNotInDocument } from '#test/dom';
+import { useFakeTimers } from '#test/mock';
 import { render, act, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import ShareToolTips from './tooltips';
 
-jest.mock('reactstrap', () => ({
-  Tooltip: ({ children, isOpen }) => (isOpen ? <div data-testid="tooltip">{children}</div> : null),
-}));
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Tooltip: ({ children, isOpen }) => (isOpen ? <div data-testid="tooltip">{children}</div> : null),
+  },
+});
+
+const { default: ShareToolTips } = require('./tooltips');
 
 const defaultProps = {
   activeTab: 'link',
@@ -19,20 +26,20 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  useFakeTimers();
 });
 
 afterEach(() => {
-  jest.runAllTimers();
-  jest.useRealTimers();
+  mock.timers.runAll();
+  mock.timers.reset();
 });
 
 describe('ShareToolTips', () => {
   describe('initial render', () => {
     it('renders without any tooltips visible', () => {
       renderComponent();
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByText('Copied!'));
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
   });
 
@@ -42,8 +49,8 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} />);
       });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      assertInDocument(screen.getByText('Copied!'));
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
 
     it('auto-dismisses "Copied!" after 2000ms', () => {
@@ -51,9 +58,9 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} />);
       });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
-      act(() => { jest.advanceTimersByTime(2000); });
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+      assertInDocument(screen.getByText('Copied!'));
+      act(() => { mock.timers.tick(2000); });
+      assertNotInDocument(screen.queryByText('Copied!'));
     });
 
     it('resets the dismiss timer when tooltipToggleTime changes again while showing', () => {
@@ -61,16 +68,16 @@ describe('ShareToolTips', () => {
       // First toggle — starts 2000ms timer
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} />); });
       // Advance 1500ms (not yet dismissed)
-      act(() => { jest.advanceTimersByTime(1500); });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
+      act(() => { mock.timers.tick(1500); });
+      assertInDocument(screen.getByText('Copied!'));
       // Second toggle — resets timer
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={3} />); });
       // Advance 1500ms more (3000ms total, but only 1500ms from second toggle)
-      act(() => { jest.advanceTimersByTime(1500); });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
+      act(() => { mock.timers.tick(1500); });
+      assertInDocument(screen.getByText('Copied!'));
       // Advance the remaining 500ms to complete the second 2000ms window
-      act(() => { jest.advanceTimersByTime(500); });
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+      act(() => { mock.timers.tick(500); });
+      assertNotInDocument(screen.queryByText('Copied!'));
     });
   });
 
@@ -80,8 +87,8 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} />);
       });
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
+      assertNotInDocument(screen.queryByText('Copied!'));
     });
 
     it('auto-dismisses the error tooltip after 2000ms', () => {
@@ -89,24 +96,24 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} />);
       });
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
-      act(() => { jest.advanceTimersByTime(2000); });
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
+      act(() => { mock.timers.tick(2000); });
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
 
     it('resets the error dismiss timer when tooltipErrorTime changes again while showing', () => {
       const { rerender } = renderComponent({ tooltipErrorTime: 1 });
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} />); });
-      act(() => { jest.advanceTimersByTime(1500); });
+      act(() => { mock.timers.tick(1500); });
       // Still showing — not yet 2000ms
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
       // Trigger again — resets timer
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={3} />); });
-      act(() => { jest.advanceTimersByTime(1500); });
+      act(() => { mock.timers.tick(1500); });
       // Only 1500ms since reset — still showing
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
-      act(() => { jest.advanceTimersByTime(500); });
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
+      act(() => { mock.timers.tick(500); });
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
   });
 
@@ -116,8 +123,8 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} tooltipErrorTime={2} />);
       });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Copied!'));
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
     });
 
     it('dismisses both tooltips independently after 2000ms', () => {
@@ -125,9 +132,9 @@ describe('ShareToolTips', () => {
       act(() => {
         rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} tooltipErrorTime={2} />);
       });
-      act(() => { jest.advanceTimersByTime(2000); });
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      act(() => { mock.timers.tick(2000); });
+      assertNotInDocument(screen.queryByText('Copied!'));
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
   });
 
@@ -136,18 +143,18 @@ describe('ShareToolTips', () => {
       const { rerender } = renderComponent({ tooltipToggleTime: 1 });
       // Show the tooltip first
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} />); });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Copied!'));
       // Change the active tab — should hide all tooltips
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} activeTab="short" />); });
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByText('Copied!'));
     });
 
     it('hides the error tooltip immediately when activeTab changes', () => {
       const { rerender } = renderComponent({ tooltipErrorTime: 1 });
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} />); });
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} activeTab="short" />); });
-      expect(screen.queryByText('Link cannot be shortened at this time.')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByText('Link cannot be shortened at this time.'));
     });
 
     it('cancels pending dismiss timers when activeTab changes', () => {
@@ -156,8 +163,8 @@ describe('ShareToolTips', () => {
       // Tab change clears timers
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} activeTab="short" />); });
       // Even after 2000ms, no spurious state updates (both already false)
-      act(() => { jest.advanceTimersByTime(2000); });
-      expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
+      act(() => { mock.timers.tick(2000); });
+      assertNotInDocument(screen.queryByText('Copied!'));
     });
   });
 
@@ -166,22 +173,22 @@ describe('ShareToolTips', () => {
       const { rerender, unmount } = renderComponent({ tooltipToggleTime: 1 });
       // Open tooltip — starts a 2000ms dismiss timer
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipToggleTime={2} />); });
-      expect(screen.getByText('Copied!')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Copied!'));
       // Unmount before timer fires — should clear timeout, no setState on unmounted component
-      expect(() => {
+      assert.doesNotThrow(() => {
         act(() => { unmount(); });
-        act(() => { jest.runAllTimers(); });
-      }).not.toThrow();
+        act(() => { mock.timers.runAll(); });
+      });
     });
 
     it('clears error tooltip timeout on unmount', () => {
       const { rerender, unmount } = renderComponent({ tooltipErrorTime: 1 });
       act(() => { rerender(<ShareToolTips {...defaultProps} tooltipErrorTime={2} />); });
-      expect(screen.getByText('Link cannot be shortened at this time.')).toBeInTheDocument();
-      expect(() => {
+      assertInDocument(screen.getByText('Link cannot be shortened at this time.'));
+      assert.doesNotThrow(() => {
         act(() => { unmount(); });
-        act(() => { jest.runAllTimers(); });
-      }).not.toThrow();
+        act(() => { mock.timers.runAll(); });
+      });
     });
   });
 });

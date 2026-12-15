@@ -1,22 +1,34 @@
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 
-jest.mock('./location-search-modal', () => function MockLocationSearchModal() {
-  return <div data-testid="location-search-modal" />;
+mock.module('./location-search-modal', {
+  cache: true,
+  exports: {
+    default: function MockLocationSearchModal() {
+      return <div data-testid="location-search-modal" />;
+    },
+  },
+});
+mock.module('../../modules/location-search/actions', {
+  cache: true,
+  exports: {
+    toggleShowLocationSearch: mock.fn(() => ({ type: 'TOGGLE_SHOW_SEARCH' })),
+  },
+});
+mock.module('../../modules/location-search/util', {
+  cache: true,
+  exports: {
+    isLocationSearchFeatureEnabled: mock.fn(() => true),
+  },
 });
 
-jest.mock('../../modules/location-search/actions', () => ({
-  toggleShowLocationSearch: jest.fn(() => ({ type: 'TOGGLE_SHOW_SEARCH' })),
-}));
-
-jest.mock('../../modules/location-search/util', () => ({
-  isLocationSearchFeatureEnabled: jest.fn(() => true),
-}));
-
-import { isLocationSearchFeatureEnabled } from '../../modules/location-search/util';
-import LocationSearch from './location-search';
+const { isLocationSearchFeatureEnabled } = require('../../modules/location-search/util');
+const { default: LocationSearch } = require('./location-search');
 
 const mockStore = configureStore([]);
 
@@ -47,26 +59,26 @@ function renderLocationSearch(storeOverrides = {}) {
 
 describe('LocationSearch', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    isLocationSearchFeatureEnabled.mockReturnValue(true);
+    clearAllMocks();
+    isLocationSearchFeatureEnabled.mock.mockImplementation(() => true);
   });
 
   test('renders LocationSearchModal when feature is enabled and expanded on desktop', () => {
     const { getByTestId } = renderLocationSearch();
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('renders nothing when feature is disabled', () => {
-    isLocationSearchFeatureEnabled.mockReturnValue(false);
+    isLocationSearchFeatureEnabled.mock.mockImplementation(() => false);
     const { queryByTestId } = renderLocationSearch();
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('does not render modal when not expanded on desktop', () => {
     const { queryByTestId } = renderLocationSearch({
       locationSearch: { isExpanded: false },
     });
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('renders modal on mobile regardless of isExpanded', () => {
@@ -74,7 +86,7 @@ describe('LocationSearch', () => {
       screenSize: { isMobileDevice: true },
       locationSearch: { isExpanded: false },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('collapses when measure tool is active on desktop', () => {
@@ -82,7 +94,7 @@ describe('LocationSearch', () => {
       measure: { isActive: true },
       locationSearch: { isExpanded: true },
     });
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('collapses when GIF is active on desktop', () => {
@@ -90,7 +102,7 @@ describe('LocationSearch', () => {
       animation: { gifActive: true },
       locationSearch: { isExpanded: true },
     });
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('collapses when distraction free mode is active on desktop', () => {
@@ -98,7 +110,7 @@ describe('LocationSearch', () => {
       ui: { isDistractionFreeModeActive: true },
       locationSearch: { isExpanded: true },
     });
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('collapses when snapshot modal is open on desktop', () => {
@@ -106,7 +118,7 @@ describe('LocationSearch', () => {
       modal: { isOpen: true, id: 'TOOLBAR_SNAPSHOT' },
       locationSearch: { isExpanded: true },
     });
-    expect(queryByTestId('location-search-modal')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-modal'));
   });
 
   test('remains visible on mobile even when measure tool is active', () => {
@@ -114,7 +126,7 @@ describe('LocationSearch', () => {
       screenSize: { isMobileDevice: true },
       measure: { isActive: true },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('remains visible on mobile even when GIF is active', () => {
@@ -122,7 +134,7 @@ describe('LocationSearch', () => {
       screenSize: { isMobileDevice: true },
       animation: { gifActive: true },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('remains visible on mobile even when distraction free mode is active', () => {
@@ -130,7 +142,7 @@ describe('LocationSearch', () => {
       screenSize: { isMobileDevice: true },
       ui: { isDistractionFreeModeActive: true },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('remains visible on mobile even when snapshot modal is open', () => {
@@ -138,7 +150,7 @@ describe('LocationSearch', () => {
       screenSize: { isMobileDevice: true },
       modal: { isOpen: true, id: 'TOOLBAR_SNAPSHOT' },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('does not collapse on desktop when modal is open but is not snapshot modal', () => {
@@ -146,7 +158,7 @@ describe('LocationSearch', () => {
       modal: { isOpen: true, id: 'SOME_OTHER_MODAL' },
       locationSearch: { isExpanded: true },
     });
-    expect(getByTestId('location-search-modal')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-modal'));
   });
 
   test('dispatches toggleShowLocationSearch when re-rendered with changed isMobile while expanded', () => {
@@ -169,6 +181,6 @@ describe('LocationSearch', () => {
         <LocationSearch />
       </Provider>,
     );
-    expect(mockToggle).toHaveBeenCalled();
+    assert.ok(mockToggle.mock.callCount() > 0);
   });
 });

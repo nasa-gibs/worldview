@@ -1,3 +1,7 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertMatches, match } from '#test/assert';
+import { mockImplementationOnce, returns } from '#test/mock';
 import { createReduxLocationActions, listenForHistoryChange } from './redux-location-state';
 
 const makeHistory = (locationOverrides = {}) => ({
@@ -8,14 +12,14 @@ const makeHistory = (locationOverrides = {}) => ({
     state: null,
     ...locationOverrides,
   },
-  push: jest.fn(),
-  replace: jest.fn(),
-  listen: jest.fn(() => jest.fn()),
+  push: mock.fn(),
+  replace: mock.fn(),
+  listen: mock.fn(() => mock.fn()),
 });
 
 const makeStore = (state = {}) => ({
-  getState: jest.fn(() => state),
-  dispatch: jest.fn(),
+  getState: mock.fn(() => state),
+  dispatch: mock.fn(),
 });
 
 const makeParamSetup = (globalConfig = {}) => ({
@@ -32,9 +36,9 @@ describe('createReduxLocationActions', () => {
   beforeEach(() => {
     history = makeHistory();
     store = makeStore({ proj: { id: 'geographic' } });
-    reducers = jest.fn((state) => state || {});
-    mapLocationToState = jest.fn((state) => state);
-    stateToParams = jest.fn(() => ({
+    reducers = mock.fn((state) => state || {});
+    mapLocationToState = mock.fn((state) => state);
+    stateToParams = mock.fn(() => ({
       location: { pathname: '/', search: '', hash: '' },
       shouldPush: false,
     }));
@@ -49,22 +53,22 @@ describe('createReduxLocationActions', () => {
         reducers,
         stateToParams,
       );
-      expect(result).toHaveProperty('locationMiddleware');
-      expect(result).toHaveProperty('reducersWithLocation');
+      assert.ok('locationMiddleware' in result);
+      assert.ok('reducersWithLocation' in result);
     });
 
     it('locationMiddleware is a function', () => {
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(typeof locationMiddleware).toBe('function');
+      assert.equal(typeof locationMiddleware, 'function');
     });
 
     it('reducersWithLocation is a function', () => {
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(typeof reducersWithLocation).toBe('function');
+      assert.equal(typeof reducersWithLocation, 'function');
     });
   });
 
@@ -73,112 +77,122 @@ describe('createReduxLocationActions', () => {
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      const next = jest.fn();
+      const next = mock.fn();
       locationMiddleware(store)(next)({ type: 'TEST' });
-      expect(next).toHaveBeenCalledWith({ type: 'TEST' });
+      assertCalledWith(next, { type: 'TEST' });
     });
 
     it('returns result of next', () => {
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      const next = jest.fn(() => 'next-result');
+      const next = mock.fn(() => 'next-result');
       const result = locationMiddleware(store)(next)({ type: 'TEST' });
-      expect(result).toBe('next-result');
+      assert.equal(result, 'next-result');
     });
 
     it('calls stateToParams when state changes', () => {
       const state1 = { proj: { id: 'geographic' } };
       const state2 = { proj: { id: 'arctic' } };
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce(state1)
-          .mockReturnValueOnce(state2),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns(state1)),
+          returns(state2),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      const next = jest.fn();
+      const next = mock.fn();
       locationMiddleware(storeObj)(next)({ type: 'TEST' });
-      expect(stateToParams).toHaveBeenCalled();
+      assert.ok(stateToParams.mock.callCount() > 0);
     });
 
     it('does not call history.push or replace when location is unchanged', () => {
-      stateToParams.mockReturnValue({
+      stateToParams.mock.mockImplementation(returns({
         location: { pathname: '/', search: '', hash: '' },
         shouldPush: false,
-      });
+      }));
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce({})
-          .mockReturnValueOnce({ changed: true }),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns({})),
+          returns({ changed: true }),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' });
-      expect(history.push).not.toHaveBeenCalled();
-      expect(history.replace).not.toHaveBeenCalled();
+      locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' });
+      assert.equal(history.push.mock.callCount(), 0);
+      assert.equal(history.replace.mock.callCount(), 0);
     });
 
     it('calls history.replace when location changes and shouldPush is false', () => {
-      stateToParams.mockReturnValue({
+      stateToParams.mock.mockImplementation(returns({
         location: { pathname: '/', search: '?p=arctic', hash: '' },
         shouldPush: false,
-      });
+      }));
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce({})
-          .mockReturnValueOnce({ changed: true }),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns({})),
+          returns({ changed: true }),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' });
-      expect(history.replace).toHaveBeenCalled();
-      expect(history.push).not.toHaveBeenCalled();
+      locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' });
+      assert.ok(history.replace.mock.callCount() > 0);
+      assert.equal(history.push.mock.callCount(), 0);
     });
 
     it('calls history.push when shouldPush is true and pathname has not changed', () => {
-      stateToParams.mockReturnValue({
+      stateToParams.mock.mockImplementation(returns({
         location: { pathname: '/', search: '?p=arctic', hash: '' },
         shouldPush: true,
-      });
+      }));
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce({})
-          .mockReturnValueOnce({ changed: true }),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns({})),
+          returns({ changed: true }),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' });
-      expect(history.push).toHaveBeenCalled();
+      locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' });
+      assert.ok(history.push.mock.callCount() > 0);
     });
 
     it('does not call stateToParams when state is unchanged and pathname is unchanged', () => {
       const state = { proj: { id: 'geographic' } };
       const storeObj = {
-        getState: jest.fn().mockReturnValue(state),
+        getState: mock.fn(returns(state)),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' });
-      expect(stateToParams).not.toHaveBeenCalled();
+      locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' });
+      assert.equal(stateToParams.mock.callCount(), 0);
     });
 
     it('passes correct nextLocation to history.replace with fallback values', () => {
       history = makeHistory({ pathname: '/app', search: '', hash: '#section', state: { foo: 'bar' } });
-      stateToParams.mockReturnValue({
+      stateToParams.mock.mockImplementation(returns({
         location: { search: '?p=arctic' },
         shouldPush: false,
-      });
+      }));
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce({})
-          .mockReturnValueOnce({ changed: true }),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns({})),
+          returns({ changed: true }),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' });
-      expect(history.replace).toHaveBeenCalledWith(expect.objectContaining({
+      locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' });
+      assertCalledWith(history.replace, match.objectContaining({
         search: '?p=arctic',
         pathname: '/app',
         hash: '#section',
@@ -187,16 +201,18 @@ describe('createReduxLocationActions', () => {
     });
 
     it('handles stateToParams returning no location', () => {
-      stateToParams.mockReturnValue({});
+      stateToParams.mock.mockImplementation(returns({}));
       const storeObj = {
-        getState: jest.fn().mockReturnValueOnce({})
-          .mockReturnValueOnce({ changed: true }),
+        getState: mockImplementationOnce(
+          mockImplementationOnce(mock.fn(), returns({})),
+          returns({ changed: true }),
+        ),
       };
       const { locationMiddleware } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => locationMiddleware(storeObj)(jest.fn())({ type: 'TEST' })).not.toThrow();
-      expect(history.replace).not.toHaveBeenCalled();
+      assert.doesNotThrow(() => locationMiddleware(storeObj)(mock.fn())({ type: 'TEST' }));
+      assert.equal(history.replace.mock.callCount(), 0);
     });
   });
 
@@ -207,27 +223,27 @@ describe('createReduxLocationActions', () => {
       );
       const state = { proj: { id: 'geographic' } };
       reducersWithLocation(state, { type: 'TEST' });
-      expect(reducers).toHaveBeenCalledWith(state, { type: 'TEST' });
+      assertCalledWith(reducers, state, { type: 'TEST' });
     });
 
     it('returns reduced state for non-POP actions', () => {
       const reducedState = { proj: { id: 'geographic' } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
       const result = reducersWithLocation({}, { type: 'TEST' });
-      expect(result).toBe(reducedState);
+      assert.equal(result, reducedState);
     });
 
     it('returns reduced state when action type is POP but payload is missing', () => {
       const reducedState = { proj: { id: 'geographic' } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
       const result = reducersWithLocation({}, { type: 'REDUX-LOCATION-POP-ACTION' });
-      expect(result).toBe(reducedState);
+      assert.equal(result, reducedState);
     });
 
     it('calls mapLocationToState on POP action with payload', () => {
@@ -247,7 +263,7 @@ describe('createReduxLocationActions', () => {
         ui: {},
         smartHandoffs: {},
       };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
@@ -255,7 +271,7 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
       });
-      expect(mapLocationToState).toHaveBeenCalled();
+      assert.ok(mapLocationToState.mock.callCount() > 0);
     });
 
     it('parses query parameters from location search on POP', () => {
@@ -263,7 +279,7 @@ describe('createReduxLocationActions', () => {
         p: { stateKey: 'proj.id', type: 'string' },
       });
       const reducedState = { proj: { id: 'geographic' }, layers: null };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -271,12 +287,9 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
       });
-      expect(mapLocationToState).toHaveBeenCalledWith(
-        reducedState,
-        expect.objectContaining({
-          query: expect.objectContaining({ proj: { id: 'arctic' } }),
-        }),
-      );
+      assertCalledWith(mapLocationToState, reducedState, match.objectContaining({
+        query: match.objectContaining({ proj: { id: 'arctic' } }),
+      }));
     });
 
     it('omits overlayGroups from active layers when seeding baseQuery', () => {
@@ -286,7 +299,7 @@ describe('createReduxLocationActions', () => {
           activeB: { layers: [], overlayGroups: [] },
         },
       };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
@@ -294,29 +307,29 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.layers.active).not.toHaveProperty('overlayGroups');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.ok(!('overlayGroups' in locationArg.query.layers.active));
     });
 
     it('handles null layers gracefully', () => {
       const reducedState = { layers: null };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('uses options.parse when defined in paramSetup', () => {
-      const customParse = jest.fn(() => 'custom-parsed');
+      const customParse = mock.fn(() => 'custom-parsed');
       const paramSetup = makeParamSetup({
         p: { stateKey: 'proj.id', options: { parse: customParse } },
       });
       const reducedState = { proj: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -324,7 +337,7 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
       });
-      expect(customParse).toHaveBeenCalledWith('arctic');
+      assertCalledWith(customParse, 'arctic');
     });
 
     it('handles bool type parsing', () => {
@@ -332,7 +345,7 @@ describe('createReduxLocationActions', () => {
         ab: { stateKey: 'animation.isActive', type: 'bool' },
       });
       const reducedState = { animation: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -340,8 +353,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?ab=true', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.animation.isActive).toBe(true);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.animation.isActive, true);
     });
 
     it('handles number type parsing', () => {
@@ -349,7 +362,7 @@ describe('createReduxLocationActions', () => {
         av: { stateKey: 'animation.speed', type: 'number' },
       });
       const reducedState = { animation: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -357,8 +370,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?av=5', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.animation.speed).toBe(5);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.animation.speed, 5);
     });
 
     it('handles array type parsing', () => {
@@ -366,7 +379,7 @@ describe('createReduxLocationActions', () => {
         s: { stateKey: 'locationSearch.coordinates', type: 'array' },
       });
       const reducedState = { locationSearch: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -374,8 +387,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?s=10,20', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.locationSearch.coordinates).toEqual(['10', '20']);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.locationSearch.coordinates, ['10', '20']);
     });
 
     it('handles object type parsing', () => {
@@ -383,7 +396,7 @@ describe('createReduxLocationActions', () => {
         e: { stateKey: 'events', type: 'object' },
       });
       const reducedState = { events: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -391,8 +404,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: `?e=${encodeURIComponent('{"active":true}')}`, hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.events).toEqual({ active: true });
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.events, { active: true });
     });
 
     it('handles date type parsing', () => {
@@ -400,7 +413,7 @@ describe('createReduxLocationActions', () => {
         t: { stateKey: 'date.selected', type: 'date' },
       });
       const reducedState = { date: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -408,14 +421,14 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?t=2020-01-01T00:00:00.000Z', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.date.selected).toBeInstanceOf(Date);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.ok(locationArg.query.date.selected instanceof Date);
     });
 
     it('ignores unknown query params', () => {
       const paramSetup = makeParamSetup({});
       const reducedState = {};
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -423,8 +436,9 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?unknown=value', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query).toEqual({});
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      // Like toEqual: undefined properties count as missing.
+      assertMatches(locationArg.query, {});
     });
 
     it('handles param without stateKey', () => {
@@ -432,26 +446,26 @@ describe('createReduxLocationActions', () => {
         p: { options: {} },
       });
       const reducedState = {};
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('handles empty search string', () => {
       const reducedState = {};
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('handles object type with invalid JSON gracefully', () => {
@@ -459,7 +473,7 @@ describe('createReduxLocationActions', () => {
         e: { stateKey: 'events', type: 'object' },
       });
       const reducedState = { events: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -467,8 +481,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?e=invalidjson{', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.events).toEqual({});
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.events, {});
     });
 
     it('handles array type with empty string', () => {
@@ -476,7 +490,7 @@ describe('createReduxLocationActions', () => {
         s: { stateKey: 'locationSearch.coordinates', type: 'array' },
       });
       const reducedState = { locationSearch: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -484,8 +498,8 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?s=', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.locationSearch.coordinates).toEqual([]);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.locationSearch.coordinates, []);
     });
 
     it('handles search with param that has no equals sign', () => {
@@ -493,7 +507,7 @@ describe('createReduxLocationActions', () => {
         flag: { stateKey: 'ui.flag' },
       });
       const reducedState = { ui: {} };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -501,19 +515,19 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?flag', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.ui.flag).toBe('');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.ui.flag, '');
     });
 
     it('handles null paramSetup gracefully', () => {
-      reducers.mockReturnValue({});
+      reducers.mock.mockImplementation(returns({}));
       const { reducersWithLocation } = createReduxLocationActions(
         null, mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('merges deep nested state correctly', () => {
@@ -521,7 +535,7 @@ describe('createReduxLocationActions', () => {
         p: { stateKey: 'proj.id' },
       });
       const reducedState = { proj: { id: 'geographic', crs: 'EPSG:4326' } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -529,9 +543,9 @@ describe('createReduxLocationActions', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.proj.crs).toBe('EPSG:4326');
-      expect(locationArg.query.proj.id).toBe('arctic');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.proj.crs, 'EPSG:4326');
+      assert.equal(locationArg.query.proj.id, 'arctic');
     });
   });
 });
@@ -542,17 +556,17 @@ describe('listenForHistoryChange', () => {
   let unsubscribe;
 
   beforeEach(() => {
-    unsubscribe = jest.fn();
+    unsubscribe = mock.fn();
     history = {
       location: { pathname: '/', search: '', hash: '' },
-      listen: jest.fn(() => unsubscribe),
+      listen: mock.fn(() => unsubscribe),
     };
-    store = { dispatch: jest.fn() };
+    store = { dispatch: mock.fn() };
   });
 
   it('dispatches POP action on startup with current location', () => {
     listenForHistoryChange(store, history);
-    expect(store.dispatch).toHaveBeenCalledWith({
+    assertCalledWith(store.dispatch, {
       type: 'REDUX-LOCATION-POP-ACTION',
       payload: history.location,
     });
@@ -560,20 +574,20 @@ describe('listenForHistoryChange', () => {
 
   it('calls history.listen', () => {
     listenForHistoryChange(store, history);
-    expect(history.listen).toHaveBeenCalled();
+    assert.ok(history.listen.mock.callCount() > 0);
   });
 
   it('returns the unsubscribe function from history.listen', () => {
     const result = listenForHistoryChange(store, history);
-    expect(result).toBe(unsubscribe);
+    assert.equal(result, unsubscribe);
   });
 
   it('dispatches POP action when history action is POP', () => {
     listenForHistoryChange(store, history);
-    const listener = history.listen.mock.calls[0][0];
+    const listener = history.listen.mock.calls[0].arguments[0];
     const newLocation = { pathname: '/new', search: '?p=arctic', hash: '' };
     listener({ location: newLocation, action: 'POP' });
-    expect(store.dispatch).toHaveBeenCalledWith({
+    assertCalledWith(store.dispatch, {
       type: 'REDUX-LOCATION-POP-ACTION',
       payload: newLocation,
     });
@@ -581,27 +595,27 @@ describe('listenForHistoryChange', () => {
 
   it('does not dispatch on PUSH action', () => {
     listenForHistoryChange(store, history);
-    store.dispatch.mockClear();
-    const listener = history.listen.mock.calls[0][0];
+    store.dispatch.mock.resetCalls();
+    const listener = history.listen.mock.calls[0].arguments[0];
     listener({ location: { pathname: '/new', search: '', hash: '' }, action: 'PUSH' });
-    expect(store.dispatch).not.toHaveBeenCalled();
+    assert.equal(store.dispatch.mock.callCount(), 0);
   });
 
   it('does not dispatch on REPLACE action', () => {
     listenForHistoryChange(store, history);
-    store.dispatch.mockClear();
-    const listener = history.listen.mock.calls[0][0];
+    store.dispatch.mock.resetCalls();
+    const listener = history.listen.mock.calls[0].arguments[0];
     listener({ location: { pathname: '/new', search: '', hash: '' }, action: 'REPLACE' });
-    expect(store.dispatch).not.toHaveBeenCalled();
+    assert.equal(store.dispatch.mock.callCount(), 0);
   });
 
   it('dispatches multiple POP actions for multiple POP events', () => {
     listenForHistoryChange(store, history);
-    store.dispatch.mockClear();
-    const listener = history.listen.mock.calls[0][0];
+    store.dispatch.mock.resetCalls();
+    const listener = history.listen.mock.calls[0].arguments[0];
     listener({ location: { pathname: '/a', search: '', hash: '' }, action: 'POP' });
     listener({ location: { pathname: '/b', search: '', hash: '' }, action: 'POP' });
-    expect(store.dispatch).toHaveBeenCalledTimes(2);
+    assert.equal(store.dispatch.mock.callCount(), 2);
   });
 });
 
@@ -613,9 +627,9 @@ describe('internal helpers via integration', () => {
 
   beforeEach(() => {
     history = makeHistory();
-    reducers = jest.fn((state) => state || {});
-    mapLocationToState = jest.fn((state) => state);
-    stateToParams = jest.fn(() => ({
+    reducers = mock.fn((state) => state || {});
+    mapLocationToState = mock.fn((state) => state);
+    stateToParams = mock.fn(() => ({
       location: { pathname: '/', search: '', hash: '' },
       shouldPush: false,
     }));
@@ -626,7 +640,7 @@ describe('internal helpers via integration', () => {
       const paramSetup = makeParamSetup({
         p: { stateKey: 'proj.id' },
       });
-      reducers.mockReturnValue({});
+      reducers.mock.mockImplementation(returns({}));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -634,26 +648,26 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: 'p=arctic', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.proj.id).toBe('arctic');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.proj.id, 'arctic');
     });
 
     it('handles null search', () => {
-      reducers.mockReturnValue({});
+      reducers.mock.mockImplementation(returns({}));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: null, hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('handles encoded URI components in search', () => {
       const paramSetup = makeParamSetup({
         p: { stateKey: 'proj.id' },
       });
-      reducers.mockReturnValue({});
+      reducers.mock.mockImplementation(returns({}));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -661,36 +675,36 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arct%69c', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.proj.id).toBe('arctic');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.proj.id, 'arctic');
     });
 
     it('handles malformed percent encoding gracefully', () => {
       const paramSetup = makeParamSetup({
         p: { stateKey: 'proj.id' },
       });
-      reducers.mockReturnValue({});
+      reducers.mock.mockImplementation(returns({}));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=%ZZ', hash: '' },
-      })).not.toThrow();
+      }));
     });
   });
 
   describe('omitOverlayGroups', () => {
     it('returns value as-is when not an object', () => {
       const reducedState = { layers: { active: null, activeB: null } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
-      expect(() => reducersWithLocation({}, {
+      assert.doesNotThrow(() => reducersWithLocation({}, {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
-      })).not.toThrow();
+      }));
     });
 
     it('returns value as-is when no overlayGroups property', () => {
@@ -700,7 +714,7 @@ describe('internal helpers via integration', () => {
           activeB: { layers: [] },
         },
       };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
@@ -708,8 +722,8 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.layers.active).toHaveProperty('groupOverlays', true);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.layers.active.groupOverlays, true);
     });
 
     it('omits overlayGroups from activeB as well', () => {
@@ -719,7 +733,7 @@ describe('internal helpers via integration', () => {
           activeB: { layers: [], overlayGroups: [{ groupName: 'g1' }] },
         },
       };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         makeParamSetup(), mapLocationToState, history, reducers, stateToParams,
       );
@@ -727,8 +741,8 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.layers.activeB).not.toHaveProperty('overlayGroups');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.ok(!('overlayGroups' in locationArg.query.layers.activeB));
     });
   });
 
@@ -738,7 +752,7 @@ describe('internal helpers via integration', () => {
         p: { stateKey: 'proj.id' },
       });
       const reducedState = { proj: { id: 'geographic', crs: 'EPSG:4326', maxExtent: [-180, -90, 180, 90] } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -746,10 +760,10 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?p=arctic', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.proj.crs).toBe('EPSG:4326');
-      expect(locationArg.query.proj.maxExtent).toEqual([-180, -90, 180, 90]);
-      expect(locationArg.query.proj.id).toBe('arctic');
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.equal(locationArg.query.proj.crs, 'EPSG:4326');
+      assert.deepEqual(locationArg.query.proj.maxExtent, [-180, -90, 180, 90]);
+      assert.equal(locationArg.query.proj.id, 'arctic');
     });
 
     it('replaces arrays rather than merging', () => {
@@ -757,7 +771,7 @@ describe('internal helpers via integration', () => {
         s: { stateKey: 'locationSearch.coordinates', type: 'array' },
       });
       const reducedState = { locationSearch: { coordinates: [0, 0] } };
-      reducers.mockReturnValue(reducedState);
+      reducers.mock.mockImplementation(returns(reducedState));
       const { reducersWithLocation } = createReduxLocationActions(
         paramSetup, mapLocationToState, history, reducers, stateToParams,
       );
@@ -765,8 +779,8 @@ describe('internal helpers via integration', () => {
         type: 'REDUX-LOCATION-POP-ACTION',
         payload: { pathname: '/', search: '?s=10,20', hash: '' },
       });
-      const locationArg = mapLocationToState.mock.calls[0][1];
-      expect(locationArg.query.locationSearch.coordinates).toEqual(['10', '20']);
+      const locationArg = mapLocationToState.mock.calls[0].arguments[1];
+      assert.deepEqual(locationArg.query.locationSearch.coordinates, ['10', '20']);
     });
   });
 });

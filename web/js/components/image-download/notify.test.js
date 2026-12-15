@@ -1,88 +1,91 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasClass, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import Notify from './notify';
 
 describe('Notify Component', () => {
   const defaultProps = {
     bodyText: 'Test notification message',
-    cancel: jest.fn(),
-    accept: jest.fn(),
+    cancel: mock.fn(),
+    accept: mock.fn(),
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   test('renders without crashing', () => {
     render(<Notify {...defaultProps} />);
-    expect(screen.getByText('Test notification message')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Test notification message'));
   });
 
   test('displays the bodyText prop', () => {
     const bodyText = 'This is a test notification';
     render(<Notify {...defaultProps} bodyText={bodyText} />);
-    expect(screen.getByText(bodyText)).toBeInTheDocument();
+    assertInDocument(screen.getByText(bodyText));
   });
 
   test('renders Cancel button', () => {
     render(<Notify {...defaultProps} />);
     const cancelButton = screen.getAllByRole('button', { name: 'Cancel' })[0];
-    expect(cancelButton).toBeInTheDocument();
-    expect(cancelButton).toHaveClass('cancel-notify');
+    assertInDocument(cancelButton);
+    assertHasClass(cancelButton, 'cancel-notify');
   });
 
   test('renders OK button', () => {
     render(<Notify {...defaultProps} />);
     const okButton = screen.getAllByRole('button', { name: 'OK' })[0];
-    expect(okButton).toBeInTheDocument();
-    expect(okButton).toHaveClass('accept-notify');
+    assertInDocument(okButton);
+    assertHasClass(okButton, 'accept-notify');
   });
 
   test('calls cancel callback when Cancel button is clicked', () => {
-    const cancelMock = jest.fn();
+    const cancelMock = mock.fn();
     render(<Notify {...defaultProps} cancel={cancelMock} />);
     const cancelButton = screen.getByText('Cancel');
     fireEvent.click(cancelButton);
-    expect(cancelMock).toHaveBeenCalledTimes(1);
+    assert.equal(cancelMock.mock.callCount(), 1);
   });
 
   test('calls accept callback when OK button is clicked', () => {
-    const acceptMock = jest.fn();
+    const acceptMock = mock.fn();
     render(<Notify {...defaultProps} accept={acceptMock} />);
     const okButton = screen.getByText('OK');
     fireEvent.click(okButton);
-    expect(acceptMock).toHaveBeenCalledTimes(1);
+    assert.equal(acceptMock.mock.callCount(), 1);
   });
 
   test('renders with optional props undefined', () => {
-    const minimalProps = { bodyText: '', cancel: jest.fn(), accept: jest.fn() };
+    const minimalProps = { bodyText: '', cancel: mock.fn(), accept: mock.fn() };
     render(<Notify {...minimalProps} />);
-    expect(screen.getByText('Cancel')).toBeInTheDocument();
-    expect(screen.getByText('OK')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Cancel'));
+    assertInDocument(screen.getByText('OK'));
   });
 
   test('renders notify div with correct className', () => {
     render(<Notify {...defaultProps} />);
     const notifyDiv = screen.getByText('Test notification message').closest('div');
-    expect(notifyDiv).toHaveClass('notify');
+    assertHasClass(notifyDiv, 'notify');
   });
 
   test('handles empty bodyText', () => {
     render(<Notify {...defaultProps} bodyText="" />);
     const notifyDiv = document.querySelector('.notify');
-    expect(notifyDiv).toBeInTheDocument();
+    assertInDocument(notifyDiv);
   });
 
   test('cancel button has correct type', () => {
     render(<Notify {...defaultProps} />);
     const cancelButton = screen.getAllByRole('button', { name: 'Cancel' })[0];
-    expect(cancelButton.tagName).toBe('BUTTON');
+    assert.equal(cancelButton.tagName, 'BUTTON');
   });
 
   test('accept button has correct type', () => {
     render(<Notify {...defaultProps} />);
     const okButton = screen.getAllByRole('button', { name: 'OK' })[0];
-    expect(okButton.tagName).toBe('BUTTON');
+    assert.equal(okButton.tagName, 'BUTTON');
   });
 });

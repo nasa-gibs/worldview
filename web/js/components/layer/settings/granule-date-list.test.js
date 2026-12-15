@@ -1,46 +1,71 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertDisabled, assertEnabled, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../../util/util', () => ({
-  events: { trigger: jest.fn() },
-}));
-jest.mock('../../../util/constants', () => ({ GRANULE_HOVERED: 'GRANULE_HOVERED' }));
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <span data-testid="fa-icon" />,
-}));
-jest.mock('@fortawesome/free-solid-svg-icons', () => ({
-  faArrowCircleUp: 'faArrowCircleUp',
-  faArrowCircleDown: 'faArrowCircleDown',
-}));
-jest.mock('@dnd-kit/core', () => ({
-  DndContext: ({ children }) => <div>{children}</div>,
-  closestCenter: jest.fn(),
-}));
-jest.mock('@dnd-kit/sortable', () => ({
-  SortableContext: ({ children }) => <div>{children}</div>,
-  verticalListSortingStrategy: jest.fn(),
-  arrayMove: jest.fn((arr, from, to) => {
-    const next = [...arr];
-    const [item] = next.splice(from, 1);
-    next.splice(to, 0, item);
-    return next;
-  }),
-  useSortable: () => ({
-    attributes: {},
-    listeners: {},
-    setNodeRef: jest.fn(),
-    transform: null,
-    transition: null,
-    isDragging: false,
-  }),
-}));
-jest.mock('@dnd-kit/utilities', () => ({
-  CSS: { Transform: { toString: () => '' } },
-}));
+mock.module('../../../util/util', {
+  cache: true,
+  exports: {
+    events: { trigger: mock.fn() },
+  },
+});
+mock.module('../../../util/constants', {
+  cache: true,
+  exports: { GRANULE_HOVERED: 'GRANULE_HOVERED' },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <span data-testid="fa-icon" />,
+  },
+});
+mock.module('@fortawesome/free-solid-svg-icons', {
+  cache: true,
+  exports: {
+    faArrowCircleUp: 'faArrowCircleUp',
+    faArrowCircleDown: 'faArrowCircleDown',
+  },
+});
+mock.module('@dnd-kit/core', {
+  cache: true,
+  exports: {
+    DndContext: ({ children }) => <div>{children}</div>,
+    closestCenter: mock.fn(),
+  },
+});
+mock.module('@dnd-kit/sortable', {
+  cache: true,
+  exports: {
+    SortableContext: ({ children }) => <div>{children}</div>,
+    verticalListSortingStrategy: mock.fn(),
+    arrayMove: mock.fn((arr, from, to) => {
+      const next = [...arr];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    }),
+    useSortable: () => ({
+      attributes: {},
+      listeners: {},
+      setNodeRef: mock.fn(),
+      transform: null,
+      transition: null,
+      isDragging: false,
+    }),
+  },
+});
+mock.module('@dnd-kit/utilities', {
+  cache: true,
+  exports: {
+    CSS: { Transform: { toString: () => '' } },
+  },
+});
 
-import GranuleDateList from './granule-date-list';
-import util from '../../../util/util';
+const { default: GranuleDateList } = require('./granule-date-list');
+const util = require('../../../util/util');
 
 const dates = ['2023-01-05', '2023-01-04', '2023-01-03', '2023-01-02', '2023-01-01'];
 
@@ -48,10 +73,10 @@ const defaultProps = {
   def: { id: 'MODIS_Terra' },
   granuleCount: 5,
   granuleDates: dates,
-  resetGranuleLayerDates: jest.fn(),
+  resetGranuleLayerDates: mock.fn(),
   granulePlatform: 'Terra',
   screenHeight: 800,
-  updateGranuleLayerOptions: jest.fn(),
+  updateGranuleLayerOptions: mock.fn(),
 };
 
 const renderList = (overrides = {}) => {
@@ -70,65 +95,65 @@ const renderList = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('GranuleDateList', () => {
   describe('layout', () => {
     it('renders the "Granule Layer Date Order" heading', () => {
       renderList();
-      expect(screen.getByText('Granule Layer Date Order')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Granule Layer Date Order'));
     });
 
     it('renders a RESET button', () => {
       renderList();
-      expect(screen.getByRole('button', { name: /reset/i })).toBeInTheDocument();
+      assertInDocument(screen.getByRole('button', { name: /reset/i }));
     });
 
     it('renders each date as a granule-date-item', () => {
       const { container } = renderList();
-      expect(container.querySelectorAll('.granule-date-item')).toHaveLength(dates.length);
+      assert.equal(container.querySelectorAll('.granule-date-item').length, dates.length);
     });
 
     it('renders each date string in the list', () => {
       renderList();
-      dates.forEach((d) => expect(screen.getByText(d)).toBeInTheDocument());
+      dates.forEach((d) => assertInDocument(screen.getByText(d)));
     });
   });
 
   describe('empty state', () => {
     it('shows "No granules available." when granuleDates is empty', () => {
       renderList({ granuleDates: [] });
-      expect(screen.getByText('No granules available.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('No granules available.'));
     });
 
     it('shows "No granules available." when granuleDates is null', () => {
       renderList({ granuleDates: null });
-      expect(screen.getByText('No granules available.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('No granules available.'));
     });
 
     it('renders no granule-date-item elements when list is empty', () => {
       const { container } = renderList({ granuleDates: [] });
-      expect(container.querySelectorAll('.granule-date-item')).toHaveLength(0);
+      assert.equal(container.querySelectorAll('.granule-date-item').length, 0);
     });
   });
 
   describe('RESET button', () => {
     it('is disabled when dates are already sorted descending', () => {
       renderList({ granuleDates: ['2023-01-05', '2023-01-04', '2023-01-03'] });
-      expect(screen.getByRole('button', { name: /reset/i })).toBeDisabled();
+      assertDisabled(screen.getByRole('button', { name: /reset/i }));
     });
 
     it('is enabled when dates are not sorted descending', () => {
       renderList({ granuleDates: ['2023-01-01', '2023-01-05', '2023-01-03'] });
-      expect(screen.getByRole('button', { name: /reset/i })).not.toBeDisabled();
+      assertEnabled(screen.getByRole('button', { name: /reset/i }));
     });
 
     it('calls resetGranuleLayerDates with def.id when clicked', () => {
-      const resetGranuleLayerDates = jest.fn();
+      const resetGranuleLayerDates = mock.fn();
       renderList({ granuleDates: ['2023-01-01', '2023-01-05'], resetGranuleLayerDates });
       fireEvent.click(screen.getByRole('button', { name: /reset/i }));
-      expect(resetGranuleLayerDates).toHaveBeenCalledWith('MODIS_Terra');
+      assertCalledWith(resetGranuleLayerDates, 'MODIS_Terra');
     });
   });
 
@@ -136,43 +161,43 @@ describe('GranuleDateList', () => {
     it('renders a down button for the first item', () => {
       const { container } = renderList();
       const firstItem = container.querySelectorAll('.granule-date-item')[0];
-      expect(firstItem.querySelector('.granule-date-item-down-button')).toBeInTheDocument();
+      assertInDocument(firstItem.querySelector('.granule-date-item-down-button'));
     });
 
     it('does not render an up button for the first item', () => {
       const { container } = renderList();
       const firstItem = container.querySelectorAll('.granule-date-item')[0];
-      expect(firstItem.querySelector('.granule-date-item-up-button')).not.toBeInTheDocument();
+      assertNotInDocument(firstItem.querySelector('.granule-date-item-up-button'));
     });
 
     it('renders an up button for the last item', () => {
       const { container } = renderList();
       const items = container.querySelectorAll('.granule-date-item');
       const lastItem = items[items.length - 1];
-      expect(lastItem.querySelector('.granule-date-item-up-button')).toBeInTheDocument();
+      assertInDocument(lastItem.querySelector('.granule-date-item-up-button'));
     });
 
     it('does not render a down button for the last item', () => {
       const { container } = renderList();
       const items = container.querySelectorAll('.granule-date-item');
       const lastItem = items[items.length - 1];
-      expect(lastItem.querySelector('.granule-date-item-down-button')).not.toBeInTheDocument();
+      assertNotInDocument(lastItem.querySelector('.granule-date-item-down-button'));
     });
 
     it('calls updateGranuleLayerOptions when a down button is clicked', () => {
-      const updateGranuleLayerOptions = jest.fn();
+      const updateGranuleLayerOptions = mock.fn();
       const { container } = renderList({ updateGranuleLayerOptions });
       const firstDown = container.querySelector('.granule-date-item-down-button');
       fireEvent.click(firstDown);
-      expect(updateGranuleLayerOptions).toHaveBeenCalled();
+      assert.ok(updateGranuleLayerOptions.mock.callCount() > 0);
     });
 
     it('calls updateGranuleLayerOptions when an up button is clicked', () => {
-      const updateGranuleLayerOptions = jest.fn();
+      const updateGranuleLayerOptions = mock.fn();
       const { container } = renderList({ updateGranuleLayerOptions });
       const firstUp = container.querySelector('.granule-date-item-up-button');
       fireEvent.click(firstUp);
-      expect(updateGranuleLayerOptions).toHaveBeenCalled();
+      assert.ok(updateGranuleLayerOptions.mock.callCount() > 0);
     });
   });
 
@@ -181,14 +206,14 @@ describe('GranuleDateList', () => {
       const { container } = renderList();
       const firstItem = container.querySelectorAll('.granule-date-item')[0];
       fireEvent.mouseEnter(firstItem);
-      expect(util.events.trigger).toHaveBeenCalledWith('GRANULE_HOVERED', 'Terra', dates[0]);
+      assertCalledWith(util.events.trigger, 'GRANULE_HOVERED', 'Terra', dates[0]);
     });
 
     it('triggers GRANULE_HOVERED with null on mouseleave', () => {
       const { container } = renderList();
       const firstItem = container.querySelectorAll('.granule-date-item')[0];
       fireEvent.mouseLeave(firstItem);
-      expect(util.events.trigger).toHaveBeenCalledWith('GRANULE_HOVERED', 'Terra', null);
+      assertCalledWith(util.events.trigger, 'GRANULE_HOVERED', 'Terra', null);
     });
   });
 });

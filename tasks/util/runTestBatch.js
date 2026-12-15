@@ -1,4 +1,4 @@
-const { execSync } = require('child_process')
+const { execFileSync } = require('child_process')
 const path = require('path')
 
 const directory = process.argv[2]
@@ -9,8 +9,10 @@ if (!directory) {
 
 try {
   const testDirectory = path.join('web', 'js', 'modules', directory).replace(/\\/g, '/')
-  const command = `jest ${testDirectory}`
-  execSync(command, { stdio: 'inherit' })
+  execFileSync(process.execPath, [
+    'tasks/util/runUnitTests.js',
+    `${testDirectory}/**/*.test.js`,
+  ], { stdio: 'inherit' })
 } catch (error) {
   throw new Error(error.status)
 }

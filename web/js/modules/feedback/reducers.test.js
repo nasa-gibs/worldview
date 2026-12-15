@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { assign as lodashAssign } from 'lodash';
 import { INIT_FEEDBACK } from './constants';
 import feedbackReducer from './reducers';
@@ -5,7 +7,7 @@ import feedbackReducer from './reducers';
 describe('feedbackReducer', () => {
   it('should return the initial state', () => {
     const expected = feedbackReducer(undefined, {});
-    expect(expected).toEqual({
+    assert.deepEqual(expected, {
       isInitiated: false,
     });
   });
@@ -14,7 +16,7 @@ describe('feedbackReducer', () => {
     const expected = feedbackReducer(undefined, {
       type: INIT_FEEDBACK,
     });
-    expect(expected).toEqual(lodashAssign({}, {
+    assert.deepEqual(expected, lodashAssign({}, {
       isInitiated: false,
     }, {
       isInitiated: true,

@@ -1,60 +1,84 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertCalledWith,
+  assertContainsEqual,
+  assertNotCalledWith,
+  assertNotContainsEqual,
+  match,
+} from '#test/assert';
+import { clearAllMocks, resolves, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConnectedMarkers from './markers';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../modules/location-search/util-api', () => ({
-  reverseGeocode: jest.fn(),
-}));
+mock.module('../../../modules/location-search/util-api', {
+  cache: true,
+  exports: {
+    reverseGeocode: mock.fn(),
+  },
+});
+mock.module('../../../components/location-search/util', {
+  cache: true,
+  exports: {
+    getNormalizedCoordinate: mock.fn((coord) => coord),
+  },
+});
+mock.module('../../../modules/location-search/util', {
+  cache: true,
+  exports: {
+    animateCoordinates: mock.fn(),
+    areCoordinatesWithinExtent: mock.fn(() => true),
+    getCoordinatesMarker: mock.fn(),
+  },
+});
+mock.module('../../../modules/location-search/actions', {
+  cache: true,
+  exports: {
+    setGeocodeResults: mock.fn((value) => ({ type: 'SET_GEOCODE_RESULTS', value })),
+    removeMarker: mock.fn((value) => ({ type: 'REMOVE_MARKER', value })),
+  },
+});
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => []),
+    getMaxZoomLevelLayerCollection: mock.fn(() => 8),
+  },
+});
 
-jest.mock('../../../components/location-search/util', () => ({
-  getNormalizedCoordinate: jest.fn((coord) => coord),
-}));
-
-jest.mock('../../../modules/location-search/util', () => ({
-  animateCoordinates: jest.fn(),
-  areCoordinatesWithinExtent: jest.fn(() => true),
-  getCoordinatesMarker: jest.fn(),
-}));
-
-jest.mock('../../../modules/location-search/actions', () => ({
-  setGeocodeResults: jest.fn((value) => ({ type: 'SET_GEOCODE_RESULTS', value })),
-  removeMarker: jest.fn((value) => ({ type: 'REMOVE_MARKER', value })),
-}));
-
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => []),
-  getMaxZoomLevelLayerCollection: jest.fn(() => 8),
-}));
-
-import { reverseGeocode } from '../../../modules/location-search/util-api';
-import { getNormalizedCoordinate } from '../../../components/location-search/util';
-import {
+const { default: ConnectedMarkers } = require('./markers');
+const { reverseGeocode } = require('../../../modules/location-search/util-api');
+const { getNormalizedCoordinate } = require('../../../components/location-search/util');
+const {
   animateCoordinates,
   areCoordinatesWithinExtent,
   getCoordinatesMarker,
-} from '../../../modules/location-search/util';
-import { getActiveLayers, getMaxZoomLevelLayerCollection } from '../../../modules/layers/selectors';
+} = require('../../../modules/location-search/util');
+const {
+  getActiveLayers,
+  getMaxZoomLevelLayerCollection,
+} = require('../../../modules/layers/selectors');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const mockStore = configureMockStore();
 
-const mockMarker = { id: 'marker-1', setMap: jest.fn() };
+const mockMarker = { id: 'marker-1', setMap: mock.fn() };
 
 const mockCoordinatesObject = { id: 'coord-1', longitude: -77.0, latitude: 38.9 };
 
-const mockView = { getZoom: jest.fn(() => 5) };
+const mockView = { getZoom: mock.fn(() => 5) };
 
 const mockSelectedMap = {
-  getView: jest.fn(() => mockView),
-  removeOverlay: jest.fn(),
-  addOverlay: jest.fn(),
-  renderSync: jest.fn(),
-  removeLayer: jest.fn(),
+  getView: mock.fn(() => mockView),
+  removeOverlay: mock.fn(),
+  addOverlay: mock.fn(),
+  renderSync: mock.fn(),
+  removeLayer: mock.fn(),
   proj: 'EPSG:4326',
 };
 
@@ -90,8 +114,8 @@ function buildProps(overrides = {}) {
   return {
     action: { type: '' },
     config: { sources: {} },
-    removeMarker: jest.fn(),
-    setGeocodeResults: jest.fn(),
+    removeMarker: mock.fn(),
+    setGeocodeResults: mock.fn(),
     ui: buildMockUi(),
     ...overrides,
   };
@@ -111,13 +135,13 @@ function renderComponent(props, store) {
 
 describe('Markers', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getCoordinatesMarker.mockReturnValue(mockMarker);
-    areCoordinatesWithinExtent.mockReturnValue(true);
-    reverseGeocode.mockResolvedValue({ address: 'Washington, DC' });
-    getNormalizedCoordinate.mockImplementation((coord) => coord);
-    getActiveLayers.mockReturnValue([]);
-    getMaxZoomLevelLayerCollection.mockReturnValue(8);
+    clearAllMocks();
+    getCoordinatesMarker.mock.mockImplementation(returns(mockMarker));
+    areCoordinatesWithinExtent.mock.mockImplementation(() => true);
+    reverseGeocode.mock.mockImplementation(resolves({ address: 'Washington, DC' }));
+    getNormalizedCoordinate.mock.mockImplementation((coord) => coord);
+    getActiveLayers.mock.mockImplementation(returns([]));
+    getMaxZoomLevelLayerCollection.mock.mockImplementation(() => 8);
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -125,7 +149,7 @@ describe('Markers', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderComponent(buildProps());
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -136,7 +160,7 @@ describe('Markers', () => {
       const props = buildProps({ ui: { markers: [], selected: null } });
       renderComponent(props);
       await act(async () => {});
-      expect(reverseGeocode).not.toHaveBeenCalled();
+      assert.equal(reverseGeocode.mock.callCount(), 0);
     });
 
     it('does NOT call reverseGeocode when ui.selected has no proj', async () => {
@@ -144,14 +168,14 @@ describe('Markers', () => {
       const props = buildProps({ ui: { markers: [], selected: selectedNoProj } });
       renderComponent(props);
       await act(async () => {});
-      expect(reverseGeocode).not.toHaveBeenCalled();
+      assert.equal(reverseGeocode.mock.callCount(), 0);
     });
 
     it('does NOT call reverseGeocode when coordinates is empty', async () => {
       const store = buildStore({ locationSearch: { coordinates: [] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(reverseGeocode).not.toHaveBeenCalled();
+      assert.equal(reverseGeocode.mock.callCount(), 0);
     });
 
     it('calls reverseGeocode for each coordinate within extent', async () => {
@@ -162,17 +186,17 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: coords } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(reverseGeocode).toHaveBeenCalledTimes(2);
+      assert.equal(reverseGeocode.mock.callCount(), 2);
     });
 
     it('does NOT call reverseGeocode for coordinates outside extent', async () => {
-      areCoordinatesWithinExtent.mockReturnValue(false);
+      areCoordinatesWithinExtent.mock.mockImplementation(() => false);
       const store = buildStore({
         locationSearch: { coordinates: [{ id: 'c1', longitude: -77, latitude: 38 }] },
       });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(reverseGeocode).not.toHaveBeenCalled();
+      assert.equal(reverseGeocode.mock.callCount(), 0);
     });
 
     it('calls areCoordinatesWithinExtent with the correct proj and coord', async () => {
@@ -180,10 +204,7 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(areCoordinatesWithinExtent).toHaveBeenCalledWith(
-        { id: 'geographic' },
-        [-77, 38],
-      );
+      assertCalledWith(areCoordinatesWithinExtent, { id: 'geographic' }, [-77, 38]);
     });
 
     it('calls getNormalizedCoordinate with the coordinate pair', async () => {
@@ -191,17 +212,17 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(getNormalizedCoordinate).toHaveBeenCalledWith([-77, 38]);
+      assertCalledWith(getNormalizedCoordinate, [-77, 38]);
     });
 
     it('calls removeAllCoordinatesMarkers before processing coordinates', async () => {
-      const existingMarker = { setMap: jest.fn() };
+      const existingMarker = { setMap: mock.fn() };
       const ui = buildMockUi([existingMarker]);
       const store = buildStore({ locationSearch: { coordinates: [] } });
       renderComponent(buildProps({ ui }), store);
       await act(async () => {});
-      expect(existingMarker.setMap).toHaveBeenCalledWith(null);
-      expect(mockSelectedMap.removeOverlay).toHaveBeenCalledWith(existingMarker);
+      assertCalledWith(existingMarker.setMap, null);
+      assertCalledWith(mockSelectedMap.removeOverlay, existingMarker);
     });
 
     it('calls addOverlay on ui.selected with the marker after reverseGeocode', async () => {
@@ -209,7 +230,7 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(mockSelectedMap.addOverlay).toHaveBeenCalledWith(mockMarker);
+      assertCalledWith(mockSelectedMap.addOverlay, mockMarker);
     });
 
     it('calls renderSync on ui.selected after adding the marker', async () => {
@@ -217,39 +238,35 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(mockSelectedMap.renderSync).toHaveBeenCalled();
+      assert.ok(mockSelectedMap.renderSync.mock.callCount() > 0);
     });
 
     it('dispatches SET_GEOCODE_RESULTS with reverseGeocode results', async () => {
       const mockResults = { address: 'Washington, DC' };
-      reverseGeocode.mockResolvedValue(mockResults);
+      reverseGeocode.mock.mockImplementation(resolves(mockResults));
       const coord = { id: 'c1', longitude: -77, latitude: 38 };
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_GEOCODE_RESULTS' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_GEOCODE_RESULTS' }));
     });
 
     it('does NOT call addOverlay when getCoordinatesMarker returns null', async () => {
-      getCoordinatesMarker.mockReturnValue(null);
+      getCoordinatesMarker.mock.mockImplementation(() => null);
       const coord = { id: 'c1', longitude: -77, latitude: 38 };
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(mockSelectedMap.addOverlay).not.toHaveBeenCalled();
+      assert.equal(mockSelectedMap.addOverlay.mock.callCount(), 0);
     });
 
     it('does NOT dispatch SET_GEOCODE_RESULTS when reverseGeocode resolves with null', async () => {
-      reverseGeocode.mockResolvedValue(null);
+      reverseGeocode.mock.mockImplementation(resolves(null));
       const coord = { id: 'c1', longitude: -77, latitude: 38 };
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(store.getActions()).not.toContainEqual(
-        expect.objectContaining({ type: 'SET_GEOCODE_RESULTS' }),
-      );
+      assertNotContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_GEOCODE_RESULTS' }));
     });
 
     it('pushes marker to ui.markers', async () => {
@@ -258,25 +275,17 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps({ ui }), store);
       await act(async () => {});
-      expect(ui.markers).toContain(mockMarker);
+      assert.ok(ui.markers.includes(mockMarker));
     });
 
     it('calls getCoordinatesMarker with correct arguments', async () => {
       const coord = { id: 'c1', longitude: -77, latitude: 38 };
       const results = { address: 'Test' };
-      reverseGeocode.mockResolvedValue(results);
+      reverseGeocode.mock.mockImplementation(resolves(results));
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(getCoordinatesMarker).toHaveBeenCalledWith(
-        { id: 'geographic' },
-        coord,
-        results,
-        expect.any(Function),
-        expect.any(Function),
-        false,
-        true,
-      );
+      assertCalledWith(getCoordinatesMarker, { id: 'geographic' }, coord, results, match.any(Function), match.any(Function), false, true);
     });
   });
 
@@ -285,7 +294,7 @@ describe('Markers', () => {
   describe('useEffect: action type routing', () => {
     describe('LOCATION_SEARCH/REMOVE_MARKER', () => {
       it('calls setMap(null) on the matching marker', () => {
-        const markerToRemove = { id: 'coord-1', setMap: jest.fn() };
+        const markerToRemove = { id: 'coord-1', setMap: mock.fn() };
         // selectedMapMarkers comes from map.ui.markers in the store
         const store = buildStore({
           map: { ui: { selected: mockSelectedMap, markers: [markerToRemove] } },
@@ -297,11 +306,11 @@ describe('Markers', () => {
           },
         });
         renderComponent(props, store);
-        expect(markerToRemove.setMap).toHaveBeenCalledWith(null);
+        assertCalledWith(markerToRemove.setMap, null);
       });
 
       it('calls selectedMap.removeOverlay with the matching marker', () => {
-        const markerToRemove = { id: 'coord-1', setMap: jest.fn() };
+        const markerToRemove = { id: 'coord-1', setMap: mock.fn() };
         const store = buildStore({
           map: { ui: { selected: mockSelectedMap, markers: [markerToRemove] } },
         });
@@ -312,11 +321,11 @@ describe('Markers', () => {
           },
         });
         renderComponent(props, store);
-        expect(mockSelectedMap.removeOverlay).toHaveBeenCalledWith(markerToRemove);
+        assertCalledWith(mockSelectedMap.removeOverlay, markerToRemove);
       });
 
       it('does NOT call setMap on a marker with a different id', () => {
-        const otherMarker = { id: 'other-id', setMap: jest.fn() };
+        const otherMarker = { id: 'other-id', setMap: mock.fn() };
         const store = buildStore({
           map: { ui: { selected: mockSelectedMap, markers: [otherMarker] } },
         });
@@ -327,7 +336,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props, store);
-        expect(otherMarker.setMap).not.toHaveBeenCalled();
+        assert.equal(otherMarker.setMap.mock.callCount(), 0);
       });
     });
 
@@ -341,7 +350,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(animateCoordinates).toHaveBeenCalled();
+        assert.ok(animateCoordinates.mock.callCount() > 0);
       });
 
       it('calls animateCoordinates with correct arguments when flyToExistingMarker is true', () => {
@@ -353,13 +362,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(animateCoordinates).toHaveBeenCalledWith(
-          mockSelectedMap,
-          { id: 'geographic' },
-          [-77, 38.9],
-          8,
-          false,
-        );
+        assertCalledWith(animateCoordinates, mockSelectedMap, { id: 'geographic' }, [-77, 38.9], 8, false);
       });
 
       it('calls addMarkerAndUpdateStore when flyToExistingMarker is false', () => {
@@ -374,15 +377,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(getCoordinatesMarker).toHaveBeenCalledWith(
-          { id: 'geographic' },
-          mockCoordinatesObject,
-          mockResults,
-          expect.any(Function),
-          expect.any(Function),
-          false,
-          true,
-        );
+        assertCalledWith(getCoordinatesMarker, { id: 'geographic' }, mockCoordinatesObject, mockResults, match.any(Function), match.any(Function), false, true);
       });
 
       it('calls addOverlay and renderSync when flyToExistingMarker is false', () => {
@@ -397,8 +392,8 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(mockSelectedMap.addOverlay).toHaveBeenCalledWith(mockMarker);
-        expect(mockSelectedMap.renderSync).toHaveBeenCalled();
+        assertCalledWith(mockSelectedMap.addOverlay, mockMarker);
+        assert.ok(mockSelectedMap.renderSync.mock.callCount() > 0);
       });
 
       it('calls flyToMarker when isCoordinatesSearchActive is true', () => {
@@ -413,7 +408,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(animateCoordinates).toHaveBeenCalled();
+        assert.ok(animateCoordinates.mock.callCount() > 0);
       });
 
       it('does NOT call flyToMarker when isCoordinatesSearchActive is false', () => {
@@ -428,7 +423,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props);
-        expect(animateCoordinates).not.toHaveBeenCalled();
+        assert.equal(animateCoordinates.mock.callCount(), 0);
       });
 
       it('dispatches SET_GEOCODE_RESULTS when flyToExistingMarker is false', () => {
@@ -444,9 +439,7 @@ describe('Markers', () => {
           },
         });
         renderComponent(props, store);
-        expect(store.getActions()).toContainEqual(
-          expect.objectContaining({ type: 'SET_GEOCODE_RESULTS' }),
-        );
+        assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_GEOCODE_RESULTS' }));
       });
 
       it('returns undefined when reverseGeocodeResults is null', () => {
@@ -459,8 +452,8 @@ describe('Markers', () => {
             coordinates: mockCoordinatesObject,
           },
         });
-        expect(() => renderComponent(props)).not.toThrow();
-        expect(mockSelectedMap.addOverlay).not.toHaveBeenCalled();
+        assert.doesNotThrow(() => renderComponent(props));
+        assert.equal(mockSelectedMap.addOverlay.mock.callCount(), 0);
       });
     });
 
@@ -470,14 +463,14 @@ describe('Markers', () => {
           action: { type: 'LOCATION_SEARCH/TOGGLE_DIALOG_VISIBLE' },
         });
         renderComponent(props);
-        expect(mockSelectedMap.addOverlay).not.toHaveBeenCalled();
+        assert.equal(mockSelectedMap.addOverlay.mock.callCount(), 0);
       });
 
       it('does not throw for TOGGLE_DIALOG_VISIBLE action', () => {
         const props = buildProps({
           action: { type: 'LOCATION_SEARCH/TOGGLE_DIALOG_VISIBLE' },
         });
-        expect(() => renderComponent(props)).not.toThrow();
+        assert.doesNotThrow(() => renderComponent(props));
       });
     });
 
@@ -485,8 +478,8 @@ describe('Markers', () => {
       it('does nothing for an unknown action type', () => {
         const props = buildProps({ action: { type: 'UNKNOWN_ACTION' } });
         renderComponent(props);
-        expect(mockSelectedMap.addOverlay).not.toHaveBeenCalled();
-        expect(animateCoordinates).not.toHaveBeenCalled();
+        assert.equal(mockSelectedMap.addOverlay.mock.callCount(), 0);
+        assert.equal(animateCoordinates.mock.callCount(), 0);
       });
     });
   });
@@ -495,8 +488,8 @@ describe('Markers', () => {
 
   describe('removeCoordinatesMarker', () => {
     it('calls setMap(null) on each marker matching coordinatesObject.id', () => {
-      const matchingMarker = { id: 'coord-1', setMap: jest.fn() };
-      const nonMatchingMarker = { id: 'coord-2', setMap: jest.fn() };
+      const matchingMarker = { id: 'coord-1', setMap: mock.fn() };
+      const nonMatchingMarker = { id: 'coord-2', setMap: mock.fn() };
       const store = buildStore({
         map: { ui: { selected: mockSelectedMap, markers: [matchingMarker, nonMatchingMarker] } },
       });
@@ -507,13 +500,13 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(matchingMarker.setMap).toHaveBeenCalledWith(null);
-      expect(nonMatchingMarker.setMap).not.toHaveBeenCalled();
+      assertCalledWith(matchingMarker.setMap, null);
+      assert.equal(nonMatchingMarker.setMap.mock.callCount(), 0);
     });
 
     it('calls selectedMap.removeOverlay only for the matching marker', () => {
-      const matchingMarker = { id: 'coord-1', setMap: jest.fn() };
-      const nonMatchingMarker = { id: 'coord-2', setMap: jest.fn() };
+      const matchingMarker = { id: 'coord-1', setMap: mock.fn() };
+      const nonMatchingMarker = { id: 'coord-2', setMap: mock.fn() };
       const store = buildStore({
         map: { ui: { selected: mockSelectedMap, markers: [matchingMarker, nonMatchingMarker] } },
       });
@@ -524,8 +517,8 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(mockSelectedMap.removeOverlay).toHaveBeenCalledWith(matchingMarker);
-      expect(mockSelectedMap.removeOverlay).not.toHaveBeenCalledWith(nonMatchingMarker);
+      assertCalledWith(mockSelectedMap.removeOverlay, matchingMarker);
+      assertNotCalledWith(mockSelectedMap.removeOverlay, nonMatchingMarker);
     });
   });
 
@@ -542,11 +535,12 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(animateCoordinates).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        animateCoordinates,
+        match.anything(),
+        match.anything(),
+        match.anything(),
+        match.anything(),
         true,
       );
     });
@@ -560,7 +554,7 @@ describe('Markers', () => {
       const store = buildStore({ locationSearch: { coordinates: [coord] } });
       renderComponent(buildProps(), store);
       await act(async () => {});
-      expect(reverseGeocode).toHaveBeenCalled();
+      assert.ok(reverseGeocode.mock.callCount() > 0);
     });
 
     it('reads isKioskModeActive from ui state', () => {
@@ -573,11 +567,12 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(animateCoordinates).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        animateCoordinates,
+        match.anything(),
+        match.anything(),
+        match.anything(),
+        match.anything(),
         true,
       );
     });
@@ -592,11 +587,11 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(mockView.getZoom).toHaveBeenCalled();
+      assert.ok(mockView.getZoom.mock.callCount() > 0);
     });
 
     it('reads selectedMapMarkers from map.ui.markers', () => {
-      const markerToRemove = { id: 'coord-1', setMap: jest.fn() };
+      const markerToRemove = { id: 'coord-1', setMap: mock.fn() };
       const store = buildStore({
         map: { ui: { selected: mockSelectedMap, markers: [markerToRemove] } },
       });
@@ -607,7 +602,7 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(markerToRemove.setMap).toHaveBeenCalledWith(null);
+      assertCalledWith(markerToRemove.setMap, null);
     });
   });
 
@@ -627,9 +622,7 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_GEOCODE_RESULTS' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_GEOCODE_RESULTS' }));
     });
 
     it('dispatches REMOVE_MARKER when the remove callback from getCoordinatesMarker is invoked', () => {
@@ -645,11 +638,9 @@ describe('Markers', () => {
         },
       });
       renderComponent(props, store);
-      const removeFn = getCoordinatesMarker.mock.calls[0][3];
+      const removeFn = getCoordinatesMarker.mock.calls[0].arguments[3];
       removeFn();
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'REMOVE_MARKER' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'REMOVE_MARKER' }));
     });
   });
 });

@@ -1,140 +1,154 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertDisabled, assertEnabled, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import SearchBox from './location-search-input';
 
-jest.mock('../../util/reactAutocomplete', () => {
-  const React = require('react');
-  return React.forwardRef(function MockAutocomplete({
-    value, items, onChange, onSelect, inputProps, renderItem,
-  }, ref) {
-    React.useImperativeHandle(ref, () => ({
-      focus: jest.fn(),
-      setOpen: jest.fn(),
-    }));
-    return (
-      <div>
-        <input
-          data-testid="autocomplete-input"
-          {...inputProps}
-          value={value}
-          onChange={(e) => onChange(e, e.target.value)}
-        />
-        {items.map((item) => (
-          <div
-            key={item.text}
-            data-testid="suggestion-item"
-            onClick={() => onSelect(item.text, item)}
-          >
-            {renderItem(item, false)}
+mock.module('../../util/reactAutocomplete', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const React = require('react');
+      return React.forwardRef(function MockAutocomplete({
+        value, items, onChange, onSelect, inputProps, renderItem,
+      }, ref) {
+        React.useImperativeHandle(ref, () => ({
+          focus: mock.fn(),
+          setOpen: mock.fn(),
+        }));
+        return (
+          <div>
+            <input
+              data-testid="autocomplete-input"
+              {...inputProps}
+              value={value}
+              onChange={(e) => onChange(e, e.target.value)}
+            />
+            {items.map((item) => (
+              <div
+                key={item.text}
+                data-testid="suggestion-item"
+                onClick={() => onSelect(item.text, item)}
+              >
+                {renderItem(item, false)}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-    );
-  });
+        );
+      });
+    })(),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({ children, onClick, disabled, id, className, style }) => (
+      <button
+        data-testid={id}
+        id={id}
+        className={className}
+        style={style}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    ),
+    UncontrolledTooltip: ({ children }) => <div>{children}</div>,
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <span data-testid={`icon-${icon}`} />,
+  },
 });
 
-jest.mock('reactstrap', () => ({
-  Button: ({ children, onClick, disabled, id, className, style }) => (
-    <button
-      data-testid={id}
-      id={id}
-      className={className}
-      style={style}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  ),
-  UncontrolledTooltip: ({ children }) => <div>{children}</div>,
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <span data-testid={`icon-${icon}`} />,
-}));
+const { default: SearchBox } = require('./location-search-input');
 
 const defaultProps = {
   activeAlert: false,
-  clearInput: jest.fn(),
+  clearInput: mock.fn(),
   coordinatesPending: [],
   locationSearchMobileModalOpen: false,
   inputValue: '',
   isMobile: false,
   preventInputFocus: true,
-  onChange: jest.fn(),
-  onCoordinateInputSelect: jest.fn(),
-  onSelect: jest.fn(),
+  onChange: mock.fn(),
+  onCoordinateInputSelect: mock.fn(),
+  onSelect: mock.fn(),
   suggestions: [],
 };
 
 describe('SearchBox', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
+    clearAllMocks();
+    useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   test('renders autocomplete input', () => {
     const { getByTestId } = render(<SearchBox {...defaultProps} />);
-    expect(getByTestId('autocomplete-input')).toBeInTheDocument();
+    assertInDocument(getByTestId('autocomplete-input'));
   });
 
   test('renders desktop placeholder text when not mobile', () => {
     const { getByPlaceholderText } = render(<SearchBox {...defaultProps} />);
-    expect(getByPlaceholderText('Search for places or enter coordinates')).toBeInTheDocument();
+    assertInDocument(getByPlaceholderText('Search for places or enter coordinates'));
   });
 
   test('renders mobile placeholder text when isMobile is true', () => {
     const { getByPlaceholderText } = render(<SearchBox {...defaultProps} isMobile />);
-    expect(getByPlaceholderText('Enter place name or coordinates')).toBeInTheDocument();
+    assertInDocument(getByPlaceholderText('Enter place name or coordinates'));
   });
 
   test('submit button is disabled when inputValue is empty', () => {
     const { getByTestId } = render(<SearchBox {...defaultProps} />);
-    expect(getByTestId('location-search-submit-button')).toBeDisabled();
+    assertDisabled(getByTestId('location-search-submit-button'));
   });
 
   test('submit button is enabled when inputValue is provided', () => {
     const { getByTestId } = render(<SearchBox {...defaultProps} inputValue="Los Angeles" />);
-    expect(getByTestId('location-search-submit-button')).not.toBeDisabled();
+    assertEnabled(getByTestId('location-search-submit-button'));
   });
 
   test('does not render clear button when inputValue is empty', () => {
     const { queryByTestId } = render(<SearchBox {...defaultProps} />);
-    expect(queryByTestId('location-search-clear-button')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('location-search-clear-button'));
   });
 
   test('renders clear button when inputValue is provided', () => {
     const { getByTestId } = render(<SearchBox {...defaultProps} inputValue="test" />);
-    expect(getByTestId('location-search-clear-button')).toBeInTheDocument();
+    assertInDocument(getByTestId('location-search-clear-button'));
   });
 
   test('calls clearInput when clear button is clicked', () => {
-    const clearInput = jest.fn();
+    const clearInput = mock.fn();
     const { getByTestId } = render(
       <SearchBox {...defaultProps} inputValue="test" clearInput={clearInput} />,
     );
     fireEvent.click(getByTestId('location-search-clear-button'));
-    expect(clearInput).toHaveBeenCalledTimes(1);
+    assert.equal(clearInput.mock.callCount(), 1);
   });
 
   test('does not render alert icon when activeAlert is false', () => {
     const { container } = render(<SearchBox {...defaultProps} />);
-    expect(container.querySelector('.location-search-input-alert-icon')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.location-search-input-alert-icon'));
   });
 
   test('renders alert icon when activeAlert is true', () => {
     const { container } = render(<SearchBox {...defaultProps} activeAlert />);
-    expect(container.querySelector('.location-search-input-alert-icon')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.location-search-input-alert-icon'));
   });
 
   test('does not call onCoordinateInputSelect on Enter key when coordinatesPending is empty', () => {
-    const onCoordinateInputSelect = jest.fn();
+    const onCoordinateInputSelect = mock.fn();
     const { container } = render(
       <SearchBox
         {...defaultProps}
@@ -144,11 +158,11 @@ describe('SearchBox', () => {
     );
     const node = container.querySelector('.location-search-input-container');
     node.dispatchEvent(new KeyboardEvent('keydown', { charCode: 13, bubbles: true }));
-    expect(onCoordinateInputSelect).not.toHaveBeenCalled();
+    assert.equal(onCoordinateInputSelect.mock.callCount(), 0);
   });
 
   test('calls onCoordinateInputSelect on submit click when coordinatesPending is non-empty', () => {
-    const onCoordinateInputSelect = jest.fn();
+    const onCoordinateInputSelect = mock.fn();
     const { getByTestId } = render(
       <SearchBox
         {...defaultProps}
@@ -158,11 +172,11 @@ describe('SearchBox', () => {
       />,
     );
     fireEvent.click(getByTestId('location-search-submit-button'));
-    expect(onCoordinateInputSelect).toHaveBeenCalledTimes(1);
+    assert.equal(onCoordinateInputSelect.mock.callCount(), 1);
   });
 
   test('calls onSelect with first suggestion on submit when no highlighted item and suggestions exist', () => {
-    const onSelect = jest.fn();
+    const onSelect = mock.fn();
     const suggestions = [{ text: 'Los Angeles, CA', magicKey: 'key1' }];
     const { getByTestId } = render(
       <SearchBox
@@ -173,7 +187,7 @@ describe('SearchBox', () => {
       />,
     );
     fireEvent.click(getByTestId('location-search-submit-button'));
-    expect(onSelect).toHaveBeenCalledWith('Los Angeles, CA', suggestions[0]);
+    assertCalledWith(onSelect, 'Los Angeles, CA', suggestions[0]);
   });
 
   test('renders suggestion items from suggestions prop', () => {
@@ -184,6 +198,6 @@ describe('SearchBox', () => {
     const { getAllByTestId } = render(
       <SearchBox {...defaultProps} suggestions={suggestions} inputValue="Los" />,
     );
-    expect(getAllByTestId('suggestion-item')).toHaveLength(2);
+    assert.equal(getAllByTestId('suggestion-item').length, 2);
   });
 });

@@ -1,31 +1,33 @@
-import {
-  setFilterRange,
-  setStyle,
-  clearStyle,
-  selectVectorFeatures,
-} from './actions';
-import {
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
+
+mock.module('./selectors', {
+  cache: true,
+  exports: {
+    setRange: mock.fn(),
+    setStyleFunction: mock.fn(),
+  },
+});
+mock.module('./constants', {
+  cache: true,
+  exports: {
+    SET_FILTER_RANGE: 'SET_FILTER_RANGE',
+    CLEAR_VECTORSTYLE: 'CLEAR_VECTORSTYLE',
+    SET_VECTORSTYLE: 'SET_VECTORSTYLE',
+    SET_SELECTED_VECTORS: 'SET_SELECTED_VECTORS',
+  },
+});
+
+const { setFilterRange, setStyle, clearStyle, selectVectorFeatures } = require('./actions');
+const {
   SET_FILTER_RANGE,
   CLEAR_VECTORSTYLE,
   SET_VECTORSTYLE,
   SET_SELECTED_VECTORS,
-} from './constants';
-import {
-  setRange as setRangeSelector,
-  setStyleFunction,
-} from './selectors';
-
-jest.mock('./selectors', () => ({
-  setRange: jest.fn(),
-  setStyleFunction: jest.fn(),
-}));
-
-jest.mock('./constants', () => ({
-  SET_FILTER_RANGE: 'SET_FILTER_RANGE',
-  CLEAR_VECTORSTYLE: 'CLEAR_VECTORSTYLE',
-  SET_VECTORSTYLE: 'SET_VECTORSTYLE',
-  SET_SELECTED_VECTORS: 'SET_SELECTED_VECTORS',
-}));
+} = require('./constants');
+const { setRange: setRangeSelector, setStyleFunction } = require('./selectors');
 
 describe('actions.js', () => {
   let dispatch;
@@ -43,14 +45,14 @@ describe('actions.js', () => {
   };
 
   beforeEach(() => {
-    dispatch = jest.fn();
-    getState = jest.fn().mockReturnValue(mockState);
-    setRangeSelector.mockReturnValue(mockVectorStylesObj);
-    setStyleFunction.mockReturnValue(mockVectorStylesObj);
+    dispatch = mock.fn();
+    getState = mock.fn(returns(mockState));
+    setRangeSelector.mock.mockImplementation(returns(mockVectorStylesObj));
+    setStyleFunction.mock.mockImplementation(returns(mockVectorStylesObj));
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('setFilterRange', () => {
@@ -59,19 +61,20 @@ describe('actions.js', () => {
 
     it('should return a thunk', () => {
       const thunk = setFilterRange(layerId, props, index, groupName);
-      expect(typeof thunk).toBe('function');
+      assert.equal(typeof thunk, 'function');
     });
 
     it('should call getState', () => {
       const thunk = setFilterRange(layerId, props, index, groupName);
       thunk(dispatch, getState);
-      expect(getState).toHaveBeenCalledTimes(1);
+      assert.equal(getState.mock.callCount(), 1);
     });
 
     it('should call setRangeSelector with correct arguments', () => {
       const thunk = setFilterRange(layerId, props, index, groupName);
       thunk(dispatch, getState);
-      expect(setRangeSelector).toHaveBeenCalledWith(
+      assertCalledWith(
+        setRangeSelector,
         layerId,
         props,
         index,
@@ -83,7 +86,7 @@ describe('actions.js', () => {
     it('should dispatch SET_FILTER_RANGE with correct payload', () => {
       const thunk = setFilterRange(layerId, props, index, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: SET_FILTER_RANGE,
         groupName,
         activeString: groupName,
@@ -95,31 +98,30 @@ describe('actions.js', () => {
 
     it('should dispatch with the returned vectorStyles from setRangeSelector', () => {
       const customStyles = { custom: 'result' };
-      setRangeSelector.mockReturnValue(customStyles);
+      setRangeSelector.mock.mockImplementation(returns(customStyles));
       const thunk = setFilterRange(layerId, props, index, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ vectorStyles: customStyles }),
-      );
+      assertCalledWith(dispatch, match.objectContaining({ vectorStyles: customStyles }));
     });
   });
 
   describe('setStyle', () => {
     it('should return a thunk', () => {
       const thunk = setStyle(layer, vectorStyleId, groupName);
-      expect(typeof thunk).toBe('function');
+      assert.equal(typeof thunk, 'function');
     });
 
     it('should call getState', () => {
       const thunk = setStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(getState).toHaveBeenCalledTimes(1);
+      assert.equal(getState.mock.callCount(), 1);
     });
 
     it('should call setStyleFunction with correct arguments', () => {
       const thunk = setStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(setStyleFunction).toHaveBeenCalledWith(
+      assertCalledWith(
+        setStyleFunction,
         layer,
         vectorStyleId,
         mockState.vectorStyles.custom,
@@ -131,7 +133,7 @@ describe('actions.js', () => {
     it('should dispatch SET_VECTORSTYLE with correct payload', () => {
       const thunk = setStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: SET_VECTORSTYLE,
         layerId: layer.id,
         vectorStyleId,
@@ -143,31 +145,30 @@ describe('actions.js', () => {
 
     it('should dispatch with the returned vectorStyles from setStyleFunction', () => {
       const customStyles = { updated: 'vectorStyle' };
-      setStyleFunction.mockReturnValue(customStyles);
+      setStyleFunction.mock.mockImplementation(returns(customStyles));
       const thunk = setStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ vectorStyles: customStyles }),
-      );
+      assertCalledWith(dispatch, match.objectContaining({ vectorStyles: customStyles }));
     });
   });
 
   describe('clearStyle', () => {
     it('should return a thunk', () => {
       const thunk = clearStyle(layer, vectorStyleId, groupName);
-      expect(typeof thunk).toBe('function');
+      assert.equal(typeof thunk, 'function');
     });
 
     it('should call getState', () => {
       const thunk = clearStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(getState).toHaveBeenCalledTimes(1);
+      assert.equal(getState.mock.callCount(), 1);
     });
 
     it('should call setStyleFunction with correct arguments', () => {
       const thunk = clearStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(setStyleFunction).toHaveBeenCalledWith(
+      assertCalledWith(
+        setStyleFunction,
         layer,
         vectorStyleId,
         mockState.vectorStyles.custom,
@@ -179,7 +180,7 @@ describe('actions.js', () => {
     it('should dispatch CLEAR_VECTORSTYLE with correct payload', () => {
       const thunk = clearStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(dispatch, {
         type: CLEAR_VECTORSTYLE,
         layerId: layer.id,
         vectorStyleId,
@@ -191,12 +192,10 @@ describe('actions.js', () => {
 
     it('should dispatch with the returned vectorStyles from setStyleFunction', () => {
       const customStyles = { cleared: 'vectorStyle' };
-      setStyleFunction.mockReturnValue(customStyles);
+      setStyleFunction.mock.mockImplementation(returns(customStyles));
       const thunk = clearStyle(layer, vectorStyleId, groupName);
       thunk(dispatch, getState);
-      expect(dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ vectorStyles: customStyles }),
-      );
+      assertCalledWith(dispatch, match.objectContaining({ vectorStyles: customStyles }));
     });
   });
 
@@ -204,7 +203,7 @@ describe('actions.js', () => {
     it('should return an action object with SET_SELECTED_VECTORS type', () => {
       const payload = { 'layer-1': ['feature-1', 'feature-2'] };
       const action = selectVectorFeatures(payload);
-      expect(action).toEqual({
+      assert.deepEqual(action, {
         type: SET_SELECTED_VECTORS,
         payload,
       });
@@ -213,13 +212,13 @@ describe('actions.js', () => {
     it('should include the payload in the action', () => {
       const payload = { 'layer-2': ['feature-3'] };
       const action = selectVectorFeatures(payload);
-      expect(action.payload).toBe(payload);
+      assert.equal(action.payload, payload);
     });
 
     it('should handle an empty payload object', () => {
       const payload = {};
       const action = selectVectorFeatures(payload);
-      expect(action).toEqual({
+      assert.deepEqual(action, {
         type: SET_SELECTED_VECTORS,
         payload: {},
       });
@@ -231,7 +230,7 @@ describe('actions.js', () => {
         'layer-2': ['feature-2', 'feature-3'],
       };
       const action = selectVectorFeatures(payload);
-      expect(action.payload).toEqual(payload);
+      assert.deepEqual(action.payload, payload);
     });
   });
 });

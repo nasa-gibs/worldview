@@ -1,24 +1,32 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, esModule, useFakeTimers } from '#test/mock';
 import { createRef } from 'react';
 import { render, act } from '@testing-library/react';
-import TimelineAxis from './timeline-axis';
 
 // Draggable just renders its single child here
-jest.mock('react-draggable', () => ({ __esModule: true, default: ({ children }) => children }));
-
+mock.module('react-draggable', {
+  cache: true,
+  exports: esModule({ default: ({ children }) => children }),
+});
 // Isolate the axis from the (separately tested) grid rendering
-jest.mock('./grid-range/grid-range', () => () => null);
+mock.module('./grid-range/grid-range', { cache: true, exports: { default: () => null } });
+
+const { default: TimelineAxis } = require('./timeline-axis');
 
 const START_LIMIT = '2010-01-01T00:00:00.000Z';
+
 const END_LIMIT = '2030-01-01T00:00:00.000Z';
 
 const createdWorkers = [];
 
-beforeAll(() => {
-  global.Worker = jest.fn().mockImplementation(() => {
+before(() => {
+  global.Worker = mock.fn(() => {
     const worker = {
-      postMessage: jest.fn(),
-      terminate: jest.fn(),
+      postMessage: mock.fn(),
+      terminate: mock.fn(),
       onmessage: null,
       onerror: null,
     };
@@ -35,7 +43,7 @@ beforeAll(() => {
 function makeProps(overrides = {}) {
   return {
     activeLayers: [],
-    addGranuleDateRanges: jest.fn(),
+    addGranuleDateRanges: mock.fn(),
     animationEndLocation: 0,
     animationStartLocation: 0,
     animEndLocationDate: null,
@@ -45,7 +53,7 @@ function makeProps(overrides = {}) {
     backDate: '2023-05-31T00:00:00.000Z',
     dateA: '2023-05-15T00:00:00.000Z',
     dateB: '2023-05-16T00:00:00.000Z',
-    debounceChangeTimeScaleWheel: jest.fn(),
+    debounceChangeTimeScaleWheel: mock.fn(),
     draggerPosition: 200,
     draggerPositionB: 250,
     draggerSelected: 'selected',
@@ -66,22 +74,22 @@ function makeProps(overrides = {}) {
     isTourActive: false,
     leftOffset: 500,
     matchingTimelineCoverage: [],
-    onDateChange: jest.fn(),
+    onDateChange: mock.fn(),
     parentOffset: 10,
     position: 100,
     proj: { crs: 'EPSG:4326' },
-    showHover: jest.fn(),
-    showHoverOff: jest.fn(),
-    showHoverOn: jest.fn(),
+    showHover: mock.fn(),
+    showHoverOff: mock.fn(),
+    showHoverOn: mock.fn(),
     timelineEndDateLimit: END_LIMIT,
     timelineStartDateLimit: START_LIMIT,
     timeScale: 'day',
     transformX: -50,
-    updateDraggerDatePosition: jest.fn(),
-    updatePositioning: jest.fn(),
-    updatePositioningOnAxisStopDrag: jest.fn(),
-    updatePositioningOnSimpleDrag: jest.fn(),
-    updateTimelineMoveAndDrag: jest.fn(),
+    updateDraggerDatePosition: mock.fn(),
+    updatePositioning: mock.fn(),
+    updatePositioningOnAxisStopDrag: mock.fn(),
+    updatePositioningOnSimpleDrag: mock.fn(),
+    updateTimelineMoveAndDrag: mock.fn(),
     describeDomainsUrl: 'https://dd.example.com',
     cmrBaseUrl: 'https://cmr.example.com',
     ...overrides,
@@ -103,9 +111,9 @@ function mountAxis(overrides = {}) {
 }
 
 const evt = (overrides = {}) => ({
-  preventDefault: jest.fn(),
-  stopPropagation: jest.fn(),
-  persist: jest.fn(),
+  preventDefault: mock.fn(),
+  stopPropagation: mock.fn(),
+  persist: mock.fn(),
   type: 'mousemove',
   target: { className: { animVal: 'axis-grid-rect' } },
   clientX: 100,
@@ -113,26 +121,26 @@ const evt = (overrides = {}) => ({
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   createdWorkers.length = 0;
 });
 
 describe('TimelineAxis mount & render', () => {
   it('renders the axis container and grid after mounting', () => {
     const { container } = mountAxis();
-    expect(container.querySelector('.timeline-axis-container')).toBeTruthy();
-    expect(container.querySelector('.timeline-axis-svg')).toBeTruthy();
+    assert.ok(container.querySelector('.timeline-axis-container'));
+    assert.ok(container.querySelector('.timeline-axis-svg'));
   });
 
   it('computes a current time range on mount', () => {
     const { ref } = mountAxis();
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
-    expect(ref.current.state.init).toBe(false);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
+    assert.equal(ref.current.state.init, false);
   });
 
   it('calls updatePositioning during the initial scale update', () => {
     const { props } = mountAxis();
-    expect(props.updatePositioning).toHaveBeenCalled();
+    assert.ok(props.updatePositioning.mock.callCount() > 0);
   });
 
   it('renders matching coverage lines when coverage data is present', () => {
@@ -141,22 +149,22 @@ describe('TimelineAxis mount & render', () => {
       frontDate: '2023-05-01T00:00:00.000Z',
       backDate: '2023-05-31T00:00:00.000Z',
     });
-    expect(container.querySelector('.axis-matching-layer-coverage-line')).toBeTruthy();
+    assert.ok(container.querySelector('.axis-matching-layer-coverage-line'));
   });
 
   it('mounts with a year timescale', () => {
     const { ref } = mountAxis({ timeScale: 'year' });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('mounts with a month timescale', () => {
     const { ref } = mountAxis({ timeScale: 'month' });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('mounts with the B dragger selected', () => {
     const { ref } = mountAxis({ draggerSelected: 'selectedB' });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('mounts in compare mode with animation dragger locations', () => {
@@ -165,7 +173,7 @@ describe('TimelineAxis mount & render', () => {
       animStartLocationDate: '2023-05-10T00:00:00.000Z',
       animEndLocationDate: '2023-05-20T00:00:00.000Z',
     });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 });
 
@@ -175,7 +183,7 @@ describe('TimelineAxis updateScale variations', () => {
     act(() => {
       ref.current.updateScale('2023-05-15T00:00:00.000Z', 'day', 0.5, true, 'year');
     });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('handles updateScaleWithOffset for a past date and a future date', () => {
@@ -186,7 +194,7 @@ describe('TimelineAxis updateScale variations', () => {
     act(() => {
       ref.current.updateScaleWithOffset('2023-05-20T00:00:00.000Z', 'day', false);
     });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 });
 
@@ -195,12 +203,12 @@ describe('TimelineAxis time range helpers', () => {
     ['day', 'hour', 'minute'].forEach((timeScale) => {
       const { ref } = mountAxis({ timeScale });
       const range = ref.current.getTimeRangeArray(5, 5, '2023-05-15T00:00:00.000Z');
-      expect(range.length).toBeGreaterThan(0);
+      assert.ok(range.length > 0);
     });
     const { ref: yearRef } = mountAxis({ timeScale: 'year' });
-    expect(yearRef.current.getTimeRangeArray(0, 0, '2023-05-15T00:00:00.000Z').length).toBeGreaterThan(0);
+    assert.ok(yearRef.current.getTimeRangeArray(0, 0, '2023-05-15T00:00:00.000Z').length > 0);
     const { ref: monthRef } = mountAxis({ timeScale: 'month' });
-    expect(monthRef.current.getTimeRangeArray(0, 0, '2023-05-15T00:00:00.000Z').length).toBeGreaterThan(0);
+    assert.ok(monthRef.current.getTimeRangeArray(0, 0, '2023-05-15T00:00:00.000Z').length > 0);
   });
 
   it('updates the time range when dragging right (exposing past dates)', () => {
@@ -209,7 +217,7 @@ describe('TimelineAxis time range helpers', () => {
     act(() => {
       result = ref.current.updateTimeRangeFromDrag(100, 50, 200, 250, 0);
     });
-    expect(result.newCurrentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(result.newCurrentTimeRange.length > 0);
   });
 
   it('updates the time range when dragging left (exposing future dates)', () => {
@@ -218,7 +226,7 @@ describe('TimelineAxis time range helpers', () => {
     act(() => {
       result = ref.current.updateTimeRangeFromDrag(100, -50, 200, 250, 0);
     });
-    expect(result.newCurrentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(result.newCurrentTimeRange.length > 0);
   });
 
   it('updates the time range for both draggers in compare mode', () => {
@@ -227,8 +235,8 @@ describe('TimelineAxis time range helpers', () => {
     act(() => {
       result = ref.current.updateTimeRangeFromDrag(100, 50, 200, 250, 30);
     });
-    expect(result).toHaveProperty('newDraggerPosition');
-    expect(result).toHaveProperty('newDraggerPositionB');
+    assert.ok('newDraggerPosition' in result);
+    assert.ok('newDraggerPositionB' in result);
   });
 });
 
@@ -241,7 +249,7 @@ describe('TimelineAxis dragger checks', () => {
       position: 100,
       transform: -50,
     });
-    expect(result.isVisible).toBe(true);
+    assert.equal(result.isVisible, true);
   });
 
   it('checkDraggerVisibility returns not visible when out of range', () => {
@@ -252,15 +260,15 @@ describe('TimelineAxis dragger checks', () => {
       position: 100,
       transform: -50,
     });
-    expect(result.isVisible).toBe(false);
+    assert.equal(result.isVisible, false);
   });
 
   it('checkDraggerMoveOrUpdateScale evaluates A and B draggers', () => {
     const { ref } = mountAxis();
     const a = ref.current.checkDraggerMoveOrUpdateScale('2023-05-14T00:00:00.000Z', false);
     const b = ref.current.checkDraggerMoveOrUpdateScale('2023-05-17T00:00:00.000Z', true);
-    expect(a).toHaveProperty('withinRange');
-    expect(b).toHaveProperty('newDateInThePast');
+    assert.ok('withinRange' in a);
+    assert.ok('newDateInThePast' in b);
   });
 
   it('checkDraggerMoveOrUpdateScale flags the appNow edge case', () => {
@@ -270,7 +278,7 @@ describe('TimelineAxis dragger checks', () => {
       appNow: new Date('2023-06-01T00:00:00.000Z'),
     });
     const result = ref.current.checkDraggerMoveOrUpdateScale('2023-05-30T00:00:00.000Z', false);
-    expect(result.withinRange).toBe(false);
+    assert.equal(result.withinRange, false);
   });
 
   it('handleDraggerUpdateCheck triggers a scale update for a tour date change', () => {
@@ -283,7 +291,7 @@ describe('TimelineAxis dragger checks', () => {
         false,
       );
     });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('handleDraggerUpdateCheck handles a changed date that needs an offset update', () => {
@@ -296,7 +304,7 @@ describe('TimelineAxis dragger checks', () => {
         false,
       );
     });
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 });
 
@@ -304,51 +312,51 @@ describe('TimelineAxis mouse / hover handlers', () => {
   it('handleMouseDown records clientX for mouse and touch events', () => {
     const { ref } = mountAxis();
     act(() => ref.current.handleMouseDown(evt({ clientX: 321 })));
-    expect(ref.current.state.clientXOnDrag).toBe(321);
+    assert.equal(ref.current.state.clientXOnDrag, 321);
     act(() => ref.current.handleMouseDown(evt({ type: 'touchstart', changedTouches: [{ pageX: 654 }] })));
-    expect(ref.current.state.clientXOnDrag).toBe(654);
+    assert.equal(ref.current.state.clientXOnDrag, 654);
   });
 
   it('showHoverOn resets the updatedTimeScale flag then fires the hover callback', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.showHoverOn(evt()));
-    expect(ref.current.state.updatedTimeScale).toBe(false);
+    assert.equal(ref.current.state.updatedTimeScale, false);
     act(() => ref.current.showHoverOn(evt()));
-    expect(props.showHoverOn).toHaveBeenCalled();
+    assert.ok(props.showHoverOn.mock.callCount() > 0);
   });
 
   it('setLineTime ignores clicks that are not on the grid rect', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.setLineTime(evt({ target: { className: { animVal: 'other' } } })));
-    expect(props.updateDraggerDatePosition).not.toHaveBeenCalled();
+    assert.equal(props.updateDraggerDatePosition.mock.callCount(), 0);
   });
 
   it('setLineTime updates the dragger position on a stationary click', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleMouseDown(evt({ clientX: 100 })));
     act(() => ref.current.setLineTime(evt({ clientX: 100 })));
-    expect(props.updateDraggerDatePosition).toHaveBeenCalled();
+    assert.ok(props.updateDraggerDatePosition.mock.callCount() > 0);
   });
 
   it('setLineTime in compare mode checks the other dragger visibility', () => {
     const { ref, props } = mountAxis({ isCompareModeActive: true, draggerSelected: 'selectedB' });
     act(() => ref.current.handleMouseDown(evt({ clientX: 100 })));
     act(() => ref.current.setLineTime(evt({ clientX: 100 })));
-    expect(props.updateDraggerDatePosition).toHaveBeenCalled();
+    assert.ok(props.updateDraggerDatePosition.mock.callCount() > 0);
   });
 
   it('setLineTimeTouch updates the dragger position on a stationary touch', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleMouseDown(evt({ type: 'touchstart', changedTouches: [{ pageX: 150 }] })));
     act(() => ref.current.setLineTimeTouch(evt({ changedTouches: [{ pageX: 150 }] })));
-    expect(props.updateDraggerDatePosition).toHaveBeenCalled();
+    assert.ok(props.updateDraggerDatePosition.mock.callCount() > 0);
   });
 
   it('setLineTimeTouch on a month scale uses the daysInMonth calculation', () => {
     const { ref, props } = mountAxis({ timeScale: 'month' });
     act(() => ref.current.handleMouseDown(evt({ type: 'touchstart', changedTouches: [{ pageX: 150 }] })));
     act(() => ref.current.setLineTimeTouch(evt({ changedTouches: [{ pageX: 150 }] })));
-    expect(props.updateDraggerDatePosition).toHaveBeenCalled();
+    assert.ok(props.updateDraggerDatePosition.mock.callCount() > 0);
   });
 
   it('setLineTimeTouch ignores non grid-rect targets', () => {
@@ -357,7 +365,7 @@ describe('TimelineAxis mouse / hover handlers', () => {
       target: { className: { animVal: 'other' } },
       changedTouches: [{ pageX: 1 }],
     })));
-    expect(props.updateDraggerDatePosition).not.toHaveBeenCalled();
+    assert.equal(props.updateDraggerDatePosition.mock.callCount(), 0);
   });
 });
 
@@ -365,83 +373,83 @@ describe('TimelineAxis wheel and drag handlers', () => {
   it('handleWheelType zooms on a dominant vertical scroll', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleWheelType(evt({ deltaY: 10, deltaX: 0 })));
-    expect(props.debounceChangeTimeScaleWheel).toHaveBeenCalled();
-    expect(ref.current.state.wheelZoom).toBe(true);
+    assert.ok(props.debounceChangeTimeScaleWheel.mock.callCount() > 0);
+    assert.equal(ref.current.state.wheelZoom, true);
   });
 
   it('handleWheelType pans on a dominant horizontal scroll', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { ref, props } = mountAxis();
     act(() => ref.current.handleWheelType(evt({ deltaY: 0, deltaX: 10, type: 'wheel' })));
-    expect(props.updateTimelineMoveAndDrag).toHaveBeenCalled();
-    act(() => jest.runOnlyPendingTimers());
-    jest.useRealTimers();
+    assert.ok(props.updateTimelineMoveAndDrag.mock.callCount() > 0);
+    act(() => mock.timers.runAll());
+    mock.timers.reset();
   });
 
   it('handleWheelPan drags right (negative deltaX)', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { ref } = mountAxis();
     act(() => ref.current.handleWheelPan(evt({ deltaX: -10, type: 'wheel' })));
-    act(() => jest.runOnlyPendingTimers());
-    jest.useRealTimers();
-    expect(ref.current).toBeTruthy();
+    act(() => mock.timers.runAll());
+    mock.timers.reset();
+    assert.ok(ref.current);
   });
 
   it('handleStartDrag notifies the parent it is dragging', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleStartDrag());
-    expect(props.updateTimelineMoveAndDrag).toHaveBeenCalledWith(true);
+    assertCalledWith(props.updateTimelineMoveAndDrag, true);
   });
 
   it('handleDrag uses simple positioning for month/year scales', () => {
     const { ref, props } = mountAxis({ timeScale: 'month' });
     act(() => ref.current.handleDrag(evt({ type: 'mousemove' }), { deltaX: 10, x: 110 }));
-    expect(props.updatePositioningOnSimpleDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnSimpleDrag.mock.callCount() > 0);
   });
 
   it('handleDrag with a small right delta uses simple positioning', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleDrag(evt({ type: 'mousemove' }), { deltaX: 5, x: 105 }));
-    expect(props.updatePositioningOnSimpleDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnSimpleDrag.mock.callCount() > 0);
   });
 
   it('handleDrag with a large right delta rebuilds the time range', () => {
     const { ref, props } = mountAxis();
     const big = ref.current.state.dragSentinelChangeNumber * 2 + 50;
     act(() => ref.current.handleDrag(evt({ type: 'mousemove' }), { deltaX: big, x: 100 + big }));
-    expect(props.updatePositioning).toHaveBeenCalled();
+    assert.ok(props.updatePositioning.mock.callCount() > 0);
   });
 
   it('handleDrag with a large left delta rebuilds the time range', () => {
     const { ref, props } = mountAxis();
     const big = ref.current.state.dragSentinelChangeNumber * 2 + 50;
     act(() => ref.current.handleDrag(evt({ type: 'mousemove' }), { deltaX: -big, x: 100 - big }));
-    expect(props.updatePositioning).toHaveBeenCalled();
+    assert.ok(props.updatePositioning.mock.callCount() > 0);
   });
 
   it('handleDrag with a small left delta uses simple positioning', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleDrag(evt({ type: 'mousemove' }), { deltaX: -5, x: 95 }));
-    expect(props.updatePositioningOnSimpleDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnSimpleDrag.mock.callCount() > 0);
   });
 
   it('handleStopDrag treats a moved drag as a position update', () => {
     const { ref, props } = mountAxis();
     act(() => ref.current.handleStopDrag(evt(), { x: 9999 }, false));
-    expect(props.updatePositioningOnAxisStopDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnAxisStopDrag.mock.callCount() > 0);
   });
 
   it('handleStopDrag treats a non-moved drag using existing hover time', () => {
     const { ref, props } = mountAxis();
     const { midPoint } = ref.current.state;
     act(() => ref.current.handleStopDrag(evt(), { x: midPoint }, false));
-    expect(props.updatePositioningOnAxisStopDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnAxisStopDrag.mock.callCount() > 0);
   });
 
   it('handleStopDrag on a month scale calculates hover time from the front date', () => {
     const { ref, props } = mountAxis({ timeScale: 'month' });
     act(() => ref.current.handleStopDrag(evt(), { x: 9999 }, true));
-    expect(props.updatePositioningOnAxisStopDrag).toHaveBeenCalled();
+    assert.ok(props.updatePositioningOnAxisStopDrag.mock.callCount() > 0);
   });
 });
 
@@ -460,10 +468,10 @@ describe('TimelineAxis coverage line + granule ranges', () => {
       ],
     });
     const dims = ref.current.getMatchingCoverageLineDimensions();
-    expect(dims[0].visible).toBe(false);
-    expect(dims[1].leftOffset).toBe(0);
-    expect(dims[2].visible).toBe(true);
-    expect(dims[3].width).toBeGreaterThan(0);
+    assert.equal(dims[0].visible, false);
+    assert.equal(dims[1].leftOffset, 0);
+    assert.equal(dims[2].visible, true);
+    assert.ok(dims[3].width > 0);
   });
 
   it('addTimeRanges spins up a CMR worker for CMR-availability layers', () => {
@@ -473,9 +481,9 @@ describe('TimelineAxis coverage line + granule ranges', () => {
       { crs: 'EPSG:4326' },
       null,
     ));
-    expect(global.Worker).toHaveBeenCalled();
+    assert.ok(global.Worker.mock.callCount() > 0);
     act(() => createdWorkers[0].onmessage({ data: [{ startDate: '2020', endDate: '2021' }] }));
-    expect(props.addGranuleDateRanges).toHaveBeenCalled();
+    assert.ok(props.addGranuleDateRanges.mock.callCount() > 0);
   });
 
   it('addTimeRanges spins up a DescribeDomains worker and parses domains', () => {
@@ -487,11 +495,11 @@ describe('TimelineAxis coverage line + granule ranges', () => {
       { crs: 'EPSG:4326' },
       ['2020-01-01', '2021-01-01'],
     ));
-    expect(global.Worker).toHaveBeenCalled();
+    assert.ok(global.Worker.mock.callCount() > 0);
     act(() => createdWorkers[0].onmessage({ data: [{ startDate: '2020', endDate: '2021' }] }));
-    expect(props.addGranuleDateRanges).toHaveBeenCalled();
+    assert.ok(props.addGranuleDateRanges.mock.callCount() > 0);
     act(() => createdWorkers[0].onmessage({ data: '<xml/>' }));
-    expect(createdWorkers[0].postMessage).toHaveBeenCalled();
+    assert.ok(createdWorkers[0].postMessage.mock.callCount() > 0);
   });
 });
 
@@ -499,46 +507,46 @@ describe('TimelineAxis componentDidUpdate', () => {
   it('updates the scale when the timescale changes', () => {
     const { ref, rerender } = mountAxis();
     act(() => rerender({ timeScale: 'month' }));
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('updates the scale when the timescale changes during a wheel zoom', () => {
     const { ref, rerender } = mountAxis();
     act(() => { ref.current.setState({ wheelZoom: true }); });
     act(() => rerender({ timeScale: 'hour' }));
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('updates the scale when the axis width changes', () => {
     const { props, rerender } = mountAxis();
-    props.updatePositioning.mockClear();
+    props.updatePositioning.mock.resetCalls();
     act(() => rerender({ axisWidth: 1200 }));
-    expect(props.updatePositioning).toHaveBeenCalled();
+    assert.ok(props.updatePositioning.mock.callCount() > 0);
   });
 
   it('updates the scale when finishing an animate-to-event', () => {
     const { props, rerender } = mountAxis({ isAnimatingToEvent: true });
-    props.updatePositioning.mockClear();
+    props.updatePositioning.mock.resetCalls();
     act(() => rerender({ isAnimatingToEvent: false }));
-    expect(props.updatePositioning).toHaveBeenCalled();
+    assert.ok(props.updatePositioning.mock.callCount() > 0);
   });
 
   it('updates the date when the end date limit changes', () => {
     const { props, rerender } = mountAxis();
     act(() => rerender({ timelineEndDateLimit: '2031-01-01T00:00:00.000Z' }));
-    expect(props.onDateChange).toHaveBeenCalled();
+    assert.ok(props.onDateChange.mock.callCount() > 0);
   });
 
   it('handles the A/B dragger focus switch in compare mode', () => {
     const { ref, rerender } = mountAxis({ isCompareModeActive: true, draggerSelected: 'selected' });
     act(() => rerender({ isCompareModeActive: true, draggerSelected: 'selectedB' }));
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('handles animation turning on', () => {
     const { ref, rerender } = mountAxis();
     act(() => rerender({ isAnimationPlaying: true }));
-    expect(ref.current.state.currentTimeRange.length).toBeGreaterThan(0);
+    assert.ok(ref.current.state.currentTimeRange.length > 0);
   });
 
   it('adds time ranges when the active layers change', () => {
@@ -548,6 +556,6 @@ describe('TimelineAxis componentDidUpdate', () => {
         id: 'L1', cmrAvailability: true, startDate: '2020-01-01', visible: true,
       }],
     }));
-    expect(global.Worker).toHaveBeenCalled();
+    assert.ok(global.Worker.mock.callCount() > 0);
   });
 });

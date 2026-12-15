@@ -1,133 +1,154 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertEmptyDOMElement, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import CoordinatesDialog from './coordinates-dialog';
 
-jest.mock('copy-to-clipboard', () => jest.fn(() => Promise.resolve(true)));
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, onClick }) => (
-    <span data-testid={`icon-${icon}`} onClick={onClick} />
-  ),
-}));
-jest.mock('reactstrap', () => ({
-  UncontrolledTooltip: ({ children }) => <div>{children}</div>,
-}));
-jest.mock('./copy-tooltip', () => function MockCopyTooltip({ tooltipToggleTime }) {
-  return <div data-testid="copy-tooltip" data-toggle-time={tooltipToggleTime} />;
+mock.module('copy-to-clipboard', {
+  cache: true,
+  exports: { default: mock.fn(() => Promise.resolve(true)) },
 });
-jest.mock('./util', () => ({
-  getFormattedCoordinates: jest.fn(() => '34.0500, -118.2400'),
-}));
-jest.mock('../../util/util', () => ({
-  events: {
-    on: jest.fn(),
-    off: jest.fn(),
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, onClick }) => (
+      <span data-testid={`icon-${icon}`} onClick={onClick} />
+    ),
   },
-}));
-jest.mock('../../util/constants', () => ({
-  LOCATION_SEARCH_COORDINATE_FORMAT: 'location-search:coordinate-format',
-}));
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    UncontrolledTooltip: ({ children }) => <div>{children}</div>,
+  },
+});
+mock.module('./copy-tooltip', {
+  cache: true,
+  exports: {
+    default: function MockCopyTooltip({ tooltipToggleTime }) {
+      return <div data-testid="copy-tooltip" data-toggle-time={tooltipToggleTime} />;
+    },
+  },
+});
+mock.module('./util', {
+  cache: true,
+  exports: {
+    getFormattedCoordinates: mock.fn(() => '34.0500, -118.2400'),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    events: {
+      on: mock.fn(),
+      off: mock.fn(),
+    },
+  },
+});
+mock.module('../../util/constants', {
+  cache: true,
+  exports: {
+    LOCATION_SEARCH_COORDINATE_FORMAT: 'location-search:coordinate-format',
+  },
+});
 
-import copy from 'copy-to-clipboard';
-import { getFormattedCoordinates } from './util';
-import util from '../../util/util';
+const { default: CoordinatesDialog } = require('./coordinates-dialog');
+const copy = require('copy-to-clipboard');
+const { getFormattedCoordinates } = require('./util');
+const util = require('../../util/util');
 
 const defaultProps = {
   coordinates: [34.05, -118.24],
   title: 'Los Angeles, CA',
-  removeMarker: jest.fn(),
-  removeCoordinatesDialog: jest.fn(),
+  removeMarker: mock.fn(),
+  removeCoordinatesDialog: mock.fn(),
   isMobile: false,
   tooltipId: 'test-tooltip-id',
 };
 
 describe('CoordinatesDialog', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
-    getFormattedCoordinates.mockReturnValue('34.0500, -118.2400');
+    clearAllMocks();
+    useFakeTimers();
+    getFormattedCoordinates.mock.mockImplementation(() => '34.0500, -118.2400');
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   test('renders title and formatted coordinates', () => {
     const { getByText } = render(<CoordinatesDialog {...defaultProps} />);
-    expect(getByText('Los Angeles, CA')).toBeInTheDocument();
-    expect(getByText('34.0500, -118.2400')).toBeInTheDocument();
+    assertInDocument(getByText('Los Angeles, CA'));
+    assertInDocument(getByText('34.0500, -118.2400'));
   });
 
   test('renders without title when title prop is undefined', () => {
     const { container } = render(<CoordinatesDialog {...defaultProps} title={undefined} />);
     const titleEl = container.querySelector('.tooltip-coordinates-title');
-    expect(titleEl).toBeEmptyDOMElement();
+    assertEmptyDOMElement(titleEl);
   });
 
   test('registers and deregisters event listener for coordinate format changes', () => {
     const { unmount } = render(<CoordinatesDialog {...defaultProps} />);
-    expect(util.events.on).toHaveBeenCalledWith(
-      'location-search:coordinate-format',
-      expect.any(Function),
-    );
+    assertCalledWith(util.events.on, 'location-search:coordinate-format', match.any(Function));
     unmount();
-    expect(util.events.off).toHaveBeenCalledWith(
-      'location-search:coordinate-format',
-      expect.any(Function),
-    );
+    assertCalledWith(util.events.off, 'location-search:coordinate-format', match.any(Function));
   });
 
   test('calls getFormattedCoordinates on mount', () => {
     render(<CoordinatesDialog {...defaultProps} />);
-    expect(getFormattedCoordinates).toHaveBeenCalledWith([34.05, -118.24]);
+    assertCalledWith(getFormattedCoordinates, [34.05, -118.24]);
   });
 
   test('calls copy-to-clipboard and updates tooltipToggleTime when copy button is clicked', async () => {
     const { container } = render(<CoordinatesDialog {...defaultProps} />);
     act(() => {
-      jest.advanceTimersByTime(200);
+      mock.timers.tick(200);
     });
     const copyBtn = container.querySelector('#copy-coordinates-to-clipboard-button');
     await act(async () => {
       fireEvent.click(copyBtn);
       await Promise.resolve();
     });
-    expect(copy).toHaveBeenCalledWith('34.0500, -118.2400', { format: 'text/plain' });
+    assertCalledWith(copy, '34.0500, -118.2400', { format: 'text/plain' });
   });
 
   test('calls removeMarker prop when close button icon is clicked', () => {
-    const removeMarker = jest.fn();
+    const removeMarker = mock.fn();
     const { getByTestId } = render(
       <CoordinatesDialog {...defaultProps} removeMarker={removeMarker} />,
     );
     fireEvent.click(getByTestId('icon-times'));
-    expect(removeMarker).toHaveBeenCalledTimes(1);
+    assert.equal(removeMarker.mock.callCount(), 1);
   });
 
   test('calls removeCoordinatesDialog when minimize button icon is clicked', () => {
-    const removeCoordinatesDialog = jest.fn();
+    const removeCoordinatesDialog = mock.fn();
     const { getByTestId } = render(
       <CoordinatesDialog {...defaultProps} removeCoordinatesDialog={removeCoordinatesDialog} />,
     );
     fireEvent.click(getByTestId('icon-minus'));
-    expect(removeCoordinatesDialog).toHaveBeenCalledTimes(1);
+    assert.equal(removeCoordinatesDialog.mock.callCount(), 1);
   });
 
   test('shows CopyClipboardTooltip after 200ms', () => {
     const { queryByTestId } = render(<CoordinatesDialog {...defaultProps} />);
-    expect(queryByTestId('copy-tooltip')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('copy-tooltip'));
     act(() => {
-      jest.advanceTimersByTime(200);
+      mock.timers.tick(200);
     });
-    expect(queryByTestId('copy-tooltip')).toBeInTheDocument();
+    assertInDocument(queryByTestId('copy-tooltip'));
   });
 
   test('updateCoordinateFormat re-calls getFormattedCoordinates', () => {
     render(<CoordinatesDialog {...defaultProps} />);
-    const formatEventHandler = util.events.on.mock.calls[0][1];
-    getFormattedCoordinates.mockReturnValue('34°3\'0"N, 118°14\'24"W');
+    const formatEventHandler = util.events.on.mock.calls[0].arguments[1];
+    getFormattedCoordinates.mock.mockImplementation(() => '34°3\'0"N, 118°14\'24"W');
     act(() => { formatEventHandler(); });
-    expect(getFormattedCoordinates).toHaveBeenCalledTimes(2);
+    assert.equal(getFormattedCoordinates.mock.callCount(), 2);
   });
 });

@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   areaBgFill,
   solidBlackLineStroke,
@@ -8,28 +10,28 @@ import { Fill, Stroke, Style } from 'ol/style';
 
 describe('charting-area-of-interest-style', () => {
   it('should export areaBgFill as an instance of Fill', () => {
-    expect(areaBgFill).toBeDefined();
-    expect(areaBgFill).toBeInstanceOf(Fill);
+    assert.notEqual(areaBgFill, undefined);
+    assert.ok(areaBgFill instanceof Fill);
   });
 
   it('should export solidBlackLineStroke as an instance of Stroke', () => {
-    expect(solidBlackLineStroke).toBeDefined();
-    expect(solidBlackLineStroke).toBeInstanceOf(Stroke);
+    assert.notEqual(solidBlackLineStroke, undefined);
+    assert.ok(solidBlackLineStroke instanceof Stroke);
   });
 
   it('should export drawStyles array with correct styles', () => {
-    expect(drawStyles).toBeDefined();
-    expect(Array.isArray(drawStyles)).toBe(true);
-    expect(drawStyles.length).toBe(2);
-    expect(drawStyles[0]).toBeInstanceOf(Style);
-    expect(drawStyles[1]).toBeInstanceOf(Style);
+    assert.notEqual(drawStyles, undefined);
+    assert.equal(Array.isArray(drawStyles), true);
+    assert.equal(drawStyles.length, 2);
+    assert.ok(drawStyles[0] instanceof Style);
+    assert.ok(drawStyles[1] instanceof Style);
   });
 
   it('should export vectorStyles array with correct styles', () => {
-    expect(vectorStyles).toBeDefined();
-    expect(Array.isArray(vectorStyles)).toBe(true);
-    expect(vectorStyles.length).toBe(2);
-    expect(vectorStyles[0]).toBeInstanceOf(Style);
-    expect(vectorStyles[1]).toBeInstanceOf(Style);
+    assert.notEqual(vectorStyles, undefined);
+    assert.equal(Array.isArray(vectorStyles), true);
+    assert.equal(vectorStyles.length, 2);
+    assert.ok(vectorStyles[0] instanceof Style);
+    assert.ok(vectorStyles[1] instanceof Style);
   });
 });

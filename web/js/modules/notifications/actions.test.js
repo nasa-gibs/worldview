@@ -1,8 +1,11 @@
+import { describe, test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { TextEncoder, TextDecoder } from 'util';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import * as actions from './actions';
 import * as constants from './constants';
+import { mockFetch } from '#test/fetch';
 
 // jsdom polyfills
 global.TextEncoder = TextEncoder;
@@ -11,13 +14,15 @@ global.TextDecoder = TextDecoder;
 const middlewares = [thunk];
 const mockStore = configureMockStore(middlewares);
 const ERROR_MESSAGE = 'There was an error';
+let fetchMock;
+
 describe('Notification fetch action', () => {
   beforeEach(() => {
-    fetch.resetMocks();
+    fetchMock = mockFetch();
   });
   test('triggers start and success action types [notifications-actions-success]', () => {
     const loc = 'mock/';
-    fetch.mockResponseOnce(JSON.stringify(constants.MOCK_RESPONSE));
+    fetchMock.mockResponseOnce(JSON.stringify(constants.MOCK_RESPONSE));
     const expectedActions = [
       { type: constants.REQUEST_NOTIFICATIONS_START },
       {
@@ -29,12 +34,12 @@ describe('Notification fetch action', () => {
     return store
       .dispatch(actions.requestNotifications(loc))
       .then(() => {
-        expect(store.getActions()).toEqual(expectedActions);
+        assert.deepEqual(store.getActions(), expectedActions);
       });
   });
   test(`creates ${constants.REQUEST_NOTIFICATIONS_FAILURE} Action [notifications-actions-failure]`, () => {
     const loc = 'mock/';
-    fetch.mockRejectOnce(ERROR_MESSAGE);
+    fetchMock.mockRejectOnce(ERROR_MESSAGE);
     const expectedActions = [
       { type: constants.REQUEST_NOTIFICATIONS_START },
       {
@@ -46,7 +51,7 @@ describe('Notification fetch action', () => {
     return store
       .dispatch(actions.requestNotifications(loc))
       .catch(() => {
-        expect(store.getActions()).toEqual(expectedActions);
+        assert.deepEqual(store.getActions(), expectedActions);
       });
   });
 });
@@ -60,9 +65,7 @@ describe('Notification post-request actions [notifications-actions-post-request]
         type: constants.SET_NOTIFICATIONS,
         array: ['alerts', 'outages', 'messages'],
       };
-      expect(
-        actions.setNotifications(['alerts', 'outages', 'messages']),
-      ).toEqual(expectedAction);
+      assert.deepEqual(actions.setNotifications(['alerts', 'outages', 'messages']), expectedAction);
     },
   );
   test(
@@ -73,7 +76,7 @@ describe('Notification post-request actions [notifications-actions-post-request]
       const expectedAction = {
         type: constants.NOTIFICATIONS_SEEN,
       };
-      expect(actions.notificationsSeen()).toEqual(expectedAction);
+      assert.deepEqual(actions.notificationsSeen(), expectedAction);
     },
   );
 });

@@ -1,38 +1,46 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, match } from '#test/assert';
+import { assertHasAttribute, assertHasClass, assertHasStyle, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import DevTestButton from './dev-test-button';
-import DevTestModal from './dev-test-modal';
 
-jest.mock('reactstrap', () => ({
-  Button: ({
-    children, onClick, color, style,
-  }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      data-color={color}
-      style={style}
-      data-testid="dev-test-button"
-    >
-      {children}
-    </button>
-  ),
-}));
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({
+      children, onClick, color, style,
+    }) => (
+      <button
+        type="button"
+        onClick={onClick}
+        data-color={color}
+        style={style}
+        data-testid="dev-test-button"
+      >
+        {children}
+      </button>
+    ),
+  },
+});
+mock.module('./dev-test-modal', { cache: true, exports: { default: 'DevTestModal' } });
+mock.module('../../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    toggleCustomContent: mock.fn((key, options) => ({
+      type: 'TOGGLE_CUSTOM_CONTENT',
+      key,
+      options,
+    })),
+  },
+});
 
-jest.mock('./dev-test-modal', () => 'DevTestModal');
-
-jest.mock('../../../modules/modal/actions', () => ({
-  toggleCustomContent: jest.fn((key, options) => ({
-    type: 'TOGGLE_CUSTOM_CONTENT',
-    key,
-    options,
-  })),
-}));
-
-import { toggleCustomContent } from '../../../modules/modal/actions';
+const { default: DevTestButton } = require('./dev-test-button');
+const DevTestModal = require('./dev-test-modal');
+const { toggleCustomContent } = require('../../../modules/modal/actions');
 
 const mockStore = configureMockStore();
 
@@ -48,42 +56,42 @@ function renderComponent() {
 
 describe('DevTestButton', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('Rendering', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders the "Open Test Menu" button', () => {
       renderComponent();
-      expect(screen.getByTestId('dev-test-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('dev-test-button'));
     });
 
     it('renders the button with the correct label', () => {
       renderComponent();
-      expect(screen.getByText('Open Test Menu')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Open Test Menu'));
     });
 
     it('renders the button with color "primary"', () => {
       renderComponent();
-      expect(screen.getByTestId('dev-test-button')).toHaveAttribute('data-color', 'primary');
+      assertHasAttribute(screen.getByTestId('dev-test-button'), 'data-color', 'primary');
     });
 
     it('renders the button with zIndex 999', () => {
       renderComponent();
-      expect(screen.getByTestId('dev-test-button')).toHaveStyle({ zIndex: '999' });
+      assertHasStyle(screen.getByTestId('dev-test-button'), { zIndex: '999' });
     });
 
     it('renders the outer wrapper with the correct id', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#dev-block')).toBeInTheDocument();
+      assertInDocument(container.querySelector('#dev-block'));
     });
 
     it('renders the outer wrapper with correct classes', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#dev-block')).toHaveClass('d-flex', 'justify-content-center');
+      assertHasClass(container.querySelector('#dev-block'), 'd-flex', 'justify-content-center');
     });
   });
 
@@ -91,105 +99,95 @@ describe('DevTestButton', () => {
     it('dispatches toggleCustomContent when the button is clicked', () => {
       const { store } = renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'TOGGLE_CUSTOM_CONTENT' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'TOGGLE_CUSTOM_CONTENT' }));
     });
 
     it('calls toggleCustomContent with the key "DEV_TEST_MENU"', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith('DEV_TEST_MENU', expect.anything());
+      assertCalledWith(toggleCustomContent, 'DEV_TEST_MENU', match.anything());
     });
 
     it('calls toggleCustomContent with headerText "Dev Test Menu"', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ headerText: 'Dev Test Menu' }),
-      );
+      assertCalledWith(toggleCustomContent, match.anything(), match.objectContaining({ headerText: 'Dev Test Menu' }));
     });
 
     it('calls toggleCustomContent with backdrop: false', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ backdrop: false }),
+      assertCalledWith(
+        toggleCustomContent,
+        match.anything(),
+        match.objectContaining({ backdrop: false }),
       );
     });
 
     it('calls toggleCustomContent with the DevTestModal as bodyComponent', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ bodyComponent: DevTestModal }),
+      assertCalledWith(
+        toggleCustomContent,
+        match.anything(),
+        match.objectContaining({ bodyComponent: DevTestModal }),
       );
     });
 
     it('calls toggleCustomContent with the correct wrapClassName', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ wrapClassName: 'clickable-behind-modal' }),
-      );
+      assertCalledWith(toggleCustomContent, match.anything(), match.objectContaining({ wrapClassName: 'clickable-behind-modal' }));
     });
 
     it('calls toggleCustomContent with the correct modalClassName', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ modalClassName: 'sidebar-modal layer-settings-modal' }),
-      );
+      assertCalledWith(toggleCustomContent, match.anything(), match.objectContaining({ modalClassName: 'sidebar-modal layer-settings-modal' }));
     });
 
     it('calls toggleCustomContent with timeout 150', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ timeout: 150 }),
+      assertCalledWith(
+        toggleCustomContent,
+        match.anything(),
+        match.objectContaining({ timeout: 150 }),
       );
     });
 
     it('calls toggleCustomContent with size "lg"', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ size: 'lg' }),
-      );
+      assertCalledWith(toggleCustomContent, match.anything(), match.objectContaining({ size: 'lg' }));
     });
 
     it('calls toggleCustomContent with an empty bodyComponentProps object', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(toggleCustomContent).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ bodyComponentProps: {} }),
+      assertCalledWith(
+        toggleCustomContent,
+        match.anything(),
+        match.objectContaining({ bodyComponentProps: {} }),
       );
     });
 
     it('dispatches exactly one action when clicked', () => {
       const { store } = renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(store.getActions()).toHaveLength(1);
+      assert.equal(store.getActions().length, 1);
     });
 
     it('dispatches toggleCustomContent once per click', () => {
       const { store } = renderComponent();
       fireEvent.click(screen.getByTestId('dev-test-button'));
       fireEvent.click(screen.getByTestId('dev-test-button'));
-      expect(store.getActions()).toHaveLength(2);
+      assert.equal(store.getActions().length, 2);
     });
 
     it('does not dispatch before the button is clicked', () => {
       const { store } = renderComponent();
-      expect(store.getActions()).toHaveLength(0);
+      assert.equal(store.getActions().length, 0);
     });
   });
 });

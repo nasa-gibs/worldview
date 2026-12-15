@@ -10,23 +10,44 @@
  */
 
 // ─── Mocks (must be before any import that triggers them) ──────────────────
-jest.mock('lodash', () => ({
-  each: (collection, fn) => collection.forEach(fn),
-}));
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import {
+  mockImplementationOnce,
+  rejects,
+  resolves,
+  restoreAllMocks,
+  returns,
+  useFakeTimers,
+} from '#test/mock';
 
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    each: (collection, fn) => collection.forEach(fn),
+  },
+});
 // Give TileLayer a real constructor so `instanceof` works in the source file
-jest.mock('ol/layer/Tile', () => {
-  function MockTileLayer() {}
-  return MockTileLayer;
+mock.module('ol/layer/Tile', {
+  cache: true,
+  exports: {
+    default: (() => {
+      function MockTileLayer() {}
+      return MockTileLayer;
+    })(),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transformExtent: mock.fn((extent) => extent),
+  },
 });
 
-jest.mock('ol/proj', () => ({
-  transformExtent: jest.fn((extent) => extent),
-}));
-
 // ─── Imports ───────────────────────────────────────────────────────────────
-import TileLayer from 'ol/layer/Tile';
-import {
+const TileLayer = require('ol/layer/Tile');
+const {
   clearLayers,
   countTiles,
   countTilesForSpecifiedLayers,
@@ -39,7 +60,7 @@ import {
   compareSubdailyDates,
   formatSelectedDate,
   loadLayersWithSlots,
-} from './util';
+} = require('./util');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Factory / helper utilities
@@ -101,7 +122,7 @@ function buildPlainLayer(id = 'plain') {
  */
 function buildFakeUI(layers = []) {
   const layerArray = [...layers];
-  const removeLayer = jest.fn((l) => {
+  const removeLayer = mock.fn((l) => {
     const idx = layerArray.indexOf(l);
     if (idx !== -1) layerArray.splice(idx, 1);
   });
@@ -120,7 +141,7 @@ function buildFakeUI(layers = []) {
       getSize: () => [800, 600],
       getView: () => fakeView,
     },
-    cache: { clear: jest.fn() },
+    cache: { clear: mock.fn() },
   };
 }
 
@@ -130,7 +151,7 @@ function buildFakeUI(layers = []) {
  */
 function buildMapUI(initialLayers = []) {
   const arr = [...initialLayers];
-  const insertAt = jest.fn((index, layer) => arr.splice(index, 0, layer));
+  const insertAt = mock.fn((index, layer) => arr.splice(index, 0, layer));
   return {
     getLayers: () => ({
       getArray: () => arr,
@@ -152,17 +173,17 @@ describe('clearLayers', () => {
 
     clearLayers(ui);
 
-    expect(ui.selected.removeLayer).toHaveBeenCalledTimes(2);
-    expect(ui.selected.removeLayer).toHaveBeenCalledWith(layerA);
-    expect(ui.selected.removeLayer).toHaveBeenCalledWith(layerB);
-    expect(ui.cache.clear).toHaveBeenCalledTimes(1);
+    assert.equal(ui.selected.removeLayer.mock.callCount(), 2);
+    assertCalledWith(ui.selected.removeLayer, layerA);
+    assertCalledWith(ui.selected.removeLayer, layerB);
+    assert.equal(ui.cache.clear.mock.callCount(), 1);
   });
 
   it('still calls cache.clear when there are no layers', () => {
     const ui = buildFakeUI([]);
     clearLayers(ui);
-    expect(ui.selected.removeLayer).not.toHaveBeenCalled();
-    expect(ui.cache.clear).toHaveBeenCalledTimes(1);
+    assert.equal(ui.selected.removeLayer.mock.callCount(), 0);
+    assert.equal(ui.cache.clear.mock.callCount(), 1);
   });
 });
 
@@ -171,7 +192,7 @@ describe('clearLayers', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 describe('countTiles', () => {
   it('returns zeros when the map has no layers', () => {
-    expect(countTiles(buildFakeUI([]))).toEqual({
+    assert.deepEqual(countTiles(buildFakeUI([])), {
       totalExpectedTileCount: 0,
       totalLoadedTileCount: 0,
     });
@@ -183,8 +204,8 @@ describe('countTiles', () => {
     const layer = buildTileLayer({ loadedCount: 3, errorCount: 2 });
     const result = countTiles(buildFakeUI([layer]));
 
-    expect(result.totalLoadedTileCount).toBe(3);
-    expect(result.totalExpectedTileCount).toBe(5);
+    assert.equal(result.totalLoadedTileCount, 3);
+    assert.equal(result.totalExpectedTileCount, 5);
   });
 
   it('aggregates counts across multiple TileLayers', () => {
@@ -192,8 +213,8 @@ describe('countTiles', () => {
     const l2 = buildTileLayer({ id: 'l2', loadedCount: 4, errorCount: 3 });
     const result = countTiles(buildFakeUI([l1, l2]));
 
-    expect(result.totalLoadedTileCount).toBe(5);
-    expect(result.totalExpectedTileCount).toBe(8);
+    assert.equal(result.totalLoadedTileCount, 5);
+    assert.equal(result.totalExpectedTileCount, 8);
   });
 
   it('recursively processes sub-layers inside a group layer', () => {
@@ -201,15 +222,15 @@ describe('countTiles', () => {
     const group = buildGroupLayer('g', [child]);
     const result = countTiles(buildFakeUI([group]));
 
-    expect(result.totalLoadedTileCount).toBe(2);
-    expect(result.totalExpectedTileCount).toBe(3);
+    assert.equal(result.totalLoadedTileCount, 2);
+    assert.equal(result.totalExpectedTileCount, 3);
   });
 
   it('ignores plain layers that are neither TileLayer nor group', () => {
     const plain = buildPlainLayer('p');
     const result = countTiles(buildFakeUI([plain]));
 
-    expect(result).toEqual({ totalExpectedTileCount: 0, totalLoadedTileCount: 0 });
+    assert.deepEqual(result, { totalExpectedTileCount: 0, totalLoadedTileCount: 0 });
   });
 
   it('handles a mix of TileLayer, group, and plain layers', () => {
@@ -220,14 +241,14 @@ describe('countTiles', () => {
 
     const result = countTiles(buildFakeUI([tile, group, plain]));
 
-    expect(result.totalLoadedTileCount).toBe(3);
-    expect(result.totalExpectedTileCount).toBe(4);
+    assert.equal(result.totalLoadedTileCount, 3);
+    assert.equal(result.totalExpectedTileCount, 4);
   });
 
   it('uses the view projection as fallback when source has no projection', () => {
     // buildFakeSource defaults projection to null → triggers fallback in processTileLayer
     const layer = buildTileLayer({ loadedCount: 1, errorCount: 0 });
-    expect(() => countTiles(buildFakeUI([layer]))).not.toThrow();
+    assert.doesNotThrow(() => countTiles(buildFakeUI([layer])));
   });
 });
 
@@ -239,7 +260,7 @@ describe('countTilesForSpecifiedLayers', () => {
     const layer = buildTileLayer({ id: 'layerA', loadedCount: 5 });
     const result = countTilesForSpecifiedLayers(buildFakeUI([layer]), ['layerB']);
 
-    expect(result).toEqual({ totalExpectedTileCount: 0, totalLoadedTileCount: 0 });
+    assert.deepEqual(result, { totalExpectedTileCount: 0, totalLoadedTileCount: 0 });
   });
 
   it('counts tiles only for specified layer ids', () => {
@@ -247,8 +268,8 @@ describe('countTilesForSpecifiedLayers', () => {
     const layerB = buildTileLayer({ id: 'layerB', loadedCount: 10, errorCount: 5 });
     const result = countTilesForSpecifiedLayers(buildFakeUI([layerA, layerB]), ['layerA']);
 
-    expect(result.totalLoadedTileCount).toBe(3);
-    expect(result.totalExpectedTileCount).toBe(4);
+    assert.equal(result.totalLoadedTileCount, 3);
+    assert.equal(result.totalExpectedTileCount, 4);
   });
 
   it('aggregates counts for multiple specified layer ids', () => {
@@ -260,8 +281,8 @@ describe('countTilesForSpecifiedLayers', () => {
       ['layerA', 'layerB'],
     );
 
-    expect(result.totalLoadedTileCount).toBe(3);
-    expect(result.totalExpectedTileCount).toBe(4);
+    assert.equal(result.totalLoadedTileCount, 3);
+    assert.equal(result.totalExpectedTileCount, 4);
   });
 
   it('processes sub-layers inside a matched group layer', () => {
@@ -269,8 +290,8 @@ describe('countTilesForSpecifiedLayers', () => {
     const group = buildGroupLayer('myGroup', [child]);
     const result = countTilesForSpecifiedLayers(buildFakeUI([group]), ['myGroup']);
 
-    expect(result.totalLoadedTileCount).toBe(4);
-    expect(result.totalExpectedTileCount).toBe(4);
+    assert.equal(result.totalLoadedTileCount, 4);
+    assert.equal(result.totalExpectedTileCount, 4);
   });
 });
 
@@ -281,41 +302,41 @@ describe('convertTimestamp', () => {
   it('adds 4 hours to the time', () => {
     // 08:00 + 4h = 12:00
     const result = convertTimestamp('2024-03-15T08:00:00');
-    expect(result).toMatch(/T12:00:00$/);
+    assert.match(result, /T12:00:00$/);
   });
 
   it('rounds minutes DOWN to the nearest multiple of 10', () => {
     // 08:23 + 4h = 12:23 → rounded minutes = 20
     const result = convertTimestamp('2024-03-15T08:23:45');
-    expect(result).toBe('2024-03-15T12:20:00');
+    assert.equal(result, '2024-03-15T12:20:00');
   });
 
   it('leaves minutes that are already a multiple of 10 unchanged', () => {
     // 06:30 + 4h = 10:30
     const result = convertTimestamp('2024-06-01T06:30:00');
-    expect(result).toBe('2024-06-01T10:30:00');
+    assert.equal(result, '2024-06-01T10:30:00');
   });
 
   it('rounds minutes 59 down to 50', () => {
     // 19:59 + 4h = 23:59 → rounded = 50
     const result = convertTimestamp('2024-03-10T19:59:00');
-    expect(result).toBe('2024-03-10T23:50:00');
+    assert.equal(result, '2024-03-10T23:50:00');
   });
 
   it('always sets seconds to 00', () => {
     const result = convertTimestamp('2024-04-20T10:05:55');
-    expect(result).toMatch(/:00$/);
+    assert.match(result, /:00$/);
   });
 
   it('handles midnight roll-over to the next day', () => {
     // 21:00 + 4h = 2024-01-02T01:00
     const result = convertTimestamp('2024-01-01T21:00:00');
-    expect(result).toBe('2024-01-02T01:00:00');
+    assert.equal(result, '2024-01-02T01:00:00');
   });
 
   it('returns a string in YYYY-MM-DDTHH:MM:00 format', () => {
     const result = convertTimestamp('2024-05-10T08:23:00');
-    expect(result).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00$/);
+    assert.match(result, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00$/);
   });
 });
 
@@ -325,29 +346,29 @@ describe('convertTimestamp', () => {
 describe('formatDate', () => {
   it('returns a midnight timestamp when hasSubdailyLayers is false', () => {
     const result = formatDate('2024-05-10T14:30:00', false);
-    expect(result).toBe('2024-05-10T00:00:00');
+    assert.equal(result, '2024-05-10T00:00:00');
   });
 
   it('returns a midnight timestamp when hasSubdailyLayers is omitted', () => {
     const result = formatDate('2024-07-04T18:00:00');
-    expect(result).toBe('2024-07-04T00:00:00');
+    assert.equal(result, '2024-07-04T00:00:00');
   });
 
   it('returns a timezone-adjusted subdaily timestamp when hasSubdailyLayers is true', () => {
     // 08:23:00 → convertTimestamp → +4h = 12:20:00
     const result = formatDate('2024-05-10T08:23:00', true);
-    expect(result).toBe('2024-05-10T12:20:00');
+    assert.equal(result, '2024-05-10T12:20:00');
   });
 
   it('correctly routes through convertTimestamp for subdaily layers', () => {
     // 06:00 + 4h = 10:00, minutes are 0 → no rounding needed
     const result = formatDate('2024-01-01T06:00:00', true);
-    expect(result).toBe('2024-01-01T10:00:00');
+    assert.equal(result, '2024-01-01T10:00:00');
   });
 
   it('zero-pads single-digit months and days', () => {
     const result = formatDate('2024-01-05T00:00:00', false);
-    expect(result).toBe('2024-01-05T00:00:00');
+    assert.equal(result, '2024-01-05T00:00:00');
   });
 });
 
@@ -358,11 +379,11 @@ describe('weekAgo', () => {
   it('returns a date exactly 7 days (604 800 000 ms) before the input', () => {
     const input = '2024-05-14T00:00:00';
     const diff = new Date(input) - new Date(weekAgo(input));
-    expect(diff).toBe(7 * 24 * 60 * 60 * 1000);
+    assert.equal(diff, 7 * 24 * 60 * 60 * 1000);
   });
 
   it('returns a string', () => {
-    expect(typeof weekAgo('2024-01-01')).toBe('string');
+    assert.equal(typeof weekAgo('2024-01-01'), 'string');
   });
 });
 
@@ -373,19 +394,19 @@ describe('threeHoursAgo', () => {
   it('returns a date exactly 3 hours before the input', () => {
     const input = '2024-05-14T12:00:00';
     const diff = new Date(input) - new Date(threeHoursAgo(input));
-    expect(diff).toBe(3 * 60 * 60 * 1000);
+    assert.equal(diff, 3 * 60 * 60 * 1000);
   });
 
   it('returns a string', () => {
-    expect(typeof threeHoursAgo('2024-01-01T06:00:00')).toBe('string');
+    assert.equal(typeof threeHoursAgo('2024-01-01T06:00:00'), 'string');
   });
 
   it('handles midnight roll-back to the previous day', () => {
     const input = '2024-06-01T02:00:00';
     const result = new Date(threeHoursAgo(input));
     // 02:00 − 3h = 23:00 the day before
-    expect(result.getDate()).toBe(31);   // May 31
-    expect(result.getHours()).toBe(23);
+    assert.equal(result.getDate(), 31);   // May 31
+    assert.equal(result.getHours(), 23);
   });
 });
 
@@ -396,19 +417,19 @@ describe('twentySevenHoursAgo', () => {
   it('returns a date exactly 27 hours before the input', () => {
     const input = '2024-05-14T12:00:00';
     const diff = new Date(input) - new Date(twentySevenHoursAgo(input));
-    expect(diff).toBe(27 * 60 * 60 * 1000);
+    assert.equal(diff, 27 * 60 * 60 * 1000);
   });
 
   it('returns a string', () => {
-    expect(typeof twentySevenHoursAgo('2024-01-01T06:00:00')).toBe('string');
+    assert.equal(typeof twentySevenHoursAgo('2024-01-01T06:00:00'), 'string');
   });
 
   it('crosses a day boundary correctly', () => {
     const input = '2024-06-02T03:00:00';
     const result = new Date(twentySevenHoursAgo(input));
     // 03:00 June 2 − 27h = 00:00 June 1
-    expect(result.getDate()).toBe(1);
-    expect(result.getHours()).toBe(0);
+    assert.equal(result.getDate(), 1);
+    assert.equal(result.getHours(), 0);
   });
 });
 
@@ -417,24 +438,24 @@ describe('twentySevenHoursAgo', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 describe('compareDailyDates', () => {
   it('returns true when selectedDate is one day after lastDateToCheck', () => {
-    expect(compareDailyDates('2024-05-10', '2024-05-11')).toBe(true);
+    assert.equal(compareDailyDates('2024-05-10', '2024-05-11'), true);
   });
 
   it('returns false when selectedDate equals lastDateToCheck (same calendar day)', () => {
-    expect(compareDailyDates('2024-05-10', '2024-05-10')).toBe(false);
+    assert.equal(compareDailyDates('2024-05-10', '2024-05-10'), false);
   });
 
   it('returns false when selectedDate is before lastDateToCheck', () => {
-    expect(compareDailyDates('2024-05-10', '2024-05-09')).toBe(false);
+    assert.equal(compareDailyDates('2024-05-10', '2024-05-09'), false);
   });
 
   it('zeroes out time so two timestamps on the same day are equal (false)', () => {
     // Even though the times differ the calendar day is the same
-    expect(compareDailyDates('2024-05-10T00:00:01', '2024-05-10T23:59:59')).toBe(false);
+    assert.equal(compareDailyDates('2024-05-10T00:00:01', '2024-05-10T23:59:59'), false);
   });
 
   it('returns true when selected is a later calendar day even with earlier time', () => {
-    expect(compareDailyDates('2024-05-10T23:59:59', '2024-05-11T00:00:00')).toBe(true);
+    assert.equal(compareDailyDates('2024-05-10T23:59:59', '2024-05-11T00:00:00'), true);
   });
 });
 
@@ -444,28 +465,28 @@ describe('compareDailyDates', () => {
 describe('compareSubdailyDates', () => {
   it('returns true when the hour difference is exactly 3', () => {
     // selected(09) - last(06) = 3 → hourDifference = 3 ≤ 3 → true
-    expect(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T09:00:00')).toBe(true);
+    assert.equal(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T09:00:00'), true);
   });
 
   it('returns true when the hour difference is less than 3', () => {
-    expect(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T07:00:00')).toBe(true);
+    assert.equal(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T07:00:00'), true);
   });
 
   it('returns true when both dates have the same hour (difference = 0)', () => {
-    expect(compareSubdailyDates('2024-01-01T10:00:00', '2024-01-01T10:00:00')).toBe(true);
+    assert.equal(compareSubdailyDates('2024-01-01T10:00:00', '2024-01-01T10:00:00'), true);
   });
 
   it('returns false when the hour difference is greater than 3', () => {
     // selected(11) - last(06) = 5 → false
-    expect(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T11:00:00')).toBe(false);
+    assert.equal(compareSubdailyDates('2024-01-01T06:00:00', '2024-01-01T11:00:00'), false);
   });
 
   it('handles the 24-hour wraparound: last=23, selected=01 → diff=2 → true', () => {
-    expect(compareSubdailyDates('2024-01-01T23:00:00', '2024-01-02T01:00:00')).toBe(true);
+    assert.equal(compareSubdailyDates('2024-01-01T23:00:00', '2024-01-02T01:00:00'), true);
   });
 
   it('handles the 24-hour wraparound: last=20, selected=01 → diff=5 → false', () => {
-    expect(compareSubdailyDates('2024-01-01T20:00:00', '2024-01-02T01:00:00')).toBe(false);
+    assert.equal(compareSubdailyDates('2024-01-01T20:00:00', '2024-01-02T01:00:00'), false);
   });
 });
 
@@ -474,21 +495,21 @@ describe('compareSubdailyDates', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 describe('formatSelectedDate', () => {
   it('formats an ISO date string to YYYY-MM-DD', () => {
-    expect(formatSelectedDate('2024-08-25T14:30:00')).toBe('2024-08-25');
+    assert.equal(formatSelectedDate('2024-08-25T14:30:00'), '2024-08-25');
   });
 
   it('zero-pads single-digit months and days', () => {
-    expect(formatSelectedDate('2024-01-05T00:00:00')).toBe('2024-01-05');
+    assert.equal(formatSelectedDate('2024-01-05T00:00:00'), '2024-01-05');
   });
 
   it('discards the time component entirely', () => {
     const result = formatSelectedDate('2024-12-31T23:59:59');
-    expect(result).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(result).toBe('2024-12-31');
+    assert.match(result, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(result, '2024-12-31');
   });
 
   it('works for the first day of the year', () => {
-    expect(formatSelectedDate('2024-01-01T00:00:00')).toBe('2024-01-01');
+    assert.equal(formatSelectedDate('2024-01-01T00:00:00'), '2024-01-01');
   });
 });
 
@@ -497,10 +518,10 @@ describe('formatSelectedDate', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 describe('loadLayersWithSlots', () => {
   // Use fake timers so the yieldToMain setTimeout resolves under our control
-  beforeEach(() => jest.useFakeTimers());
+  beforeEach(() => useFakeTimers());
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    mock.timers.reset();
+    restoreAllMocks();
   });
 
   /**
@@ -508,9 +529,9 @@ describe('loadLayersWithSlots', () => {
    * Repeating the flush a couple of times ensures nested async chains resolve.
    */
   const flushAll = async () => {
-    jest.runAllTimers();
+    mock.timers.runAll();
     await Promise.resolve();
-    jest.runAllTimers();
+    mock.timers.runAll();
     await Promise.resolve();
   };
 
@@ -518,22 +539,22 @@ describe('loadLayersWithSlots', () => {
   describe('when defs is empty or falsy', () => {
     it('returns { layers: [], results: [] } for undefined defs', async () => {
       const result = await loadLayersWithSlots({ defs: undefined });
-      expect(result).toEqual({ layers: [], results: [] });
+      assert.deepEqual(result, { layers: [], results: [] });
     });
 
     it('returns { layers: [], results: [] } for an empty array', async () => {
       const result = await loadLayersWithSlots({ defs: [] });
-      expect(result).toEqual({ layers: [], results: [] });
+      assert.deepEqual(result, { layers: [], results: [] });
     });
 
     it('calls updateLayerVisibilities when defs is empty', async () => {
-      const updateLayerVisibilities = jest.fn();
+      const updateLayerVisibilities = mock.fn();
       await loadLayersWithSlots({ defs: [], updateLayerVisibilities });
-      expect(updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('does NOT throw when updateLayerVisibilities is omitted and defs is empty', async () => {
-      await expect(loadLayersWithSlots({ defs: [] })).resolves.toBeDefined();
+      assert.notEqual(await loadLayersWithSlots({ defs: [] }), undefined);
     });
   });
 
@@ -541,7 +562,7 @@ describe('loadLayersWithSlots', () => {
   describe('successful layer creation', () => {
     it('returns created layers in the result', async () => {
       const fakeLayer = { wv: { id: 'l1' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l1' }],
@@ -551,14 +572,14 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       const result = await promise;
 
-      expect(result.layers).toHaveLength(1);
-      expect(result.layers[0]).toBe(fakeLayer);
-      expect(result.results).toEqual([]);
+      assert.equal(result.layers.length, 1);
+      assert.equal(result.layers[0], fakeLayer);
+      assert.deepEqual(result.results, []);
     });
 
     it('inserts the layer into the map via mapUI.getLayers().insertAt()', async () => {
       const fakeLayer = { wv: { id: 'l1' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
       const mapUI = buildMapUI();
 
       const promise = loadLayersWithSlots({
@@ -570,17 +591,18 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(mapUI.insertAt).toHaveBeenCalledTimes(1);
-      expect(mapUI.insertAt).toHaveBeenCalledWith(0, fakeLayer);
+      assert.equal(mapUI.insertAt.mock.callCount(), 1);
+      assertCalledWith(mapUI.insertAt, 0, fakeLayer);
     });
 
     it('inserts multiple layers and calls updateLayerVisibilities after each insertion', async () => {
       const layerA = { wv: { id: 'layerA' } };
       const layerB = { wv: { id: 'layerB' } };
-      const createLayer = jest.fn()
-        .mockResolvedValueOnce(layerA)
-        .mockResolvedValueOnce(layerB);
-      const updateLayerVisibilities = jest.fn();
+      const createLayer = mockImplementationOnce(
+        mockImplementationOnce(mock.fn(), resolves(layerA)),
+        resolves(layerB),
+      );
+      const updateLayerVisibilities = mock.fn();
       const mapUI = buildMapUI();
 
       const promise = loadLayersWithSlots({
@@ -594,13 +616,13 @@ describe('loadLayersWithSlots', () => {
       await promise;
 
       // Called once per successful insertion + once at the end
-      expect(updateLayerVisibilities.mock.calls.length).toBeGreaterThanOrEqual(2);
+      assert.ok(updateLayerVisibilities.mock.callCount() >= 2);
     });
 
     it('calls updateLayerVisibilities once at the end of a non-superseded operation', async () => {
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
-      const updateLayerVisibilities = jest.fn();
+      const createLayer = mock.fn(resolves(fakeLayer));
+      const updateLayerVisibilities = mock.fn();
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -612,7 +634,7 @@ describe('loadLayersWithSlots', () => {
       await promise;
 
       // The final updateLayerVisibilities call happens after allSettled
-      expect(updateLayerVisibilities).toHaveBeenCalled();
+      assert.ok(updateLayerVisibilities.mock.callCount() > 0);
     });
 
     it('computes the correct insertIndex based on existing layers in the map', async () => {
@@ -620,9 +642,10 @@ describe('loadLayersWithSlots', () => {
       // When layerB is inserted, layerA is already present → insertIndex should be 1.
       const layerA = { wv: { id: 'layerA' } };
       const layerB = { wv: { id: 'layerB' } };
-      const createLayer = jest.fn()
-        .mockResolvedValueOnce(layerA)
-        .mockResolvedValueOnce(layerB);
+      const createLayer = mockImplementationOnce(
+        mockImplementationOnce(mock.fn(), resolves(layerA)),
+        resolves(layerB),
+      );
       const mapUI = buildMapUI();
 
       const promise = loadLayersWithSlots({
@@ -635,16 +658,16 @@ describe('loadLayersWithSlots', () => {
       await promise;
 
       // First call inserts layerA at index 0 (no prior layers)
-      expect(mapUI.insertAt.mock.calls[0]).toEqual([0, layerA]);
+      assert.deepEqual(mapUI.insertAt.mock.calls[0].arguments, [0, layerA]);
       // Second call inserts layerB at index 1 (layerA is already present below it)
-      expect(mapUI.insertAt.mock.calls[1]).toEqual([1, layerB]);
+      assert.deepEqual(mapUI.insertAt.mock.calls[1].arguments, [1, layerB]);
     });
   });
 
   // ── createLayer returns null/falsy ──────────────────────────────────────
   describe('when createLayer returns null', () => {
     it('does not insert into the map and excludes null from returned layers', async () => {
-      const createLayer = jest.fn().mockResolvedValue(null);
+      const createLayer = mock.fn(resolves(null));
       const mapUI = buildMapUI();
 
       const promise = loadLayersWithSlots({
@@ -656,8 +679,8 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       const result = await promise;
 
-      expect(mapUI.insertAt).not.toHaveBeenCalled();
-      expect(result.layers).toHaveLength(0);
+      assert.equal(mapUI.insertAt.mock.callCount(), 0);
+      assert.equal(result.layers.length, 0);
     });
   });
 
@@ -665,8 +688,8 @@ describe('loadLayersWithSlots', () => {
   describe('getLayerOptions', () => {
     it('passes options returned by getLayerOptions to createLayer', async () => {
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
-      const getLayerOptions = jest.fn().mockReturnValue({ opacity: 0.5 });
+      const createLayer = mock.fn(resolves(fakeLayer));
+      const getLayerOptions = mock.fn(returns({ opacity: 0.5 }));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -677,13 +700,13 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(getLayerOptions).toHaveBeenCalledWith({ id: 'l' });
-      expect(createLayer).toHaveBeenCalledWith({ id: 'l' }, { opacity: 0.5 });
+      assertCalledWith(getLayerOptions, { id: 'l' });
+      assertCalledWith(createLayer, { id: 'l' }, { opacity: 0.5 });
     });
 
     it('passes an empty object to createLayer when getLayerOptions is not provided', async () => {
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -693,18 +716,16 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(createLayer).toHaveBeenCalledWith({ id: 'l' }, {});
+      assertCalledWith(createLayer, { id: 'l' }, {});
     });
   });
 
   // ── error handling ──────────────────────────────────────────────────────
   describe('when createLayer throws / rejects', () => {
     it('logs a console.warn and still returns any successful layers', async () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const consoleSpy = mock.method(console, 'warn', () => {});
       const goodLayer = { wv: { id: 'good' } };
-      const createLayer = jest.fn()
-        .mockRejectedValueOnce(new Error('boom'))
-        .mockResolvedValueOnce(goodLayer);
+      const createLayer = mockImplementationOnce(mockImplementationOnce(mock.fn(), rejects(new Error('boom'))), resolves(goodLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'bad' }, { id: 'good' }],
@@ -714,16 +735,13 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       const result = await promise;
 
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('bad'),
-        expect.any(Error),
-      );
-      expect(result.layers).toContain(goodLayer);
+      assertCalledWith(consoleSpy, match.stringContaining('bad'), match.any(Error));
+      assert.ok(result.layers.includes(goodLayer));
     });
 
     it('returns an empty layers array when all layers fail', async () => {
-      jest.spyOn(console, 'warn').mockImplementation(() => {});
-      const createLayer = jest.fn().mockRejectedValue(new Error('all fail'));
+      mock.method(console, 'warn', () => {});
+      const createLayer = mock.fn(rejects(new Error('all fail')));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'a' }, { id: 'b' }],
@@ -733,7 +751,7 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       const result = await promise;
 
-      expect(result.layers).toHaveLength(0);
+      assert.equal(result.layers.length, 0);
     });
   });
 
@@ -741,8 +759,8 @@ describe('loadLayersWithSlots', () => {
   describe('queue support', () => {
     it('delegates task execution to queue.add when a queue is provided', async () => {
       const fakeLayer = { wv: { id: 'q' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
-      const queue = { add: jest.fn((fn) => fn()) };
+      const createLayer = mock.fn(resolves(fakeLayer));
+      const queue = { add: mock.fn((fn) => fn()) };
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'q' }],
@@ -753,12 +771,12 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(queue.add).toHaveBeenCalledTimes(1);
+      assert.equal(queue.add.mock.callCount(), 1);
     });
 
     it('calls task directly (no queue.add) when queue is not provided', async () => {
       const fakeLayer = { wv: { id: 'noQ' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'noQ' }],
@@ -769,16 +787,16 @@ describe('loadLayersWithSlots', () => {
       const result = await promise;
 
       // If we get here with a layer, the task ran directly
-      expect(result.layers).toHaveLength(1);
+      assert.equal(result.layers.length, 1);
     });
   });
 
   // ── skipYield ───────────────────────────────────────────────────────────
   describe('skipYield behaviour', () => {
     it('does NOT call setTimeout when skipYield is true', async () => {
-      const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+      const setTimeoutSpy = mock.method(global, 'setTimeout');
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -788,13 +806,13 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(setTimeoutSpy).not.toHaveBeenCalled();
+      assert.equal(setTimeoutSpy.mock.callCount(), 0);
     });
 
     it('calls setTimeout (yieldToMain) when skipYield is false', async () => {
-      const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+      const setTimeoutSpy = mock.method(global, 'setTimeout');
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -804,7 +822,7 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       await promise;
 
-      expect(setTimeoutSpy).toHaveBeenCalled();
+      assert.ok(setTimeoutSpy.mock.callCount() > 0);
     });
   });
 
@@ -812,7 +830,7 @@ describe('loadLayersWithSlots', () => {
   describe('when mapUI is null', () => {
     it('still returns layers without throwing', async () => {
       const fakeLayer = { wv: { id: 'l' } };
-      const createLayer = jest.fn().mockResolvedValue(fakeLayer);
+      const createLayer = mock.fn(resolves(fakeLayer));
 
       const promise = loadLayersWithSlots({
         defs: [{ id: 'l' }],
@@ -823,8 +841,8 @@ describe('loadLayersWithSlots', () => {
       await flushAll();
       const result = await promise;
 
-      expect(result.layers).toHaveLength(1);
-      expect(result.layers[0]).toBe(fakeLayer);
+      assert.equal(result.layers.length, 1);
+      assert.equal(result.layers[0], fakeLayer);
     });
   });
 
@@ -838,12 +856,13 @@ describe('loadLayersWithSlots', () => {
       let resolveFirst;
       const firstLayerPromise = new Promise((resolve) => { resolveFirst = () => resolve(layer1); });
 
-      const createLayer = jest.fn()
-        .mockReturnValueOnce(firstLayerPromise)   // slow first op
-        .mockResolvedValue(layer2);               // fast second op
+      const createLayer = mockImplementationOnce(
+        mock.fn(resolves(layer2)), // fast second op
+        returns(firstLayerPromise), // slow first op
+      );
 
       const mapUI = buildMapUI();
-      const updateLayerVisibilities = jest.fn();
+      const updateLayerVisibilities = mock.fn();
 
       // Start first (soon-to-be-superseded) operation
       const firstOp = loadLayersWithSlots({
@@ -874,17 +893,17 @@ describe('loadLayersWithSlots', () => {
 
       // The stale op filled its slot but should NOT have called insertAt
       // Only the second (current) op should have inserted
-      const totalInserts = mapUI.insertAt.mock.calls.length;
-      expect(totalInserts).toBe(1); // only the non-superseded op inserts
+      const totalInserts = mapUI.insertAt.mock.callCount();
+      assert.equal(totalInserts, 1); // only the non-superseded op inserts
 
       // Both ops return their (non-null) completed layers
-      expect(first.layers).toHaveLength(1);
-      expect(second.layers).toHaveLength(1);
+      assert.equal(first.layers.length, 1);
+      assert.equal(second.layers.length, 1);
 
       // updateLayerVisibilities should have been called by the second op's
       // insertLayerAtCorrectPosition and its final block – NOT by the stale op's final block
-      const calls = updateLayerVisibilities.mock.calls.length;
-      expect(calls).toBeGreaterThanOrEqual(1);
+      const calls = updateLayerVisibilities.mock.callCount();
+      assert.ok(calls >= 1);
     });
   });
 });

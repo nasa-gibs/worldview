@@ -1,76 +1,90 @@
-import { stateToParams, encode, createParamsString, LOCATION_POP_ACTION } from './redux-location-state-customs';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
 
-jest.mock('lodash', () => ({
-  each: jest.fn((arr, fn) => arr.forEach(fn)),
-  get: jest.fn((obj, path) => {
-    const parts = path.split('.');
-    return parts.reduce((acc, part) => (acc ? acc[part] : undefined), obj);
-  }),
-  isEqual: jest.fn((a, b) => {
-    try {
-      return JSON.stringify(a) === JSON.stringify(b);
-    } catch {
-      return false;
-    }
-  }),
-}));
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    each: mock.fn((arr, fn) => arr.forEach(fn)),
+    get: mock.fn((obj, path) => {
+      const parts = path.split('.');
+      return parts.reduce((acc, part) => (acc ? acc[part] : undefined), obj);
+    }),
+    isEqual: mock.fn((a, b) => {
+      try {
+        return JSON.stringify(a) === JSON.stringify(b);
+      } catch {
+        return false;
+      }
+    }),
+  },
+});
+mock.module('./modules/link/constants', {
+  cache: true,
+  exports: {
+    ENCODING_EXCEPTIONS: [
+      { match: /%2C/g, replace: ',' },
+      { match: /%2F/g, replace: '/' },
+    ],
+  },
+});
 
-jest.mock('./modules/link/constants', () => ({
-  ENCODING_EXCEPTIONS: [
-    { match: /%2C/g, replace: ',' },
-    { match: /%2F/g, replace: '/' },
-  ],
-}));
+const {
+  stateToParams,
+  encode,
+  createParamsString,
+  LOCATION_POP_ACTION,
+} = require('./redux-location-state-customs');
 
 describe('LOCATION_POP_ACTION', () => {
   it('is defined', () => {
-    expect(LOCATION_POP_ACTION).toBe('REDUX-LOCATION-POP-ACTION');
+    assert.equal(LOCATION_POP_ACTION, 'REDUX-LOCATION-POP-ACTION');
   });
 });
 
 describe('encode', () => {
   it('encodes a basic string', () => {
     const result = encode('hello world');
-    expect(result).toBe('hello%20world');
+    assert.equal(result, 'hello%20world');
   });
 
   it('applies encoding exceptions to replace %2C with comma', () => {
     const result = encode('a,b');
-    expect(result).toBe('a,b');
+    assert.equal(result, 'a,b');
   });
 
   it('applies encoding exceptions to replace %2F with slash', () => {
     const result = encode('a/b');
-    expect(result).toBe('a/b');
+    assert.equal(result, 'a/b');
   });
 
   it('encodes special characters', () => {
     const result = encode('foo=bar');
-    expect(result).toContain('foo');
-    expect(result).toContain('bar');
+    assert.ok(result.includes('foo'));
+    assert.ok(result.includes('bar'));
   });
 });
 
 describe('createParamsString', () => {
   it('returns empty string for empty object', () => {
-    expect(createParamsString({})).toBe('');
+    assert.equal(createParamsString({}), '');
   });
 
   it('returns query string with single param', () => {
     const result = createParamsString({ foo: 'bar' });
-    expect(result).toBe('?foo=bar');
+    assert.equal(result, '?foo=bar');
   });
 
   it('returns query string with multiple params', () => {
     const result = createParamsString({ foo: 'bar', baz: 'qux' });
-    expect(result).toContain('foo=bar');
-    expect(result).toContain('baz=qux');
-    expect(result.startsWith('?')).toBe(true);
+    assert.ok(result.includes('foo=bar'));
+    assert.ok(result.includes('baz=qux'));
+    assert.equal(result.startsWith('?'), true);
   });
 
   it('encodes keys and values', () => {
     const result = createParamsString({ 'my key': 'my value' });
-    expect(result).toContain('my%20key');
+    assert.ok(result.includes('my%20key'));
   });
 });
 
@@ -80,22 +94,22 @@ describe('stateToParams', () => {
   describe('when config is invalid', () => {
     it('returns location as-is when initialState is null', () => {
       const result = stateToParams(null, {}, location);
-      expect(result).toEqual({ location: { ...location } });
+      assert.deepEqual(result, { location: { ...location } });
     });
 
     it('returns location as-is when initialState is not an object', () => {
       const result = stateToParams('string', {}, location);
-      expect(result).toEqual({ location: { ...location } });
+      assert.deepEqual(result, { location: { ...location } });
     });
 
     it('returns location as-is when initialState has no global key', () => {
       const result = stateToParams({ notGlobal: {} }, {}, location);
-      expect(result).toEqual({ location: { ...location } });
+      assert.deepEqual(result, { location: { ...location } });
     });
 
     it('returns location as-is when global is not an object', () => {
       const result = stateToParams({ global: 'string' }, {}, location);
-      expect(result).toEqual({ location: { ...location } });
+      assert.deepEqual(result, { location: { ...location } });
     });
   });
 
@@ -103,8 +117,8 @@ describe('stateToParams', () => {
     it('returns location with search and shouldPush=false', () => {
       const initialState = { global: {} };
       const result = stateToParams(initialState, {}, location);
-      expect(result).toHaveProperty('location');
-      expect(result.shouldPush).toBe(false);
+      assert.ok('location' in result);
+      assert.equal(result.shouldPush, false);
     });
 
     it('excludes params where currentItemState equals initialValue', () => {
@@ -118,7 +132,7 @@ describe('stateToParams', () => {
       };
       const currentState = { proj: { id: 'geographic' } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('includes params where currentItemState differs from initialValue', () => {
@@ -132,7 +146,7 @@ describe('stateToParams', () => {
       };
       const currentState = { proj: { id: 'arctic' } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('p=arctic');
+      assert.ok(result.location.search.includes('p=arctic'));
     });
 
     it('excludes params where currentItemState is undefined', () => {
@@ -146,11 +160,11 @@ describe('stateToParams', () => {
       };
       const currentState = {};
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('uses serialize function when provided', () => {
-      const serialize = jest.fn(() => 'serialized');
+      const serialize = mock.fn(() => 'serialized');
       const initialState = {
         global: {
           ab: {
@@ -162,12 +176,12 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { isActive: true } };
       const result = stateToParams(initialState, currentState, location);
-      expect(serialize).toHaveBeenCalled();
-      expect(result.location.search).toContain('ab=serialized');
+      assert.ok(serialize.mock.callCount() > 0);
+      assert.ok(result.location.search.includes('ab=serialized'));
     });
 
     it('short circuits when serialize returns undefined', () => {
-      const serialize = jest.fn(() => undefined);
+      const serialize = mock.fn(() => undefined);
       const initialState = {
         global: {
           ab: {
@@ -179,11 +193,11 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { isActive: true } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('passes globalState to serialize when serializeNeedsGlobalState is true', () => {
-      const serialize = jest.fn(() => 'value');
+      const serialize = mock.fn(() => 'value');
       const initialState = {
         global: {
           ab: {
@@ -195,11 +209,11 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { isActive: true } };
       stateToParams(initialState, currentState, location);
-      expect(serialize).toHaveBeenCalledWith(true, currentState, undefined);
+      assertCalledWith(serialize, true, currentState, undefined);
     });
 
     it('passes prev to serialize when serializeNeedsPrev is true', () => {
-      const serialize = jest.fn(() => 'value');
+      const serialize = mock.fn(() => 'value');
       const initialState = {
         global: {
           ab: {
@@ -211,7 +225,7 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { isActive: true } };
       stateToParams(initialState, currentState, location);
-      expect(serialize).toHaveBeenCalledWith(true, undefined, expect.any(Object));
+      assertCalledWith(serialize, true, undefined, match.any(Object));
     });
 
     it('uses bool type serializer', () => {
@@ -226,7 +240,7 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { isActive: true } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('ab=true');
+      assert.ok(result.location.search.includes('ab=true'));
     });
 
     it('uses number type serializer', () => {
@@ -241,7 +255,7 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { speed: 5 } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('av=5');
+      assert.ok(result.location.search.includes('av=5'));
     });
 
     it('uses date type serializer', () => {
@@ -258,7 +272,7 @@ describe('stateToParams', () => {
       };
       const currentState = { date: { selected: differentDate } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('t=');
+      assert.ok(result.location.search.includes('t='));
     });
 
     it('uses array type serializer', () => {
@@ -273,7 +287,7 @@ describe('stateToParams', () => {
       };
       const currentState = { locationSearch: { coordinates: [10, 20] } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('s=10');
+      assert.ok(result.location.search.includes('s=10'));
     });
 
     it('uses object type serializer', () => {
@@ -288,7 +302,7 @@ describe('stateToParams', () => {
       };
       const currentState = { events: { active: true } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('e=');
+      assert.ok(result.location.search.includes('e='));
     });
 
     it('includes param when setAsEmptyItem is true even if default', () => {
@@ -304,7 +318,7 @@ describe('stateToParams', () => {
       };
       const currentState = { layers: { active: { groupOverlays: true } } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('lg=true');
+      assert.ok(result.location.search.includes('lg=true'));
     });
 
     it('treats empty object currentItemState as undefined', () => {
@@ -318,7 +332,7 @@ describe('stateToParams', () => {
       };
       const currentState = { proj: {} };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('uses lodashIsEqual for object comparison', () => {
@@ -333,7 +347,7 @@ describe('stateToParams', () => {
       };
       const currentState = { compare: { active: false } };
       stateToParams(initialState, currentState, location);
-      expect(isEqual).toHaveBeenCalled();
+      assert.ok(isEqual.mock.callCount() > 0);
     });
 
     it('handles date type where both initial and current are same date', () => {
@@ -349,7 +363,7 @@ describe('stateToParams', () => {
       };
       const currentState = { date: { selected: new Date('2020-01-01T00:00:00Z') } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('handles date type when prev already has params', () => {
@@ -370,7 +384,7 @@ describe('stateToParams', () => {
       };
       const currentState = { proj: { id: 'arctic' }, date: { selected: sameDate } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('p=arctic');
+      assert.ok(result.location.search.includes('p=arctic'));
     });
 
     it('handles missing initialValue for date type gracefully', () => {
@@ -385,7 +399,7 @@ describe('stateToParams', () => {
       };
       const currentState = { date: { selected: new Date('2020-01-01T00:00:00Z') } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('t=');
+      assert.ok(result.location.search.includes('t='));
     });
   });
 
@@ -398,7 +412,7 @@ describe('stateToParams', () => {
       };
       const currentState = { animation: { speed: '5' } };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toContain('av=5');
+      assert.ok(result.location.search.includes('av=5'));
     });
 
     it('object serialize returns undefined for null value', () => {
@@ -409,13 +423,13 @@ describe('stateToParams', () => {
       };
       const currentState = { events: null };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
 
     it('object serialize handles JSON.stringify error gracefully', () => {
       const circular = {};
       circular.self = circular;
-      const serialize = jest.fn((val) => {
+      const serialize = mock.fn((val) => {
         if (!val || typeof val !== 'object') return undefined;
         try {
           return JSON.stringify(val);
@@ -434,7 +448,7 @@ describe('stateToParams', () => {
       };
       const currentState = { events: circular };
       const result = stateToParams(initialState, currentState, location);
-      expect(result.location.search).toBe('');
+      assert.equal(result.location.search, '');
     });
   });
 });

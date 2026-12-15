@@ -1,30 +1,44 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks } from '#test/mock';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import BrowseLayerList from './browse-layers-list';
 
-jest.mock('./category-layer-row', () => (props) => <div data-testid="category-layer-row" data-id={props.id} />);
-
-jest.mock('@elastic/react-search-ui', () => ({
-  withSearch: (mapContextToProps) => (Component) => (props) => {
-    const mappedProps = mapContextToProps({ results: [] });
-    return <Component {...props} {...mappedProps} />;
+mock.module('./category-layer-row', {
+  cache: true,
+  exports: { default: (props) => <div data-testid="category-layer-row" data-id={props.id} /> },
+});
+mock.module('@elastic/react-search-ui', {
+  cache: true,
+  exports: {
+    withSearch: (mapContextToProps) => (Component) => (props) => {
+      const mappedProps = mapContextToProps({ results: [] });
+      return <Component {...props} {...mappedProps} />;
+    },
   },
-}));
+});
+mock.module('../../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    hasMeasurementSource: mock.fn(),
+  },
+});
+mock.module('../../../../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => '2026-05-27'),
+  },
+});
+mock.module('../../../../modules/product-picker/selectors', {
+  cache: true,
+  exports: {
+    getCategoryConfig: mock.fn(() => ({ All: { id: 'all', measurements: [] } })),
+  },
+});
 
-jest.mock('../../../../modules/layers/selectors', () => ({
-  hasMeasurementSource: jest.fn(),
-}));
-
-jest.mock('../../../../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => '2026-05-27'),
-}));
-
-jest.mock('../../../../modules/product-picker/selectors', () => ({
-  getCategoryConfig: jest.fn(() => ({ All: { id: 'all', measurements: [] } })),
-}));
+const { default: BrowseLayerList } = require('./browse-layers-list');
 
 const mockStore = configureStore([]);
 
@@ -56,12 +70,12 @@ describe('BrowseLayerList', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders correctly and filters measurements based on hasMeasurementSource', () => {
     const { hasMeasurementSource } = require('../../../../modules/layers/selectors');
-    hasMeasurementSource.mockImplementation((current) => current.id === 'meas1');
+    hasMeasurementSource.mock.mockImplementation((current) => current.id === 'meas1');
 
     store = mockStore(initialState);
 
@@ -72,13 +86,13 @@ describe('BrowseLayerList', () => {
     );
 
     const rows = container.querySelectorAll('[data-testid="category-layer-row"]');
-    expect(rows.length).toBe(1);
-    expect(rows[0].getAttribute('data-id')).toBe('meas1');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].getAttribute('data-id'), 'meas1');
   });
 
   it('uses fallback category config when productPicker category is null', () => {
     const { hasMeasurementSource } = require('../../../../modules/layers/selectors');
-    hasMeasurementSource.mockReturnValue(false);
+    hasMeasurementSource.mock.mockImplementation(() => false);
 
     initialState.productPicker.category = null;
     store = mockStore(initialState);
@@ -89,6 +103,6 @@ describe('BrowseLayerList', () => {
       </Provider>,
     );
 
-    expect(container.querySelector('#all-list')).not.toBeNull();
+    assert.notEqual(container.querySelector('#all-list'), null);
   });
 });

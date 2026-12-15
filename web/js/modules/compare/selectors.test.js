@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { getCompareDates } from './selectors';
 
 const selectedDate = new Date(Date.UTC(2022, 0, 15));
@@ -13,24 +15,24 @@ const baseState = {
 describe('getCompareDates', () => {
   test('returns an object with dateA and dateB keys [compare-selector-keys]', () => {
     const result = getCompareDates(baseState);
-    expect(result).toHaveProperty('dateA');
-    expect(result).toHaveProperty('dateB');
+    assert.ok('dateA' in result);
+    assert.ok('dateB' in result);
   });
 
   test('returns string values for dateA and dateB [compare-selector-string-values]', () => {
     const result = getCompareDates(baseState);
-    expect(typeof result.dateA).toBe('string');
-    expect(typeof result.dateB).toBe('string');
+    assert.equal(typeof result.dateA, 'string');
+    assert.equal(typeof result.dateB, 'string');
   });
 
   test('dateA reflects the selected date [compare-selector-date-a]', () => {
     const result = getCompareDates(baseState);
-    expect(result.dateA).toBe('2022 JAN 15');
+    assert.equal(result.dateA, '2022 JAN 15');
   });
 
   test('dateB reflects the selectedB date [compare-selector-date-b]', () => {
     const result = getCompareDates(baseState);
-    expect(result.dateB).toBe('2021 JUN 20');
+    assert.equal(result.dateB, '2021 JUN 20');
   });
 
   test('returns updated dateA when selected changes [compare-selector-date-a-updated]', () => {
@@ -41,7 +43,7 @@ describe('getCompareDates', () => {
       },
     };
     const result = getCompareDates(newState);
-    expect(result.dateA).toBe('2020 MAR 10');
+    assert.equal(result.dateA, '2020 MAR 10');
   });
 
   test('returns updated dateB when selectedB changes [compare-selector-date-b-updated]', () => {
@@ -52,13 +54,13 @@ describe('getCompareDates', () => {
       },
     };
     const result = getCompareDates(newState);
-    expect(result.dateB).toBe('2019 DEC 25');
+    assert.equal(result.dateB, '2019 DEC 25');
   });
 
   test('memoizes result when state has not changed [compare-selector-memoized]', () => {
     const result1 = getCompareDates(baseState);
     const result2 = getCompareDates(baseState);
-    expect(result1).toBe(result2);
+    assert.equal(result1, result2);
   });
 
   test('returns new result when state changes [compare-selector-not-memoized-on-change]', () => {
@@ -70,8 +72,8 @@ describe('getCompareDates', () => {
       },
     };
     const result2 = getCompareDates(changedState);
-    expect(result1).not.toBe(result2);
-    expect(result2.dateA).toBe('2023 JUL 04');
+    assert.notEqual(result1, result2);
+    assert.equal(result2.dateA, '2023 JUL 04');
   });
 
   test('handles same date for both selected and selectedB [compare-selector-same-dates]', () => {
@@ -83,11 +85,11 @@ describe('getCompareDates', () => {
       },
     };
     const result = getCompareDates(sameState);
-    expect(result.dateA).toBe(result.dateB);
+    assert.equal(result.dateA, result.dateB);
   });
 
   test('result contains only dateA and dateB keys [compare-selector-shape]', () => {
     const result = getCompareDates(baseState);
-    expect(Object.keys(result)).toEqual(['dateA', 'dateB']);
+    assert.deepEqual(Object.keys(result), ['dateA', 'dateB']);
   });
 });

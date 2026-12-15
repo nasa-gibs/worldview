@@ -1,26 +1,37 @@
 /* eslint-disable no-new */
-import Spy from './spy';
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, returns } from '#test/mock';
 
-jest.mock('lodash', () => ({
-  each: jest.fn((arr, fn) => arr.forEach(fn)),
-}));
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    each: mock.fn((arr, fn) => arr.forEach(fn)),
+  },
+});
+mock.module('ol/render', {
+  cache: true,
+  exports: {
+    getRenderPixel: mock.fn((event, pos) => pos),
+  },
+});
+mock.module('../../modules/compare/selectors', {
+  cache: true,
+  exports: {
+    getCompareDates: mock.fn(),
+  },
+});
 
-jest.mock('ol/render', () => ({
-  getRenderPixel: jest.fn((event, pos) => pos),
-}));
-
-jest.mock('../../modules/compare/selectors', () => ({
-  getCompareDates: jest.fn(),
-}));
-
-import { getRenderPixel } from 'ol/render';
-import { getCompareDates } from '../../modules/compare/selectors';
+const { default: Spy } = require('./spy');
+const { getRenderPixel } = require('ol/render');
+const { getCompareDates } = require('../../modules/compare/selectors');
 
 const makeLayer = (subLayers) => {
   const layer = {
-    on: jest.fn(),
-    un: jest.fn(),
-    get: jest.fn((key) => {
+    on: mock.fn(),
+    un: mock.fn(),
+    get: mock.fn((key) => {
       if (key === 'layers' && subLayers) {
         return { getArray: () => subLayers };
       }
@@ -31,26 +42,26 @@ const makeLayer = (subLayers) => {
 };
 
 const makeLayerGroup = (subLayers) => ({
-  on: jest.fn(),
-  un: jest.fn(),
-  get: jest.fn((key) => {
+  on: mock.fn(),
+  un: mock.fn(),
+  get: mock.fn((key) => {
     if (key === 'layers') return { getArray: () => subLayers };
     return undefined;
   }),
 });
 
 const makeMap = (layer0, layer1) => ({
-  on: jest.fn(),
-  un: jest.fn(),
-  render: jest.fn(),
-  getEventPixel: jest.fn(() => [50, 60]),
-  getLayers: jest.fn(() => ({
-    getArray: jest.fn(() => [layer0, layer1]),
+  on: mock.fn(),
+  un: mock.fn(),
+  render: mock.fn(),
+  getEventPixel: mock.fn(() => [50, 60]),
+  getLayers: mock.fn(() => ({
+    getArray: mock.fn(() => [layer0, layer1]),
   })),
 });
 
 const makeStore = (overrides = {}) => ({
-  getState: jest.fn(() => ({
+  getState: mock.fn(() => ({
     compare: { isCompareA: true, ...overrides.compare },
     ...overrides,
   })),
@@ -58,10 +69,10 @@ const makeStore = (overrides = {}) => ({
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="wv-map"></div>';
-  getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
-  getRenderPixel.mockImplementation((event, pos) => pos);
-  jest.clearAllMocks();
-  getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+  getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
+  getRenderPixel.mock.mockImplementation((event, pos) => pos);
+  clearAllMocks();
+  getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
 });
 
 const buildSpy = (storeOverrides = {}, layer0, layer1) => {
@@ -76,43 +87,43 @@ const buildSpy = (storeOverrides = {}, layer0, layer1) => {
 describe('Spy constructor and create', () => {
   test('creates instance and appends label to mapCase', () => {
     const { instance } = buildSpy();
-    expect(document.querySelector('.ab-spy-span')).not.toBeNull();
-    expect(instance.map).toBeDefined();
-    expect(instance.mapCase).toBe(document.getElementById('wv-map'));
+    assert.notEqual(document.querySelector('.ab-spy-span'), null);
+    assert.notEqual(instance.map, undefined);
+    assert.equal(instance.mapCase, document.getElementById('wv-map'));
   });
 
   test('sets isBInside from store state', () => {
     const { instance } = buildSpy({ compare: { isCompareA: false } });
-    expect(instance.isBInside).toBe(false);
+    assert.equal(instance.isBInside, false);
   });
 
   test('label innerHTML is set via getDateText (isCompareA true, different dates)', () => {
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     buildSpy({ compare: { isCompareA: true } });
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toContain('B');
-    expect(label.innerHTML).toContain('2021-01-01');
+    assert.ok(label.innerHTML.includes('B'));
+    assert.ok(label.innerHTML.includes('2021-01-01'));
   });
 
   test('label innerHTML shows A date when isCompareA is false', () => {
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     buildSpy({ compare: { isCompareA: false } });
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toContain('A');
-    expect(label.innerHTML).toContain('2020-01-01');
+    assert.ok(label.innerHTML.includes('A'));
+    assert.ok(label.innerHTML.includes('2020-01-01'));
   });
 
   test('label innerHTML shows only letter when dates are same', () => {
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2020-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2020-01-01' }));
     buildSpy({ compare: { isCompareA: true } });
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toBe('B');
+    assert.equal(label.innerHTML, 'B');
   });
 
   test('registers mousemove, mouseleave, mouseenter on mapCase and pointerdrag on map', () => {
     const { map } = buildSpy();
-    expect(map.on).toHaveBeenCalledWith('pointerdrag', expect.any(Function));
-    expect(map.on).toHaveBeenCalledWith('pointerdrag', expect.any(Function));
+    assertCalledWith(map.on, 'pointerdrag', match.any(Function));
+    assertCalledWith(map.on, 'pointerdrag', match.any(Function));
   });
 });
 
@@ -120,18 +131,18 @@ describe('addSpy', () => {
   test('label has correct class names', () => {
     buildSpy();
     const label = document.querySelector('.ab-spy-span.inside-label');
-    expect(label).not.toBeNull();
+    assert.notEqual(label, null);
   });
 
   test('label display is none initially', () => {
     buildSpy();
     const label = document.querySelector('.ab-spy-span');
-    expect(label.style.display).toBe('none');
+    assert.equal(label.style.display, 'none');
   });
 
   test('returns mapCase element', () => {
     const { instance } = buildSpy();
-    expect(instance.mapCase).toBe(document.getElementById('wv-map'));
+    assert.equal(instance.mapCase, document.getElementById('wv-map'));
   });
 });
 
@@ -141,14 +152,14 @@ describe('update', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
-    getCompareDates.mockReturnValue({ dateA: '2022-06-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2022-06-01', dateB: '2021-01-01' }));
     instance.update(store);
 
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toContain('2021-01-01');
+    assert.ok(label.innerHTML.includes('2021-01-01'));
   });
 
   test('updates label innerHTML when dateB changes', () => {
@@ -156,14 +167,14 @@ describe('update', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2022-06-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2022-06-01' }));
     instance.update(store);
 
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toContain('2022-06-01');
+    assert.ok(label.innerHTML.includes('2022-06-01'));
   });
 
   test('updates label when dateA equals dateB', () => {
@@ -171,10 +182,10 @@ describe('update', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2020-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2020-01-01' }));
     new Spy(map, store);
     const label = document.querySelector('.ab-spy-span');
-    expect(label.innerHTML).toBe('B');
+    assert.equal(label.innerHTML, 'B');
   });
 
   test('calls destroy and create when isBInside changes', () => {
@@ -184,19 +195,19 @@ describe('update', () => {
 
     let isCompareA = true;
     const store = {
-      getState: jest.fn(() => ({ compare: { isCompareA } })),
+      getState: mock.fn(() => ({ compare: { isCompareA } })),
     };
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
-    const destroySpy = jest.spyOn(instance, 'destroy');
-    const createSpy = jest.spyOn(instance, 'create');
+    const destroySpy = mock.method(instance, 'destroy');
+    const createSpy = mock.method(instance, 'create');
 
     isCompareA = false;
     instance.update(store);
 
-    expect(destroySpy).toHaveBeenCalled();
-    expect(createSpy).toHaveBeenCalled();
+    assert.ok(destroySpy.mock.callCount() > 0);
+    assert.ok(createSpy.mock.callCount() > 0);
   });
 
   test('applies listeners to both layer groups when isBInside unchanged', () => {
@@ -204,12 +215,12 @@ describe('update', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
-    expect(l0.on).toHaveBeenCalledWith('postrender', expect.any(Function));
-    expect(l1.on).toHaveBeenCalledWith('prerender', expect.any(Function));
-    expect(l1.on).toHaveBeenCalledWith('postrender', expect.any(Function));
+    assertCalledWith(l0.on, 'postrender', match.any(Function));
+    assertCalledWith(l1.on, 'prerender', match.any(Function));
+    assertCalledWith(l1.on, 'postrender', match.any(Function));
   });
 
   test('recursively applies listeners through layer groups', () => {
@@ -219,11 +230,11 @@ describe('update', () => {
     const group1 = makeLayerGroup([leaf1]);
     const map = makeMap(group0, group1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
-    expect(leaf0.on).toHaveBeenCalledWith('postrender', expect.any(Function));
-    expect(leaf1.on).toHaveBeenCalledWith('prerender', expect.any(Function));
+    assertCalledWith(leaf0.on, 'postrender', match.any(Function));
+    assertCalledWith(leaf1.on, 'prerender', match.any(Function));
   });
 });
 
@@ -233,16 +244,16 @@ describe('destroy', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
     const mapCase = document.getElementById('wv-map');
-    expect(mapCase.querySelector('.ab-spy-span')).not.toBeNull();
+    assert.notEqual(mapCase.querySelector('.ab-spy-span'), null);
 
     instance.destroy();
 
-    expect(mapCase.querySelector('.ab-spy-span')).toBeNull();
-    expect(map.un).toHaveBeenCalledWith('pointerdrag', expect.any(Function));
+    assert.equal(mapCase.querySelector('.ab-spy-span'), null);
+    assertCalledWith(map.un, 'pointerdrag', match.any(Function));
   });
 
   test('calls un on layers that had listeners applied', () => {
@@ -250,13 +261,13 @@ describe('destroy', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
     instance.destroy();
 
-    expect(l1.un).toHaveBeenCalledWith('prerender', expect.any(Function));
-    expect(l1.un).toHaveBeenCalledWith('postrender', expect.any(Function));
+    assertCalledWith(l1.un, 'prerender', match.any(Function));
+    assertCalledWith(l1.un, 'postrender', match.any(Function));
   });
 
   test('removes mousemove, mouseleave, and mouseenter using the exact references that were added', () => {
@@ -264,17 +275,18 @@ describe('destroy', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const mapCase = document.getElementById('wv-map');
-    const addSpy = jest.spyOn(mapCase, 'addEventListener');
-    const removeSpy = jest.spyOn(mapCase, 'removeEventListener');
+    const addSpy = mock.method(mapCase, 'addEventListener');
+    const removeSpy = mock.method(mapCase, 'removeEventListener');
 
     const instance = new Spy(map, store);
     instance.destroy();
 
     ['mousemove', 'mouseleave', 'mouseenter'].forEach((type) => {
-      const addedHandler = addSpy.mock.calls.find((call) => call[0] === type)[1];
-      expect(removeSpy).toHaveBeenCalledWith(type, addedHandler);
+      const added = addSpy.mock.calls.find((call) => call.arguments[0] === type);
+      const [, addedHandler] = added.arguments;
+      assertCalledWith(removeSpy, type, addedHandler);
     });
   });
 
@@ -283,13 +295,13 @@ describe('destroy', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
-    const addedHandler = map.on.mock.calls.find((call) => call[0] === 'pointerdrag')[1];
+    const addedHandler = map.on.mock.calls.map((call) => call.arguments).find((call) => call[0] === 'pointerdrag')[1];
     instance.destroy();
 
-    expect(map.un).toHaveBeenCalledWith('pointerdrag', addedHandler);
+    assertCalledWith(map.un, 'pointerdrag', addedHandler);
   });
 });
 
@@ -297,19 +309,19 @@ describe('updateSpy', () => {
   test('uses e.pixel when available', () => {
     const { instance, map } = buildSpy();
     instance.updateSpy({ pixel: [100, 200] });
-    expect(map.render).toHaveBeenCalled();
+    assert.ok(map.render.mock.callCount() > 0);
     const label = document.querySelector('.ab-spy-span');
-    expect(label.style.top).toContain('px');
-    expect(label.style.left).toContain('px');
+    assert.ok(label.style.top.includes('px'));
+    assert.ok(label.style.left.includes('px'));
   });
 
   test('falls back to map.getEventPixel when e.pixel is absent', () => {
     const { instance, map } = buildSpy();
     const fakeEvent = {};
-    map.getEventPixel.mockReturnValue([30, 40]);
+    map.getEventPixel.mock.mockImplementation(returns([30, 40]));
     instance.updateSpy(fakeEvent);
-    expect(map.getEventPixel).toHaveBeenCalledWith(fakeEvent);
-    expect(map.render).toHaveBeenCalled();
+    assertCalledWith(map.getEventPixel, fakeEvent);
+    assert.ok(map.render.mock.callCount() > 0);
   });
 
   test('computes label position based on radius offset', () => {
@@ -317,8 +329,8 @@ describe('updateSpy', () => {
     instance.updateSpy({ pixel: [0, 0] });
     const label = document.querySelector('.ab-spy-span');
     const offset = Math.sqrt((140 * 140) / 2);
-    expect(label.style.top).toBe(`${offset - 10}px`);
-    expect(label.style.left).toBe(`${offset - 5}px`);
+    assert.equal(label.style.top, `${offset - 10}px`);
+    assert.equal(label.style.left, `${offset - 5}px`);
   });
 });
 
@@ -328,8 +340,8 @@ describe('hideSpy', () => {
     instance.showSpy();
     instance.hideSpy({});
     const label = document.querySelector('.ab-spy-span');
-    expect(label.style.display).toBe('none');
-    expect(map.render).toHaveBeenCalled();
+    assert.equal(label.style.display, 'none');
+    assert.ok(map.render.mock.callCount() > 0);
   });
 });
 
@@ -338,32 +350,32 @@ describe('showSpy', () => {
     const { instance, map } = buildSpy();
     instance.showSpy();
     const label = document.querySelector('.ab-spy-span');
-    expect(label.style.display).toBe('block');
-    expect(map.render).toHaveBeenCalled();
+    assert.equal(label.style.display, 'block');
+    assert.ok(map.render.mock.callCount() > 0);
   });
 });
 
 describe('clip and inverseClip canvas operations', () => {
   const makeCtx = () => ({
-    save: jest.fn(),
-    restore: jest.fn(),
-    beginPath: jest.fn(),
-    arc: jest.fn(),
-    closePath: jest.fn(),
-    clip: jest.fn(),
-    stroke: jest.fn(),
-    clearRect: jest.fn(),
+    save: mock.fn(),
+    restore: mock.fn(),
+    beginPath: mock.fn(),
+    arc: mock.fn(),
+    closePath: mock.fn(),
+    clip: mock.fn(),
+    stroke: mock.fn(),
+    clearRect: mock.fn(),
     lineWidth: 0,
     strokeStyle: '',
   });
 
   const triggerPrerender = (layer, event) => {
-    const call = layer.on.mock.calls.find(([evt]) => evt === 'prerender');
+    const call = layer.on.mock.calls.map((call) => call.arguments).find(([evt]) => evt === 'prerender');
     if (call) call[1](event);
   };
 
   const triggerPostrender = (layer, event, index = 0) => {
-    const calls = layer.on.mock.calls.filter(([evt]) => evt === 'postrender');
+    const calls = layer.on.mock.calls.map((call) => call.arguments).filter(([evt]) => evt === 'postrender');
     if (calls[index]) calls[index][1](event);
   };
 
@@ -372,14 +384,14 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
     const ctx = makeCtx();
     triggerPrerender(l1, { context: ctx });
-    expect(ctx.save).toHaveBeenCalled();
-    expect(ctx.beginPath).toHaveBeenCalled();
-    expect(ctx.clip).toHaveBeenCalled();
+    assert.ok(ctx.save.mock.callCount() > 0);
+    assert.ok(ctx.beginPath.mock.callCount() > 0);
+    assert.ok(ctx.clip.mock.callCount() > 0);
   });
 
   test('clip: draws arc when mousePosition is set', () => {
@@ -387,19 +399,18 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
     instance.updateSpy({ pixel: [50, 50] });
 
-    getRenderPixel
-      .mockReturnValueOnce([50, 50])
-      .mockReturnValueOnce([190, 50]);
+    mockImplementationOnce(getRenderPixel, returns([50, 50]));
+    mockImplementationOnce(getRenderPixel, returns([190, 50]));
 
     const ctx = makeCtx();
     triggerPrerender(l1, { context: ctx });
-    expect(ctx.arc).toHaveBeenCalled();
-    expect(ctx.stroke).toHaveBeenCalled();
+    assert.ok(ctx.arc.mock.callCount() > 0);
+    assert.ok(ctx.stroke.mock.callCount() > 0);
   });
 
   test('restore: calls ctx.restore on postrender', () => {
@@ -407,12 +418,12 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
     const ctx = makeCtx();
     triggerPostrender(l1, { context: ctx }, 0);
-    expect(ctx.restore).toHaveBeenCalled();
+    assert.ok(ctx.restore.mock.callCount() > 0);
   });
 
   test('inverseClip: calls save, beginPath when mousePosition is null', () => {
@@ -420,13 +431,13 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
     const ctx = makeCtx();
     triggerPostrender(l0, { context: ctx }, 0);
-    expect(ctx.save).toHaveBeenCalled();
-    expect(ctx.beginPath).toHaveBeenCalled();
+    assert.ok(ctx.save.mock.callCount() > 0);
+    assert.ok(ctx.beginPath.mock.callCount() > 0);
   });
 
   test('inverseClip: draws arc and clears rect when mousePosition is set', () => {
@@ -434,21 +445,20 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     const instance = new Spy(map, store);
 
     instance.updateSpy({ pixel: [50, 50] });
 
-    getRenderPixel
-      .mockReturnValueOnce([50, 50])
-      .mockReturnValueOnce([190, 50]);
+    mockImplementationOnce(getRenderPixel, returns([50, 50]));
+    mockImplementationOnce(getRenderPixel, returns([190, 50]));
 
     const ctx = makeCtx();
     triggerPostrender(l0, { context: ctx }, 0);
-    expect(ctx.arc).toHaveBeenCalled();
-    expect(ctx.closePath).toHaveBeenCalled();
-    expect(ctx.clip).toHaveBeenCalled();
-    expect(ctx.clearRect).toHaveBeenCalled();
+    assert.ok(ctx.arc.mock.callCount() > 0);
+    assert.ok(ctx.closePath.mock.callCount() > 0);
+    assert.ok(ctx.clip.mock.callCount() > 0);
+    assert.ok(ctx.clearRect.mock.callCount() > 0);
   });
 
   test('restore on l0 postrender second call', () => {
@@ -456,11 +466,11 @@ describe('clip and inverseClip canvas operations', () => {
     const l1 = makeLayer(null);
     const map = makeMap(l0, l1);
     const store = makeStore({ compare: { isCompareA: true } });
-    getCompareDates.mockReturnValue({ dateA: '2020-01-01', dateB: '2021-01-01' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2020-01-01', dateB: '2021-01-01' }));
     new Spy(map, store);
 
     const ctx = makeCtx();
     triggerPostrender(l0, { context: ctx }, 1);
-    expect(ctx.restore).toHaveBeenCalled();
+    assert.ok(ctx.restore.mock.callCount() > 0);
   });
 });

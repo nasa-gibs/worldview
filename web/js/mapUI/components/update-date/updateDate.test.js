@@ -1,24 +1,43 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, resolves, returns } from '#test/mock';
 import { render } from '@testing-library/react';
-import * as dateConstants from '../../../modules/date/constants';
-import * as layerConstants from '../../../modules/layers/constants';
-import {
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: {
+      ...require('react-redux'),
+      connect: () => (Component) => Component,
+    },
+  },
+});
+
+// Stand-ins for Jest's automocks of these modules.
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(),
+    getAllActiveLayers: mock.fn(),
+    getActiveLayerGroup: mock.fn(),
+    getGranuleCount: mock.fn(),
+  },
+});
+mock.module('../../../modules/vector-styles/selectors', { cache: true, exports: { setStyleFunction: mock.fn() } });
+mock.module('../../../modules/date/selectors', { cache: true, exports: { getSelectedDate: mock.fn() } });
+
+const dateConstants = require('../../../modules/date/constants');
+const layerConstants = require('../../../modules/layers/constants');
+const {
   getActiveLayers,
   getAllActiveLayers,
   getActiveLayerGroup,
   getGranuleCount,
-} from '../../../modules/layers/selectors';
-import { setStyleFunction } from '../../../modules/vector-styles/selectors';
-import { getSelectedDate } from '../../../modules/date/selectors';
-
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  connect: () => (Component) => Component,
-}));
-
-jest.mock('../../../modules/layers/selectors');
-jest.mock('../../../modules/vector-styles/selectors');
-jest.mock('../../../modules/date/selectors');
+} = require('../../../modules/layers/selectors');
+const { setStyleFunction } = require('../../../modules/vector-styles/selectors');
+const { getSelectedDate } = require('../../../modules/date/selectors');
 
 const UpdateDate = require('./updateDate').default;
 
@@ -28,7 +47,7 @@ const makeCollection = (arr = []) => {
   const items = [...arr];
   return {
     getArray: () => items,
-    setAt: jest.fn((index, val) => { items[index] = val; }),
+    setAt: mock.fn((index, val) => { items[index] = val; }),
   };
 };
 
@@ -38,7 +57,7 @@ const makeLayer = (id, type = 'tile', period = 'daily', extra = {}) => ({
     def: { id, type, period, ...(extra.def || {}) },
     ...(extra.wv || {}),
   },
-  get: jest.fn((key) => (key === 'group' ? extra.group : undefined)),
+  get: mock.fn((key) => (key === 'group' ? extra.group : undefined)),
   ...(extra.getLayers ? { getLayers: extra.getLayers } : {}),
 });
 
@@ -52,7 +71,7 @@ const makeDef = (id, type = 'tile', period = 'daily', extra = {}) => ({
 
 const buildProps = (overrides = {}) => {
   const createdLayer = { wv: { id: 'layer-1', def: { id: 'layer-1' } } };
-  const createLayer = jest.fn().mockResolvedValue(createdLayer);
+  const createLayer = mock.fn(resolves(createdLayer));
 
   const ui = {
     createLayer,
@@ -66,17 +85,17 @@ const buildProps = (overrides = {}) => {
     action: { type: dateConstants.SELECT_DATE, outOfStep: false },
     activeLayers: [],
     activeString: 'active',
-    compareMapUi: { update: jest.fn() },
+    compareMapUi: { update: mock.fn() },
     config: { vectorStyles: null },
     dateCompareState: { date: {}, compare: { activeString: 'active' } },
-    getGranuleOptions: jest.fn().mockReturnValue({}),
+    getGranuleOptions: mock.fn(returns({})),
     granuleState: {},
     isCompareActive: false,
     layerState: {},
-    preloadNextTiles: jest.fn(),
+    preloadNextTiles: mock.fn(),
     allActiveLayersState: {},
     ui,
-    updateLayerVisibilities: jest.fn(),
+    updateLayerVisibilities: mock.fn(),
     vectorStyleState: {},
     ...overrides,
   };
@@ -87,11 +106,11 @@ const setupDefaultMocks = (layerId = 'layer-1', type = 'tile', period = 'daily')
   const collection = makeCollection([mapLayer]);
   const layerGroup = { getLayers: () => collection };
 
-  getActiveLayerGroup.mockReturnValue(layerGroup);
-  getAllActiveLayers.mockReturnValue([makeDef(layerId, type, period)]);
-  getActiveLayers.mockReturnValue([]);
-  getGranuleCount.mockReturnValue(20);
-  getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+  getActiveLayerGroup.mock.mockImplementation(returns(layerGroup));
+  getAllActiveLayers.mock.mockImplementation(returns([makeDef(layerId, type, period)]));
+  getActiveLayers.mock.mockImplementation(returns([]));
+  getGranuleCount.mock.mockImplementation(() => 20);
+  getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
   return { mapLayer, collection, layerGroup };
 };
@@ -100,8 +119,8 @@ const renderComponent = (props) => render(<UpdateDate {...props} />);
 
 describe('UpdateDate', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'warn', () => {});
   });
 
   afterEach(() => {
@@ -113,7 +132,7 @@ describe('UpdateDate', () => {
       setupDefaultMocks();
       const props = buildProps();
       const { container } = renderComponent(props);
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -122,7 +141,7 @@ describe('UpdateDate', () => {
       setupDefaultMocks();
       const props = buildProps({ action: { type: 'UNKNOWN_ACTION' } });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).not.toHaveBeenCalled();
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 0);
     });
   });
 
@@ -131,7 +150,7 @@ describe('UpdateDate', () => {
       setupDefaultMocks();
       const props = buildProps();
       renderComponent(props);
-      expect(props.updateLayerVisibilities).toHaveBeenCalled();
+      assert.ok(props.updateLayerVisibilities.mock.callCount() > 0);
     });
 
     it('calls createLayer for a visible temporal layer', async () => {
@@ -139,7 +158,7 @@ describe('UpdateDate', () => {
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalled();
+      assert.ok(props.ui.createLayer.mock.callCount() > 0);
     });
 
     it('calls preloadNextTiles when outOfStep is false', async () => {
@@ -147,7 +166,7 @@ describe('UpdateDate', () => {
       const props = buildProps({ action: { type: dateConstants.SELECT_DATE, outOfStep: false } });
       renderComponent(props);
       await flushPromises();
-      expect(props.preloadNextTiles).toHaveBeenCalled();
+      assert.ok(props.preloadNextTiles.mock.callCount() > 0);
     });
 
     it('does not call preloadNextTiles when outOfStep is true', async () => {
@@ -155,7 +174,7 @@ describe('UpdateDate', () => {
       const props = buildProps({ action: { type: dateConstants.SELECT_DATE, outOfStep: true } });
       renderComponent(props);
       await flushPromises();
-      expect(props.preloadNextTiles).not.toHaveBeenCalled();
+      assert.equal(props.preloadNextTiles.mock.callCount(), 0);
     });
 
     it('waits for processingPromise before calling updateDate', async () => {
@@ -165,10 +184,10 @@ describe('UpdateDate', () => {
       const props = buildProps();
       props.ui.processingPromise = processingPromise;
       renderComponent(props);
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
       resolveFn();
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalled();
+      assert.ok(props.ui.createLayer.mock.callCount() > 0);
     });
 
     it('clears processingPromise when it is still the same promise after resolution', async () => {
@@ -180,7 +199,7 @@ describe('UpdateDate', () => {
       renderComponent(props);
       resolveFn();
       await flushPromises();
-      expect(props.ui.processingPromise).toBeNull();
+      assert.equal(props.ui.processingPromise, null);
     });
 
     it('does not clear processingPromise when it changed during await', async () => {
@@ -194,34 +213,34 @@ describe('UpdateDate', () => {
       props.ui.processingPromise = newPromise;
       resolveFn();
       await flushPromises();
-      expect(props.ui.processingPromise).toBe(newPromise);
+      assert.equal(props.ui.processingPromise, newPromise);
     });
 
     it('skips non-visible layers', async () => {
       const mapLayer = makeLayer('layer-1', 'tile', 'daily');
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
-      getAllActiveLayers.mockReturnValue([makeDef('layer-1', 'tile', 'daily', { visible: false })]);
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
+      getAllActiveLayers.mock.mockImplementation(returns([makeDef('layer-1', 'tile', 'daily', { visible: false })]));
 
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
 
     it('skips layers not found in the map layer collection', async () => {
       const collection = makeCollection([]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
-      getAllActiveLayers.mockReturnValue([makeDef('missing-layer', 'tile', 'daily')]);
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
+      getAllActiveLayers.mock.mockImplementation(returns([makeDef('missing-layer', 'tile', 'daily')]));
 
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
 
     it('skips setAt if a newer appliedSeq already exists on the layer', async () => {
@@ -231,30 +250,30 @@ describe('UpdateDate', () => {
         wv: { id: 'layer-1', def: { id: 'layer-1', type: 'tile', period: 'daily' }, appliedSeq: 9999 },
       };
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([makeDef('layer-1', 'tile', 'daily')]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([makeDef('layer-1', 'tile', 'daily')]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(collection.setAt).not.toHaveBeenCalled();
+      assert.equal(collection.setAt.mock.callCount(), 0);
     });
 
     it('handles granule-type layers using getGranuleCount', async () => {
       const granuleLayer = makeLayer('granule-1', 'granule', 'daily');
       const collection = makeCollection([granuleLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([makeDef('granule-1', 'granule', 'daily')]);
-      getActiveLayers.mockReturnValue([]);
-      getGranuleCount.mockReturnValue(20);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([makeDef('granule-1', 'granule', 'daily')]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getGranuleCount.mock.mockImplementation(() => 20);
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(getGranuleCount).toHaveBeenCalledWith(props.granuleState, 'granule-1');
+      assertCalledWith(getGranuleCount, props.granuleState, 'granule-1');
     });
 
     it('uses previousLayer option for non-granule temporal layers', async () => {
@@ -262,9 +281,10 @@ describe('UpdateDate', () => {
       const props = buildProps();
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ previousLayer: expect.anything() }),
+      assertCalledWith(
+        props.ui.createLayer,
+        match.anything(),
+        match.objectContaining({ previousLayer: match.anything() }),
       );
     });
 
@@ -272,34 +292,34 @@ describe('UpdateDate', () => {
       const def = { ...makeDef('layer-1', 'tile', 'daily'), vectorStyle: { id: 'vs-1' } };
       const mapLayer = makeLayer('layer-1', 'tile', 'daily');
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([def]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([def]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps();
       props.config = { vectorStyles: { 'vs-1': {} } };
 
       renderComponent(props);
       await flushPromises();
-      expect(setStyleFunction).toHaveBeenCalled();
+      assert.ok(setStyleFunction.mock.callCount() > 0);
     });
 
     it('does not call setStyleFunction when config has no vectorStyles', async () => {
       const def = { ...makeDef('layer-1', 'tile', 'daily'), vectorStyle: { id: 'vs-1' } };
       const mapLayer = makeLayer('layer-1', 'tile', 'daily');
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([def]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([def]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps();
       props.config = { vectorStyles: null };
 
       renderComponent(props);
       await flushPromises();
-      expect(setStyleFunction).not.toHaveBeenCalled();
+      assert.equal(setStyleFunction.mock.callCount(), 0);
     });
 
     it('increments dateUpdateSeq on each updateDate call', async () => {
@@ -308,14 +328,14 @@ describe('UpdateDate', () => {
       props.ui.dateUpdateSeq = 0;
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.dateUpdateSeq).toBe(1);
+      assert.equal(props.ui.dateUpdateSeq, 1);
     });
 
     it('does not call updateLayerVisibilities a second time when stale after createLayer', async () => {
       setupDefaultMocks();
       const props = buildProps();
       let called = false;
-      props.ui.createLayer = jest.fn().mockImplementation(async () => {
+      props.ui.createLayer = mock.fn(async () => {
         props.ui.dateUpdateSeq += 1;
         called = true;
         return { wv: {} };
@@ -323,8 +343,8 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(called).toBe(true);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(called, true);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('skips freshIndex update when freshIndex is -1 after await in non-compare mode', async () => {
@@ -332,22 +352,22 @@ describe('UpdateDate', () => {
       let items = [layer];
       const collection = {
         getArray: () => items,
-        setAt: jest.fn(),
+        setAt: mock.fn(),
       };
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([makeDef('layer-1', 'tile', 'daily')]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([makeDef('layer-1', 'tile', 'daily')]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps();
-      props.ui.createLayer = jest.fn().mockImplementation(async () => {
+      props.ui.createLayer = mock.fn(async () => {
         items = [];
         return { wv: {} };
       });
 
       renderComponent(props);
       await flushPromises();
-      expect(collection.setAt).not.toHaveBeenCalled();
+      assert.equal(collection.setAt.mock.callCount(), 0);
     });
   });
 
@@ -357,7 +377,7 @@ describe('UpdateDate', () => {
       const props = buildProps({ action: { type: layerConstants.TOGGLE_LAYER_VISIBILITY } });
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalled();
+      assert.ok(props.ui.createLayer.mock.callCount() > 0);
     });
   });
 
@@ -369,7 +389,7 @@ describe('UpdateDate', () => {
       });
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalled();
+      assert.ok(props.ui.createLayer.mock.callCount() > 0);
     });
   });
 
@@ -378,7 +398,7 @@ describe('UpdateDate', () => {
       setupDefaultMocks();
       const props = buildProps({ action: { type: layerConstants.ADD_GRANULE_DATE_RANGES } });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).toHaveBeenCalled();
+      assert.ok(props.updateLayerVisibilities.mock.callCount() > 0);
     });
 
     it('increments cmrRebuildSeq', () => {
@@ -386,7 +406,7 @@ describe('UpdateDate', () => {
       const props = buildProps({ action: { type: layerConstants.ADD_GRANULE_DATE_RANGES } });
       props.ui.cmrRebuildSeq = 0;
       renderComponent(props);
-      expect(props.ui.cmrRebuildSeq).toBe(1);
+      assert.equal(props.ui.cmrRebuildSeq, 1);
     });
 
     it('calls updateLayerVisibilities a second time after rebuild when not stale', async () => {
@@ -394,7 +414,7 @@ describe('UpdateDate', () => {
       const props = buildProps({ action: { type: layerConstants.ADD_GRANULE_DATE_RANGES } });
       renderComponent(props);
       await flushPromises();
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(2);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 2);
     });
 
     it('does not call updateLayerVisibilities a second time when stale', async () => {
@@ -404,7 +424,7 @@ describe('UpdateDate', () => {
       renderComponent(props);
       props.ui.cmrRebuildSeq = 99;
       await flushPromises();
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('calls rebuildEmptyNonCompareGranules and rebuilds a pending granule', async () => {
@@ -416,22 +436,22 @@ describe('UpdateDate', () => {
       };
       const olLayer = { wv: granuleLayerWv };
       const collection = makeCollection([olLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getGranuleCount.mockReturnValue(20);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getGranuleCount.mock.mockImplementation(() => 20);
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
         isCompareActive: false,
       });
       const createdLayer = { wv: { id: 'g-1', def: { id: 'g-1' } } };
-      props.ui.createLayer = jest.fn().mockResolvedValue(createdLayer);
+      props.ui.createLayer = mock.fn(resolves(createdLayer));
       props.ui.selected = {};
 
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).toHaveBeenCalled();
+      assert.ok(props.ui.createLayer.mock.callCount() > 0);
     });
 
     it('skips non-compare granule rebuild when ui.selected is null', async () => {
@@ -442,9 +462,9 @@ describe('UpdateDate', () => {
         cmrRebuildAttempts: 0,
       };
       const collection = makeCollection([{ wv: granuleLayerWv }]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -454,7 +474,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
 
     it('skips granule rebuild when cmrRebuildAttempts >= MAX_CMR_REBUILD_ATTEMPTS (3)', async () => {
@@ -465,9 +485,9 @@ describe('UpdateDate', () => {
         cmrRebuildAttempts: 3,
       };
       const collection = makeCollection([{ wv: granuleLayerWv }]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -477,7 +497,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
 
     it('skips non-compare granule rebuild when layer is not a granule type', async () => {
@@ -488,9 +508,9 @@ describe('UpdateDate', () => {
         cmrRebuildAttempts: 0,
       };
       const collection = makeCollection([{ wv: layerWv }]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -500,7 +520,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
 
     it('calls rebuildAllEmptyCompareGranules when compare is active', async () => {
@@ -510,19 +530,19 @@ describe('UpdateDate', () => {
         pendingCmrRebuild: true,
         cmrRebuildAttempts: 0,
       };
-      const olLayer = { wv: granuleLayerWv, get: jest.fn() };
+      const olLayer = { wv: granuleLayerWv, get: mock.fn() };
       const groupCollection = makeCollection([olLayer]);
       const groupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'active' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'active' : undefined)),
         getLayers: () => groupCollection,
       };
       const allGroupsCollection = makeCollection([groupLayer]);
 
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const createdLayer = { wv: { id: 'g-1', def: { id: 'g-1' } } };
-      const createLayer = jest.fn().mockResolvedValue(createdLayer);
+      const createLayer = mock.fn(resolves(createdLayer));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -534,7 +554,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(createLayer).toHaveBeenCalled();
+      assert.ok(createLayer.mock.callCount() > 0);
     });
 
     it('rebuilds both active and activeB compare granule groups', async () => {
@@ -546,11 +566,11 @@ describe('UpdateDate', () => {
             pendingCmrRebuild: true,
             cmrRebuildAttempts: 0,
           },
-          get: jest.fn(),
+          get: mock.fn(),
         };
         const groupCollection = makeCollection([olLayer]);
         return {
-          get: jest.fn((k) => (k === 'group' ? groupName : undefined)),
+          get: mock.fn((k) => (k === 'group' ? groupName : undefined)),
           getLayers: () => groupCollection,
         };
       };
@@ -559,10 +579,10 @@ describe('UpdateDate', () => {
       const activeBGroup = makeGranuleGroup('activeB');
       const allGroupsCollection = makeCollection([activeGroup, activeBGroup]);
 
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: { id: 'g', def: { id: 'g' } } });
+      const createLayer = mock.fn(resolves({ wv: { id: 'g', def: { id: 'g' } } }));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -574,14 +594,14 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(createLayer).toHaveBeenCalledTimes(2);
+      assert.equal(createLayer.mock.callCount(), 2);
     });
 
     it('skips compare group not found in allGroups', async () => {
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: {} });
+      const createLayer = mock.fn(resolves({ wv: {} }));
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
         isCompareActive: true,
@@ -592,7 +612,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(createLayer).not.toHaveBeenCalled();
+      assert.equal(createLayer.mock.callCount(), 0);
     });
 
     it('waits for processingPromise before rebuilding compare granules', async () => {
@@ -606,19 +626,19 @@ describe('UpdateDate', () => {
           pendingCmrRebuild: true,
           cmrRebuildAttempts: 0,
         },
-        get: jest.fn(),
+        get: mock.fn(),
       };
       const groupCollection = makeCollection([olLayer]);
       const groupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'active' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'active' : undefined)),
         getLayers: () => groupCollection,
       };
       const allGroupsCollection = makeCollection([groupLayer]);
 
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: { id: 'g-1', def: { id: 'g-1' } } });
+      const createLayer = mock.fn(resolves({ wv: { id: 'g-1', def: { id: 'g-1' } } }));
 
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
@@ -630,10 +650,10 @@ describe('UpdateDate', () => {
       props.ui.selected = { getLayers: () => allGroupsCollection };
 
       renderComponent(props);
-      expect(createLayer).not.toHaveBeenCalled();
+      assert.equal(createLayer.mock.callCount(), 0);
       resolveFn();
       await flushPromises();
-      expect(createLayer).toHaveBeenCalled();
+      assert.ok(createLayer.mock.callCount() > 0);
     });
 
     it('skips compare rebuild when stale after processingPromise resolves', async () => {
@@ -647,19 +667,19 @@ describe('UpdateDate', () => {
           pendingCmrRebuild: true,
           cmrRebuildAttempts: 0,
         },
-        get: jest.fn(),
+        get: mock.fn(),
       };
       const groupCollection = makeCollection([olLayer]);
       const groupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'active' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'active' : undefined)),
         getLayers: () => groupCollection,
       };
       const allGroupsCollection = makeCollection([groupLayer]);
 
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: {} });
+      const createLayer = mock.fn(resolves({ wv: {} }));
       const props = buildProps({
         action: { type: layerConstants.ADD_GRANULE_DATE_RANGES },
         isCompareActive: true,
@@ -674,7 +694,7 @@ describe('UpdateDate', () => {
       props.ui.cmrRebuildSeq = 99;
       resolveFn();
       await flushPromises();
-      expect(createLayer).not.toHaveBeenCalled();
+      assert.equal(createLayer.mock.callCount(), 0);
     });
   });
 
@@ -682,22 +702,22 @@ describe('UpdateDate', () => {
     const buildCompareProps = (layerDef) => {
       const mapLayer = makeLayer(layerDef.id, layerDef.type, layerDef.period);
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([layerDef]);
-      getActiveLayers.mockReturnValue([]);
-      getGranuleCount.mockReturnValue(20);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([layerDef]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getGranuleCount.mock.mockImplementation(() => 20);
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const freshOlLayer = { wv: { id: layerDef.id, def: { id: layerDef.id } }, get: jest.fn() };
+      const freshOlLayer = { wv: { id: layerDef.id, def: { id: layerDef.id } }, get: mock.fn() };
       const activeGroupCollection = makeCollection([freshOlLayer]);
       const activeGroupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'active' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'active' : undefined)),
         getLayers: () => activeGroupCollection,
       };
       const allGroupsCollection = makeCollection([activeGroupLayer]);
 
       const createdLayer = { wv: { id: layerDef.id, def: { id: layerDef.id } } };
-      const createLayer = jest.fn().mockResolvedValue(createdLayer);
+      const createLayer = mock.fn(resolves(createdLayer));
 
       const props = buildProps({
         action: { type: dateConstants.SELECT_DATE, outOfStep: false },
@@ -716,41 +736,41 @@ describe('UpdateDate', () => {
       const { props, createLayer } = buildCompareProps(makeDef('layer-1', 'tile', 'daily'));
       renderComponent(props);
       await flushPromises();
-      expect(createLayer).toHaveBeenCalled();
+      assert.ok(createLayer.mock.callCount() > 0);
     });
 
     it('calls createLayer for a granule compare layer', async () => {
       const { props, createLayer } = buildCompareProps(makeDef('granule-1', 'granule', 'daily'));
       renderComponent(props);
       await flushPromises();
-      expect(createLayer).toHaveBeenCalled();
+      assert.ok(createLayer.mock.callCount() > 0);
     });
 
     it('calls compareMapUi.update after successfully setting the layer', async () => {
       const { props } = buildCompareProps(makeDef('layer-1', 'tile', 'daily'));
       renderComponent(props);
       await flushPromises();
-      expect(props.compareMapUi.update).toHaveBeenCalledWith('active');
+      assertCalledWith(props.compareMapUi.update, 'active');
     });
 
     it('uses selectedB date key when group is activeB', async () => {
       const layerDef = makeDef('layer-1', 'tile', 'daily');
       const mapLayer = makeLayer('layer-1', 'tile', 'daily');
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([layerDef]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([layerDef]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
-      const freshOlLayer = { wv: { id: 'layer-1', def: { id: 'layer-1' } }, get: jest.fn() };
+      const freshOlLayer = { wv: { id: 'layer-1', def: { id: 'layer-1' } }, get: mock.fn() };
       const activeBGroupCollection = makeCollection([freshOlLayer]);
       const activeBGroupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'activeB' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'activeB' : undefined)),
         getLayers: () => activeBGroupCollection,
       };
       const allGroupsCollection = makeCollection([activeBGroupLayer]);
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: { id: 'layer-1', def: { id: 'layer-1' } } });
+      const createLayer = mock.fn(resolves({ wv: { id: 'layer-1', def: { id: 'layer-1' } } }));
 
       const props = buildProps({
         action: { type: dateConstants.SELECT_DATE, outOfStep: false },
@@ -762,26 +782,26 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(getSelectedDate).toHaveBeenCalledWith(props.dateCompareState, 'selectedB');
+      assertCalledWith(getSelectedDate, props.dateCompareState, 'selectedB');
     });
 
     it('skips setAt when freshIndex is -1 after await', async () => {
       const layerDef = makeDef('layer-1', 'tile', 'daily');
       const mapLayer = makeLayer('layer-1', 'tile', 'daily');
       const collection = makeCollection([mapLayer]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([layerDef]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([layerDef]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const emptyGroupCollection = makeCollection([]);
       const activeGroupLayer = {
-        get: jest.fn((k) => (k === 'group' ? 'active' : undefined)),
+        get: mock.fn((k) => (k === 'group' ? 'active' : undefined)),
         getLayers: () => emptyGroupCollection,
       };
       const allGroupsCollection = makeCollection([activeGroupLayer]);
 
-      const createLayer = jest.fn().mockResolvedValue({ wv: { id: 'layer-1', def: { id: 'layer-1' } } });
+      const createLayer = mock.fn(resolves({ wv: { id: 'layer-1', def: { id: 'layer-1' } } }));
 
       const props = buildProps({
         action: { type: dateConstants.SELECT_DATE, outOfStep: false },
@@ -793,7 +813,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(emptyGroupCollection.setAt).not.toHaveBeenCalled();
+      assert.equal(emptyGroupCollection.setAt.mock.callCount(), 0);
     });
 
     it('skips setAt when existing layer has a higher appliedSeq', async () => {
@@ -803,16 +823,16 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(activeGroupCollection.setAt).not.toHaveBeenCalled();
+      assert.equal(activeGroupCollection.setAt.mock.callCount(), 0);
     });
 
     it('does not call compareMapUi.update when ui.selected is null and layers collection is empty', async () => {
       const layerDef = makeDef('layer-1', 'tile', 'daily');
       const collection = makeCollection([]);
-      getActiveLayerGroup.mockReturnValue({ getLayers: () => collection });
-      getAllActiveLayers.mockReturnValue([layerDef]);
-      getActiveLayers.mockReturnValue([]);
-      getSelectedDate.mockReturnValue(new Date('2023-01-01'));
+      getActiveLayerGroup.mock.mockImplementation(returns({ getLayers: () => collection }));
+      getAllActiveLayers.mock.mockImplementation(returns([layerDef]));
+      getActiveLayers.mock.mockImplementation(returns([]));
+      getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
 
       const props = buildProps({
         action: { type: dateConstants.SELECT_DATE, outOfStep: false },
@@ -823,7 +843,7 @@ describe('UpdateDate', () => {
 
       renderComponent(props);
       await flushPromises();
-      expect(props.compareMapUi.update).not.toHaveBeenCalled();
+      assert.equal(props.compareMapUi.update.mock.callCount(), 0);
     });
   });
 });

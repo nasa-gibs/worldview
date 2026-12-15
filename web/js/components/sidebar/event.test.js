@@ -1,24 +1,40 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import Event from './event';
-import util from '../../util/util';
 
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+mock.module('./event-icon', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <span data-testid="event-icon" data-category={props.category} />
+    ),
+  },
+});
+mock.module('../util/monospace-date', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <span data-testid="monospace-date">{props.date}</span>
+    ),
+  },
+});
 
-jest.mock('./event-icon', () => (props) => (
-  <span data-testid="event-icon" data-category={props.category} />
-));
-
-jest.mock('../util/monospace-date', () => (props) => (
-  <span data-testid="monospace-date">{props.date}</span>
-));
+const { default: Event } = require('./event');
+const { default: util } = require('../../util/util');
 
 const googleTagManager = require('googleTagManager');
 
 const date1 = '2023-05-01T00:00:00Z';
+
 const date2 = '2023-05-02T00:00:00Z';
 
 function buildEvent(overrides = {}) {
@@ -36,9 +52,9 @@ function buildProps(overrides = {}) {
   const { event: eventOverride, ...rest } = overrides;
   return {
     defaultEventLayer: 'default-layer',
-    deselectEvent: jest.fn(),
+    deselectEvent: mock.fn(),
     eventLayers: ['eventLayerA'],
-    highlightEvent: jest.fn(),
+    highlightEvent: mock.fn(),
     isSelected: false,
     isHighlighted: false,
     layers: [
@@ -46,13 +62,13 @@ function buildProps(overrides = {}) {
       { id: 'L2', group: 'overlays', layergroup: 'Reference' },
       { id: 'L3', group: 'baselayers', layergroup: 'Other' },
     ],
-    removeGroup: jest.fn(),
+    removeGroup: mock.fn(),
     selectedDate: util.toISOStringDate(date1),
-    selectEvent: jest.fn(),
+    selectEvent: mock.fn(),
     sources: [{ id: 'src1', title: 'Source One' }],
-    toggleGroupVisibility: jest.fn(),
-    toggleVisibility: jest.fn(),
-    unHighlightEvent: jest.fn(),
+    toggleGroupVisibility: mock.fn(),
+    toggleVisibility: mock.fn(),
+    unHighlightEvent: mock.fn(),
     ...rest,
     event: buildEvent(eventOverride),
   };
@@ -64,35 +80,35 @@ function renderEvent(overrides = {}) {
   return { props, ...utils };
 }
 
-beforeAll(() => {
-  window.HTMLElement.prototype.scrollIntoView = jest.fn();
+before(() => {
+  window.HTMLElement.prototype.scrollIntoView = mock.fn();
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('Event rendering', () => {
   it('renders the event title and icon', () => {
     const { getByText, getByTestId } = renderEvent();
-    expect(getByText('Test Wildfire')).toBeTruthy();
-    expect(getByTestId('event-icon').getAttribute('data-category')).toBe('wildfires');
+    assert.ok(getByText('Test Wildfire'));
+    assert.equal(getByTestId('event-icon').getAttribute('data-category'), 'wildfires');
   });
 
   it('renders the MonospaceDate when not selected', () => {
     const { getByTestId } = renderEvent({ isSelected: false });
-    expect(getByTestId('monospace-date')).toBeTruthy();
+    assert.ok(getByTestId('monospace-date'));
   });
 
   it('applies the selected class and shows the reference list when selected', () => {
     const { container } = renderEvent({ isSelected: true });
-    expect(container.querySelector('.item-selected')).toBeTruthy();
-    expect(container.querySelector('.natural-event-link')).toBeTruthy();
+    assert.ok(container.querySelector('.item-selected'));
+    assert.ok(container.querySelector('.natural-event-link'));
   });
 
   it('applies the selected class when highlighted', () => {
     const { container } = renderEvent({ isHighlighted: true });
-    expect(container.querySelector('.item-selected')).toBeTruthy();
+    assert.ok(container.querySelector('.item-selected'));
   });
 });
 
@@ -100,18 +116,18 @@ describe('Event selection', () => {
   it('selects the event and pushes analytics when an unselected event is clicked', () => {
     const { container, props } = renderEvent({ isSelected: false });
     fireEvent.click(container.querySelector('li.event'));
-    expect(props.toggleVisibility).toHaveBeenCalledWith('default-layer', false);
-    expect(props.selectEvent).toHaveBeenCalledWith('EONET_1000', expect.any(String));
-    expect(googleTagManager.pushEvent).toHaveBeenCalled();
+    assertCalledWith(props.toggleVisibility, 'default-layer', false);
+    assertCalledWith(props.selectEvent, 'EONET_1000', match.any(String));
+    assert.ok(googleTagManager.pushEvent.mock.callCount() > 0);
   });
 
   it('deselects the event and hides overlay layers when a selected event is clicked', () => {
     const { container, props } = renderEvent({ isSelected: true });
     fireEvent.click(container.querySelector('li.event'));
-    expect(props.toggleGroupVisibility).toHaveBeenCalledWith(['L1'], false);
-    expect(props.removeGroup).toHaveBeenCalledWith(['eventLayerA']);
-    expect(props.toggleVisibility).toHaveBeenCalledWith('default-layer', true);
-    expect(props.deselectEvent).toHaveBeenCalled();
+    assertCalledWith(props.toggleGroupVisibility, ['L1'], false);
+    assertCalledWith(props.removeGroup, ['eventLayerA']);
+    assertCalledWith(props.toggleVisibility, 'default-layer', true);
+    assert.ok(props.deselectEvent.mock.callCount() > 0);
   });
 });
 
@@ -120,9 +136,9 @@ describe('Event highlight', () => {
     const { container, props } = renderEvent();
     const li = container.querySelector('li.event');
     fireEvent.mouseEnter(li);
-    expect(props.highlightEvent).toHaveBeenCalledWith('EONET_1000', expect.any(String));
+    assertCalledWith(props.highlightEvent, 'EONET_1000', match.any(String));
     fireEvent.mouseLeave(li);
-    expect(props.unHighlightEvent).toHaveBeenCalled();
+    assert.ok(props.unHighlightEvent.mock.callCount() > 0);
   });
 });
 
@@ -133,7 +149,7 @@ describe('Event date list (multi-geometry)', () => {
 
   it('renders a list of dates when the event has multiple geometries', () => {
     const { container } = renderEvent({ ...multiGeometry, isSelected: true });
-    expect(container.querySelectorAll('ul.dates li.date').length).toBe(2);
+    assert.equal(container.querySelectorAll('ul.dates li.date').length, 2);
   });
 
   it('marks the currently selected date as active and stops propagation on click', () => {
@@ -143,10 +159,10 @@ describe('Event date list (multi-geometry)', () => {
       selectedDate: util.toISOStringDate(date1),
     });
     const active = container.querySelector('.active');
-    expect(active).toBeTruthy();
+    assert.ok(active);
     fireEvent.click(active);
     // clicking the active date must not trigger another selection
-    expect(props.selectEvent).not.toHaveBeenCalled();
+    assert.equal(props.selectEvent.mock.callCount(), 0);
   });
 
   it('selects a different date when a non-active date link is clicked', () => {
@@ -157,12 +173,12 @@ describe('Event date list (multi-geometry)', () => {
     });
     const link = container.querySelector('a[role="link"]');
     fireEvent.click(link);
-    expect(props.selectEvent).toHaveBeenCalledWith('EONET_1000', util.toISOStringDate(date2));
+    assertCalledWith(props.selectEvent, 'EONET_1000', util.toISOStringDate(date2));
   });
 
   it('hides the date list when not selected', () => {
     const { container } = renderEvent({ ...multiGeometry, isSelected: false });
-    expect(container.querySelector('ul.dates').style.display).toBe('none');
+    assert.equal(container.querySelector('ul.dates').style.display, 'none');
   });
 });
 
@@ -177,7 +193,7 @@ describe('Event magnitude output', () => {
         ],
       },
     });
-    expect(getByText(/Wind Speed:/)).toBeTruthy();
+    assert.ok(getByText(/Wind Speed:/));
   });
 
   it('renders surface area for non-kts magnitude', () => {
@@ -190,7 +206,7 @@ describe('Event magnitude output', () => {
         ],
       },
     });
-    expect(getByText(/Surface Area:/)).toBeTruthy();
+    assert.ok(getByText(/Surface Area:/));
   });
 });
 
@@ -200,7 +216,7 @@ describe('Event reference list', () => {
       isSelected: true,
       event: { sources: [{ id: 'src1' }] },
     });
-    expect(getByText(/Source One/)).toBeTruthy();
+    assert.ok(getByText(/Source One/));
   });
 
   it('handles sources provided as a single object rather than an array', () => {
@@ -208,7 +224,7 @@ describe('Event reference list', () => {
       isSelected: true,
       event: { sources: { id: 'src1', url: 'http://example.com' } },
     });
-    expect(container.querySelector('.natural-event-link')).toBeTruthy();
+    assert.ok(container.querySelector('.natural-event-link'));
   });
 
   it('renders no reference links when the sources array is empty', () => {
@@ -216,31 +232,31 @@ describe('Event reference list', () => {
       isSelected: true,
       event: { sources: [] },
     });
-    expect(container.querySelector('.natural-event-link')).toBeNull();
+    assert.equal(container.querySelector('.natural-event-link'), null);
   });
 
   it('stops propagation when a reference link is clicked', () => {
     const { container, props } = renderEvent({ isSelected: true });
     fireEvent.click(container.querySelector('.natural-event-link'));
     // clicking the link should not bubble up to select/deselect the event
-    expect(props.deselectEvent).not.toHaveBeenCalled();
+    assert.equal(props.deselectEvent.mock.callCount(), 0);
   });
 });
 
 describe('Event scroll into view', () => {
   it('scrolls the selected event into view', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     renderEvent({ isSelected: true });
-    jest.runAllTimers();
-    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
-    jest.useRealTimers();
+    mock.timers.runAll();
+    assert.ok(window.HTMLElement.prototype.scrollIntoView.mock.callCount() > 0);
+    mock.timers.reset();
   });
 
   it('does not scroll when the event is not selected', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     renderEvent({ isSelected: false });
-    jest.runAllTimers();
-    expect(window.HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    mock.timers.runAll();
+    assert.equal(window.HTMLElement.prototype.scrollIntoView.mock.callCount(), 0);
+    mock.timers.reset();
   });
 });

@@ -1,68 +1,86 @@
 /* eslint-disable react/jsx-props-no-spreading */
-/* eslint-disable react/prop-types */
+
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import { render } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
+mock.module('./layer-list', {
+  cache: true,
+  exports: {
+    default: function MockLayerList(props) {
+      return (
+        <div
+          data-testid="layer-list"
+          data-title={props.title}
+          data-group-id={props.groupId}
+          data-layer-count={props.layers ? props.layers.length : 0}
+          data-layer-split={props.layerSplit}
+          data-show-dropdown={String(props.showDropdownBtn)}
+        />
+      );
+    },
+  },
+});
+mock.module('../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getAllActiveOverlaysBaselayers: mock.fn(() => ({ baselayers: [], overlays: [] })),
+    getActiveOverlayGroups: mock.fn(() => []),
+    getActiveLayersMap: mock.fn(() => ({})),
+    getFilteredOverlayGroups: mock.fn(() => []),
+  },
+});
+mock.module('../../modules/charting/actions', {
+  cache: true,
+  exports: {
+    updateActiveChartingLayerAction: mock.fn((id) => ({ type: 'UPDATE_ACTIVE_CHARTING_LAYER', id })),
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
 });
 
-jest.mock('./layer-list', () => function MockLayerList(props) {
-  return (
-    <div
-      data-testid="layer-list"
-      data-title={props.title}
-      data-group-id={props.groupId}
-      data-layer-count={props.layers ? props.layers.length : 0}
-      data-layer-split={props.layerSplit}
-      data-show-dropdown={String(props.showDropdownBtn)}
-    />
-  );
-});
-
-jest.mock('../../modules/layers/selectors', () => ({
-  getAllActiveOverlaysBaselayers: jest.fn(() => ({ baselayers: [], overlays: [] })),
-  getActiveOverlayGroups: jest.fn(() => []),
-  getActiveLayersMap: jest.fn(() => ({})),
-  getFilteredOverlayGroups: jest.fn(() => []),
-}));
-
-jest.mock('../../modules/charting/actions', () => ({
-  updateActiveChartingLayerAction: jest.fn((id) => ({ type: 'UPDATE_ACTIVE_CHARTING_LAYER', id })),
-}));
-
-import ChartingLayerMenu from './charting';
-import {
+const { default: ChartingLayerMenu } = require('./charting');
+const {
   getAllActiveOverlaysBaselayers,
   getActiveOverlayGroups,
   getActiveLayersMap,
   getFilteredOverlayGroups,
-} from '../../modules/layers/selectors';
-import { updateActiveChartingLayerAction } from '../../modules/charting/actions';
+} = require('../../modules/layers/selectors');
+const { updateActiveChartingLayerAction } = require('../../modules/charting/actions');
 
 let capturedMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [] });
-  getActiveOverlayGroups.mockReturnValue([]);
-  getActiveLayersMap.mockReturnValue({});
-  getFilteredOverlayGroups.mockReturnValue([]);
+  clearAllMocks();
+  getAllActiveOverlaysBaselayers.mock.mockImplementation(returns({ baselayers: [], overlays: [] }));
+  getActiveOverlayGroups.mock.mockImplementation(returns([]));
+  getActiveLayersMap.mock.mockImplementation(returns({}));
+  getFilteredOverlayGroups.mock.mockImplementation(returns([]));
 });
 
 const defaultProps = {
@@ -70,7 +88,7 @@ const defaultProps = {
   height: 500,
   isActive: true,
   isEmbedModeActive: false,
-  updateActiveChartingLayer: jest.fn(),
+  updateActiveChartingLayer: mock.fn(),
   renderedPalettes: {},
   activeChartingLayer: null,
 };
@@ -82,34 +100,34 @@ const renderComponent = (propOverrides = {}) => render(
 describe('ChartingLayerMenu rendering', () => {
   it('renders the scroll container when isActive is true', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#layers-scroll-container')).toBeInTheDocument();
+    assertInDocument(container.querySelector('#layers-scroll-container'));
   });
 
   it('renders nothing when isActive is false', () => {
     const { container } = renderComponent({ isActive: false });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders LayerList with correct props', () => {
     const layers = [{ id: 'layer1' }, { id: 'layer2' }];
     const { getByTestId } = renderComponent({ activeLayersWithPalettes: layers });
     const list = getByTestId('layer-list');
-    expect(list).toHaveAttribute('data-title', 'Overlays');
-    expect(list).toHaveAttribute('data-group-id', 'overlays');
-    expect(list).toHaveAttribute('data-layer-count', '2');
-    expect(list).toHaveAttribute('data-layer-split', '2');
-    expect(list).toHaveAttribute('data-show-dropdown', 'false');
+    assertHasAttribute(list, 'data-title', 'Overlays');
+    assertHasAttribute(list, 'data-group-id', 'overlays');
+    assertHasAttribute(list, 'data-layer-count', '2');
+    assertHasAttribute(list, 'data-layer-split', '2');
+    assertHasAttribute(list, 'data-show-dropdown', 'false');
   });
 
   it('sets layerSplit to activeLayersWithPalettes.length', () => {
     const layers = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
     const { getByTestId } = renderComponent({ activeLayersWithPalettes: layers });
-    expect(getByTestId('layer-list')).toHaveAttribute('data-layer-split', '3');
+    assertHasAttribute(getByTestId('layer-list'), 'data-layer-split', '3');
   });
 
   it('always passes showDropdownBtn=false to LayerList', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layer-list')).toHaveAttribute('data-show-dropdown', 'false');
+    assertHasAttribute(getByTestId('layer-list'), 'data-show-dropdown', 'false');
   });
 });
 
@@ -119,21 +137,21 @@ describe('ChartingLayerMenu scroll container styles', () => {
   it('applies height-based maxHeight when not in embed mode', () => {
     const { container } = renderComponent({ height: 400, isEmbedModeActive: false });
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.maxHeight).toBe('400px');
-    expect(el.style.minHeight).toBe('100px');
+    assert.equal(el.style.maxHeight, '400px');
+    assert.equal(el.style.minHeight, '100px');
   });
 
   it('applies 55vh maxHeight and 25px minHeight in embed mode', () => {
     const { container } = renderComponent({ isEmbedModeActive: true });
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.maxHeight).toBe('55vh');
-    expect(el.style.minHeight).toBe('25px');
+    assert.equal(el.style.maxHeight, '55vh');
+    assert.equal(el.style.minHeight, '25px');
   });
 
   it('sets overflowY to auto', () => {
     const { container } = renderComponent();
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.overflowY).toBe('auto');
+    assert.equal(el.style.overflowY, 'auto');
   });
 });
 
@@ -141,7 +159,7 @@ describe('ChartingLayerMenu scroll container styles', () => {
 
 describe('ChartingLayerMenu useEffect', () => {
   it('calls updateActiveChartingLayer with first non-hidden layer id when renderedPalettes is non-empty and activeChartingLayer is null', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const activeLayersWithPalettes = [
       { id: 'layer-a', shouldHide: false },
       { id: 'layer-b', shouldHide: false },
@@ -152,11 +170,11 @@ describe('ChartingLayerMenu useEffect', () => {
       renderedPalettes: { palette1: {} },
       activeLayersWithPalettes,
     });
-    expect(updateActiveChartingLayer).toHaveBeenCalledWith('layer-a');
+    assertCalledWith(updateActiveChartingLayer, 'layer-a');
   });
 
   it('skips hidden layers and picks first visible one', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const activeLayersWithPalettes = [
       { id: 'hidden-layer', shouldHide: true },
       { id: 'visible-layer', shouldHide: false },
@@ -167,33 +185,33 @@ describe('ChartingLayerMenu useEffect', () => {
       renderedPalettes: { palette1: {} },
       activeLayersWithPalettes,
     });
-    expect(updateActiveChartingLayer).toHaveBeenCalledWith('visible-layer');
+    assertCalledWith(updateActiveChartingLayer, 'visible-layer');
   });
 
   it('does not call updateActiveChartingLayer when activeChartingLayer is already set', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     renderComponent({
       updateActiveChartingLayer,
       activeChartingLayer: 'existing-layer',
       renderedPalettes: { palette1: {} },
       activeLayersWithPalettes: [{ id: 'layer-a', shouldHide: false }],
     });
-    expect(updateActiveChartingLayer).not.toHaveBeenCalled();
+    assert.equal(updateActiveChartingLayer.mock.callCount(), 0);
   });
 
   it('does not call updateActiveChartingLayer when renderedPalettes is empty', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     renderComponent({
       updateActiveChartingLayer,
       activeChartingLayer: null,
       renderedPalettes: {},
       activeLayersWithPalettes: [{ id: 'layer-a', shouldHide: false }],
     });
-    expect(updateActiveChartingLayer).not.toHaveBeenCalled();
+    assert.equal(updateActiveChartingLayer.mock.callCount(), 0);
   });
 
   it('re-runs when renderedPalettes changes', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const activeLayersWithPalettes = [{ id: 'layer-a', shouldHide: false }];
     const { rerender } = renderComponent({
       updateActiveChartingLayer,
@@ -201,7 +219,7 @@ describe('ChartingLayerMenu useEffect', () => {
       renderedPalettes: {},
       activeLayersWithPalettes,
     });
-    expect(updateActiveChartingLayer).not.toHaveBeenCalled();
+    assert.equal(updateActiveChartingLayer.mock.callCount(), 0);
 
     const newPalettes = { palette1: {} };
     rerender(
@@ -213,7 +231,7 @@ describe('ChartingLayerMenu useEffect', () => {
         activeLayersWithPalettes={activeLayersWithPalettes}
       />,
     );
-    expect(updateActiveChartingLayer).toHaveBeenCalledWith('layer-a');
+    assertCalledWith(updateActiveChartingLayer, 'layer-a');
   });
 });
 
@@ -233,78 +251,80 @@ describe('mapStateToProps', () => {
   });
 
   beforeEach(() => {
-    getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [] });
-    getActiveLayersMap.mockReturnValue({});
-    getActiveOverlayGroups.mockReturnValue([]);
-    getFilteredOverlayGroups.mockReturnValue([]);
+    getAllActiveOverlaysBaselayers.mock.mockImplementation(
+      returns({ baselayers: [], overlays: [] }),
+    );
+    getActiveLayersMap.mock.mockImplementation(returns({}));
+    getActiveOverlayGroups.mock.mockImplementation(returns([]));
+    getFilteredOverlayGroups.mock.mockImplementation(returns([]));
   });
 
   it('maps isAnimating from animation.isPlaying', () => {
     const state = makeState({ animation: { isPlaying: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isAnimating).toBe(true);
+    assert.equal(result.isAnimating, true);
   });
 
   it('maps isCompareActive from compare.active', () => {
     const state = makeState({ compare: { active: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isCompareActive).toBe(true);
+    assert.equal(result.isCompareActive, true);
   });
 
   it('maps isChartingActive from charting.active', () => {
     const state = makeState({ charting: { active: true, activeLayer: null } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isChartingActive).toBe(true);
+    assert.equal(result.isChartingActive, true);
   });
 
   it('maps activeChartingLayer from charting.activeLayer', () => {
     const state = makeState({ charting: { active: true, activeLayer: 'layer-x' } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.activeChartingLayer).toBe('layer-x');
+    assert.equal(result.activeChartingLayer, 'layer-x');
   });
 
   it('maps isEmbedModeActive from embed state', () => {
     const state = makeState({ embed: { isEmbedModeActive: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isEmbedModeActive).toBe(true);
+    assert.equal(result.isEmbedModeActive, true);
   });
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
     const state = makeState({ screenSize: { isMobileDevice: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isMobile).toBe(true);
+    assert.equal(result.isMobile, true);
   });
 
   it('maps groupOverlays from layers[compareState]', () => {
     const state = makeState();
-    expect(capturedMapStateToProps(state, { compareState: 'active' }).groupOverlays).toBe(false);
-    expect(capturedMapStateToProps(state, { compareState: 'activeB' }).groupOverlays).toBe(true);
+    assert.equal(capturedMapStateToProps(state, { compareState: 'active' }).groupOverlays, false);
+    assert.equal(capturedMapStateToProps(state, { compareState: 'activeB' }).groupOverlays, true);
   });
 
   it('calls getActiveLayersMap with state', () => {
     const state = makeState();
     capturedMapStateToProps(state, { compareState: 'active' });
-    expect(getActiveLayersMap).toHaveBeenCalledWith(state);
+    assertCalledWith(getActiveLayersMap, state);
   });
 
   it('uses getActiveOverlayGroups when groupOverlays is true', () => {
     const state = makeState();
     capturedMapStateToProps(state, { compareState: 'activeB' });
-    expect(getActiveOverlayGroups).toHaveBeenCalledWith(state);
+    assertCalledWith(getActiveOverlayGroups, state);
   });
 
   it('returns empty overlayGroups when groupOverlays is false', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.overlayGroups).toEqual([]);
-    expect(getActiveOverlayGroups).not.toHaveBeenCalled();
+    assert.deepEqual(result.overlayGroups, []);
+    assert.equal(getActiveOverlayGroups.mock.callCount(), 0);
   });
 
   it('maps renderedPalettes from palettes.rendered', () => {
     const rendered = { pal1: {} };
     const state = makeState({ palettes: { rendered } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.renderedPalettes).toBe(rendered);
+    assert.equal(result.renderedPalettes, rendered);
   });
 
   it('filters hidden and Reference layers in embed mode', () => {
@@ -317,12 +337,12 @@ describe('mapStateToProps', () => {
       { id: 'base-vis', visible: true },
       { id: 'base-hidden', visible: false },
     ];
-    getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers, overlays });
+    getAllActiveOverlaysBaselayers.mock.mockImplementation(returns({ baselayers, overlays }));
     const state = makeState({ embed: { isEmbedModeActive: true }, palettes: { rendered: {} } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.overlays.map((l) => l.id)).toEqual(['vis']);
-    expect(result.baselayers.map((l) => l.id)).toEqual(['base-vis']);
-    expect(getFilteredOverlayGroups).toHaveBeenCalled();
+    assert.deepEqual(result.overlays.map((l) => l.id), ['vis']);
+    assert.deepEqual(result.baselayers.map((l) => l.id), ['base-vis']);
+    assert.ok(getFilteredOverlayGroups.mock.callCount() > 0);
   });
 
   it('does not filter layers when not in embed mode', () => {
@@ -330,11 +350,11 @@ describe('mapStateToProps', () => {
       { id: 'vis', visible: true, layergroup: 'Science', palette: { id: 'p1' }, layerPeriod: 'Daily', disableCharting: false },
       { id: 'hidden', visible: false, layergroup: 'Science', palette: { id: 'p2' }, layerPeriod: 'Daily', disableCharting: false },
     ];
-    getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays });
+    getAllActiveOverlaysBaselayers.mock.mockImplementation(returns({ baselayers: [], overlays }));
     const state = makeState({ palettes: { rendered: {} } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.overlays).toHaveLength(2);
-    expect(getFilteredOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(result.overlays.length, 2);
+    assert.equal(getFilteredOverlayGroups.mock.callCount(), 0);
   });
 
   describe('activeLayersWithPalettes shouldHide logic', () => {
@@ -347,11 +367,13 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Daily',
         disableCharting: false,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const rendered = { pal1: { maps: [{ type: 'continuous' }] } };
       const state = makeState({ palettes: { rendered } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(false);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, false);
     });
 
     it('shouldHide is true when layer has no palette', () => {
@@ -362,10 +384,12 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Daily',
         disableCharting: false,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const state = makeState({ palettes: { rendered: {} } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(true);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, true);
     });
 
     it('shouldHide is true when palette is not rendered', () => {
@@ -377,10 +401,12 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Daily',
         disableCharting: false,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const state = makeState({ palettes: { rendered: {} } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(true);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, true);
     });
 
     it('shouldHide is true when palette type is not continuous', () => {
@@ -392,11 +418,13 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Daily',
         disableCharting: false,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const rendered = { 'pal-cls': { maps: [{ type: 'classification' }] } };
       const state = makeState({ palettes: { rendered } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(true);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, true);
     });
 
     it('shouldHide is true when layerPeriod is not Daily', () => {
@@ -408,11 +436,13 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Monthly',
         disableCharting: false,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const rendered = { 'pal-m': { maps: [{ type: 'continuous' }] } };
       const state = makeState({ palettes: { rendered } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(true);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, true);
     });
 
     it('shouldHide is true when disableCharting is true', () => {
@@ -424,21 +454,23 @@ describe('mapStateToProps', () => {
         layerPeriod: 'Daily',
         disableCharting: true,
       };
-      getAllActiveOverlaysBaselayers.mockReturnValue({ baselayers: [], overlays: [overlay] });
+      getAllActiveOverlaysBaselayers.mock.mockImplementation(
+        returns({ baselayers: [], overlays: [overlay] }),
+      );
       const rendered = { 'pal-d': { maps: [{ type: 'continuous' }] } };
       const state = makeState({ palettes: { rendered } });
       const result = capturedMapStateToProps(state, { compareState: 'active' });
-      expect(result.activeLayersWithPalettes[0].shouldHide).toBe(true);
+      assert.equal(result.activeLayersWithPalettes[0].shouldHide, true);
     });
   });
 });
 
 describe('mapDispatchToProps', () => {
   it('updateActiveChartingLayer dispatches updateActiveChartingLayerAction', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     const { updateActiveChartingLayer } = capturedMapDispatchToProps(dispatch);
     updateActiveChartingLayer('my-layer');
-    expect(updateActiveChartingLayerAction).toHaveBeenCalledWith('my-layer');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'UPDATE_ACTIVE_CHARTING_LAYER', id: 'my-layer' });
+    assertCalledWith(updateActiveChartingLayerAction, 'my-layer');
+    assertCalledWith(dispatch, { type: 'UPDATE_ACTIVE_CHARTING_LAYER', id: 'my-layer' });
   });
 });

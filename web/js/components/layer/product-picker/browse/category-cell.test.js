@@ -1,5 +1,9 @@
 /* eslint-disable react/jsx-props-no-spreading */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent, screen } from '@testing-library/react';
 import CategoryCell from './category-cell';
 
@@ -18,21 +22,21 @@ describe('CategoryCell', () => {
         meas1: { id: 'm1', title: 'Measurement 1' },
         meas2: { id: 'm2', title: 'Measurement 2' },
       },
-      drawMeasurements: jest.fn(),
-      hasMeasurementSource: jest.fn(() => true),
+      drawMeasurements: mock.fn(),
+      hasMeasurementSource: mock.fn(() => true),
     };
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders correctly with an image and measurements', () => {
     render(<CategoryCell {...baseProps} />);
 
-    expect(screen.getByText('Test Category')).toBeInTheDocument();
-    expect(screen.getByText('Measurement 1')).toBeInTheDocument();
-    expect(screen.getByText('Measurement 2')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Test Category'));
+    assertInDocument(screen.getByText('Measurement 1'));
+    assertInDocument(screen.getByText('Measurement 2'));
   });
 
   it('renders correctly without an image', () => {
@@ -46,7 +50,7 @@ describe('CategoryCell', () => {
 
     const { container } = render(<CategoryCell {...propsWithoutImage} />);
     const backgroundDiv = container.querySelector('.category-background-cover');
-    expect(backgroundDiv).toBeInTheDocument();
+    assertInDocument(backgroundDiv);
   });
 
   it('calls drawMeasurements with category when category title is clicked', () => {
@@ -55,7 +59,7 @@ describe('CategoryCell', () => {
     const titleButton = screen.getByText('Test Category');
     fireEvent.click(titleButton);
 
-    expect(baseProps.drawMeasurements).toHaveBeenCalledWith(baseProps.category);
+    assertCalledWith(baseProps.drawMeasurements, baseProps.category);
   });
 
   it('calls drawMeasurements with category, current.id, and index when a measurement is clicked', () => {
@@ -64,7 +68,7 @@ describe('CategoryCell', () => {
     const measurementButton = screen.getByText('Measurement 1');
     fireEvent.click(measurementButton);
 
-    expect(baseProps.drawMeasurements).toHaveBeenCalledWith(baseProps.category, 'm1', 0);
+    assertCalledWith(baseProps.drawMeasurements, baseProps.category, 'm1', 0);
   });
 
   it('renders ellipsis button and handles click when there are 7 or more measurements', () => {
@@ -89,15 +93,17 @@ describe('CategoryCell', () => {
     render(<CategoryCell {...propsWithManyMeasurements} />);
 
     const ellipsisButton = screen.getByText('...');
-    expect(ellipsisButton).toBeInTheDocument();
+    assertInDocument(ellipsisButton);
 
     fireEvent.click(ellipsisButton);
-    expect(propsWithManyMeasurements.drawMeasurements)
-      .toHaveBeenCalledWith(propsWithManyMeasurements.category);
+    assertCalledWith(
+      propsWithManyMeasurements.drawMeasurements,
+      propsWithManyMeasurements.category,
+    );
   });
 
   it('throws an error if a measurement lacks a config entry', () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = mock.method(console, 'error', () => {});
 
     const propsWithMissingConfig = {
       ...baseProps,
@@ -107,10 +113,8 @@ describe('CategoryCell', () => {
       },
     };
 
-    expect(() => render(<CategoryCell {...propsWithMissingConfig} />)).toThrow(
-      'No measurement config entry for "missing_meas".',
-    );
+    assert.throws(() => render(<CategoryCell {...propsWithMissingConfig} />), /No measurement config entry for "missing_meas"\./);
 
-    consoleSpy.mockRestore();
+    consoleSpy.mock.restore();
   });
 });

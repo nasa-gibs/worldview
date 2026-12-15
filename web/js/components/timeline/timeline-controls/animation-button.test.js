@@ -1,28 +1,41 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, className, size }) => (
-    <svg data-testid="font-awesome-icon" data-icon={icon} className={className} data-size={size} />
-  ),
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, className, size }) => (
+      <svg data-testid="font-awesome-icon" data-icon={icon} className={className} data-size={size} />
+    ),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    UncontrolledTooltip: ({ children, target, placement }) => (
+      <div data-testid="tooltip" data-target={target} data-placement={placement}>
+        {children}
+      </div>
+    ),
+  },
+});
 
-jest.mock('reactstrap', () => ({
-  UncontrolledTooltip: ({ children, target, placement }) => (
-    <div data-testid="tooltip" data-target={target} data-placement={placement}>
-      {children}
-    </div>
-  ),
-}));
-
-import AnimationButton from './animation-button';
+const { default: AnimationButton } = require('./animation-button');
 
 const defaultProps = {
   disabled: false,
   label: 'Set up animation',
-  clickAnimationButton: jest.fn(),
+  clickAnimationButton: mock.fn(),
   breakpoints: { small: 768 },
   screenWidth: 1024,
   isKioskModeActive: false,
@@ -39,34 +52,34 @@ const renderButton = (props = {}) => render(<AnimationButton {...defaultProps} {
 
 describe('AnimationButton', () => {
   beforeEach(() => {
-    defaultProps.clickAnimationButton.mockClear();
+    defaultProps.clickAnimationButton.mock.resetCalls();
   });
 
   describe('rendering', () => {
     it('renders a button element', () => {
       const { getByRole } = renderButton();
-      expect(getByRole('button')).toBeInTheDocument();
+      assertInDocument(getByRole('button'));
     });
 
     it('renders the FontAwesome video icon', () => {
       const { getByTestId } = renderButton();
-      expect(getByTestId('font-awesome-icon')).toBeInTheDocument();
-      expect(getByTestId('font-awesome-icon').dataset.icon).toBe('video');
+      assertInDocument(getByTestId('font-awesome-icon'));
+      assert.equal(getByTestId('font-awesome-icon').dataset.icon, 'video');
     });
 
     it('uses provided label as aria-label', () => {
       const { getByRole } = renderButton({ label: 'Custom Label' });
-      expect(getByRole('button')).toHaveAttribute('aria-label', 'Custom Label');
+      assertHasAttribute(getByRole('button'), 'aria-label', 'Custom Label');
     });
 
     it('falls back to default aria-label when label is not provided', () => {
       const { getByRole } = renderButton({ label: undefined });
-      expect(getByRole('button')).toHaveAttribute('aria-label', 'Set up animation');
+      assertHasAttribute(getByRole('button'), 'aria-label', 'Set up animation');
     });
 
     it('shows tooltip on desktop (non-mobile)', () => {
       const { getByTestId } = renderButton({ isMobile: false });
-      expect(getByTestId('tooltip')).toBeInTheDocument();
+      assertInDocument(getByTestId('tooltip'));
     });
 
     it('does not show tooltip on mobile', () => {
@@ -75,53 +88,53 @@ describe('AnimationButton', () => {
         isMobilePhone: true,
         isPortrait: true,
       });
-      expect(queryByTestId('tooltip')).not.toBeInTheDocument();
+      assertNotInDocument(queryByTestId('tooltip'));
     });
 
     it('tooltip targets animate-button id', () => {
       const { getByTestId } = renderButton({ isMobile: false });
-      expect(getByTestId('tooltip').dataset.target).toBe('animate-button');
+      assert.equal(getByTestId('tooltip').dataset.target, 'animate-button');
     });
 
     it('tooltip uses top placement', () => {
       const { getByTestId } = renderButton({ isMobile: false });
-      expect(getByTestId('tooltip').dataset.placement).toBe('top');
+      assert.equal(getByTestId('tooltip').dataset.placement, 'top');
     });
 
     it('tooltip displays label text', () => {
       const { getByTestId } = renderButton({ label: 'My Animation' });
-      expect(getByTestId('tooltip').textContent).toBe('My Animation');
+      assert.equal(getByTestId('tooltip').textContent, 'My Animation');
     });
   });
 
   describe('click behavior', () => {
     it('calls clickAnimationButton when button is clicked', () => {
-      const clickMock = jest.fn();
+      const clickMock = mock.fn();
       const { getByRole } = renderButton({ clickAnimationButton: clickMock });
       fireEvent.click(getByRole('button'));
-      expect(clickMock).toHaveBeenCalledTimes(1);
+      assert.equal(clickMock.mock.callCount(), 1);
     });
   });
 
   describe('className — kiosk mode', () => {
     it('sets d-none when isKioskModeActive is true', () => {
       const { getByRole } = renderButton({ isKioskModeActive: true });
-      expect(getByRole('button')).toHaveClass('d-none');
+      assertHasClass(getByRole('button'), 'd-none');
     });
   });
 
   describe('className — disabled', () => {
     it('sets disabled class when disabled is true and kiosk mode is off', () => {
       const { getByRole } = renderButton({ disabled: true });
-      expect(getByRole('button')).toHaveClass('wv-disabled-button', 'button-action-group', 'animate-button');
+      assertHasClass(getByRole('button'), 'wv-disabled-button', 'button-action-group', 'animate-button');
     });
   });
 
   describe('className — desktop non-embed', () => {
     it('uses standard animate-button class on desktop', () => {
       const { getByRole } = renderButton({ isMobile: false, isEmbedModeActive: false });
-      expect(getByRole('button')).toHaveClass('button-action-group', 'animate-button');
-      expect(getByRole('button')).not.toHaveClass('mobile-animate-button');
+      assertHasClass(getByRole('button'), 'button-action-group', 'animate-button');
+      assertNotHasClass(getByRole('button'), 'mobile-animate-button');
     });
   });
 
@@ -134,7 +147,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: false,
       });
       const btn = getByRole('button');
-      expect(btn).toHaveClass('button-action-group', 'mobile-animate-button');
+      assertHasClass(btn, 'button-action-group', 'mobile-animate-button');
     });
   });
 
@@ -146,7 +159,7 @@ describe('AnimationButton', () => {
         isPortrait: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait'));
     });
 
     it('returns phone-portrait-subdaily for isMobilePhone + isPortrait + hasSubdailyLayers', () => {
@@ -157,7 +170,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait-subdaily');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait-subdaily'));
     });
 
     it('returns phone-portrait-embed for isMobilePhone + isPortrait + isEmbedModeActive', () => {
@@ -167,7 +180,7 @@ describe('AnimationButton', () => {
         isPortrait: true,
         isEmbedModeActive: true,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait-embed');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait-embed'));
     });
 
     it('returns phone-portrait for non-tablet narrowWidth + hasSubdailyLayers + screenWidth < 670', () => {
@@ -179,7 +192,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait-subdaily');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait-subdaily'));
     });
 
     it('returns phone-portrait for non-tablet + screenWidth < 575 + no subdaily layers', () => {
@@ -191,7 +204,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: false,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait'));
     });
 
     it('returns embed for non-tablet + screenWidth < 575 + embed mode', () => {
@@ -203,7 +216,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: false,
         isEmbedModeActive: true,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-portrait-embed');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-portrait-embed'));
     });
   });
 
@@ -216,7 +229,7 @@ describe('AnimationButton', () => {
         isPortrait: false,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-landscape');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-landscape'));
     });
 
     it('returns phone-landscape-subdaily for isMobilePhone + isLandscape + hasSubdailyLayers', () => {
@@ -228,7 +241,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-phone-landscape-subdaily');
+      assert.ok(getByRole('button').className.includes('animate-button-phone-landscape-subdaily'));
     });
   });
 
@@ -241,7 +254,7 @@ describe('AnimationButton', () => {
         isMobilePhone: false,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-portrait');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-portrait'));
     });
 
     it('returns tablet-portrait-subdaily for isMobileTablet + isPortrait + hasSubdailyLayers', () => {
@@ -253,7 +266,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-portrait-subdaily');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-portrait-subdaily'));
     });
 
     it('returns tablet-portrait-embed for isMobileTablet + isPortrait + isEmbedModeActive', () => {
@@ -264,7 +277,7 @@ describe('AnimationButton', () => {
         isMobilePhone: false,
         isEmbedModeActive: true,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-portrait-embed');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-portrait-embed'));
     });
 
     it('returns tablet-portrait when 575 < screenWidth < breakpoints.small for non-phone non-tablet', () => {
@@ -277,7 +290,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: false,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-portrait');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-portrait'));
     });
 
     it('returns tablet-portrait-embed for non-mobile + embed mode (embed forces tablet-portrait)', () => {
@@ -289,7 +302,7 @@ describe('AnimationButton', () => {
         breakpoints: { small: 768 },
         isEmbedModeActive: true,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-portrait-embed');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-portrait-embed'));
     });
   });
 
@@ -303,7 +316,7 @@ describe('AnimationButton', () => {
         isMobilePhone: false,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-landscape');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-landscape'));
     });
 
     it('returns tablet-landscape-subdaily for isMobileTablet + isLandscape + hasSubdailyLayers', () => {
@@ -316,7 +329,7 @@ describe('AnimationButton', () => {
         hasSubdailyLayers: true,
         isEmbedModeActive: false,
       });
-      expect(getByRole('button').className).toContain('animate-button-tablet-landscape-subdaily');
+      assert.ok(getByRole('button').className.includes('animate-button-tablet-landscape-subdaily'));
     });
   });
 
@@ -329,8 +342,8 @@ describe('AnimationButton', () => {
         breakpoints: { small: 768 },
       });
       const btn = getByRole('button');
-      expect(btn).toHaveClass('button-action-group', 'animate-button');
-      expect(btn.className).not.toContain('undefined');
+      assertHasClass(btn, 'button-action-group', 'animate-button');
+      assert.ok(!btn.className.includes('undefined'));
     });
   });
 });

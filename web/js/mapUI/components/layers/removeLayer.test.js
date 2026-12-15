@@ -1,16 +1,23 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConnectedRemoveLayer from './removeLayer';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveLayerGroup: jest.fn(),
-}));
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayerGroup: mock.fn(),
+  },
+});
 
-import { getActiveLayerGroup } from '../../../modules/layers/selectors';
+const { default: ConnectedRemoveLayer } = require('./removeLayer');
+const { getActiveLayerGroup } = require('../../../modules/layers/selectors');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -20,8 +27,8 @@ const mockOlLayer = { id: 'mock-ol-layer' };
 
 function buildMockLayerGroup() {
   return {
-    getLayers: jest.fn(() => ({
-      remove: jest.fn(),
+    getLayers: mock.fn(() => ({
+      remove: mock.fn(),
     })),
   };
 }
@@ -40,9 +47,9 @@ function buildStore(compareOverride = {}) {
 function buildProps(overrides = {}) {
   return {
     action: { layersToRemove: [{ id: 'MODIS_Terra_CorrectedReflectance_TrueColor' }] },
-    findLayer: jest.fn(() => mockOlLayer),
-    ui: { selected: { removeLayer: jest.fn() } },
-    updateLayerVisibilities: jest.fn(),
+    findLayer: mock.fn(() => mockOlLayer),
+    ui: { selected: { removeLayer: mock.fn() } },
+    updateLayerVisibilities: mock.fn(),
     ...overrides,
   };
 }
@@ -61,8 +68,8 @@ function renderComponent(props, store) {
 
 describe('RemoveLayer', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getActiveLayerGroup.mockReturnValue(null);
+    clearAllMocks();
+    getActiveLayerGroup.mock.mockImplementation(() => null);
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -71,7 +78,7 @@ describe('RemoveLayer', () => {
     it('renders null (no DOM output)', () => {
       const props = buildProps({ action: {} });
       const { container } = renderComponent(props);
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -81,19 +88,19 @@ describe('RemoveLayer', () => {
     it('does NOT call findLayer when action has no layersToRemove', () => {
       const props = buildProps({ action: {} });
       renderComponent(props);
-      expect(props.findLayer).not.toHaveBeenCalled();
+      assert.equal(props.findLayer.mock.callCount(), 0);
     });
 
     it('does NOT call updateLayerVisibilities when action has no layersToRemove', () => {
       const props = buildProps({ action: {} });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).not.toHaveBeenCalled();
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 0);
     });
 
     it('does NOT call ui.selected.removeLayer when action has no layersToRemove', () => {
       const props = buildProps({ action: {} });
       renderComponent(props);
-      expect(props.ui.selected.removeLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.selected.removeLayer.mock.callCount(), 0);
     });
   });
 
@@ -104,31 +111,28 @@ describe('RemoveLayer', () => {
       const store = buildStore({ active: false, activeString: 'active' });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.findLayer).toHaveBeenCalledWith(
-        { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' },
-        'active',
-      );
+      assertCalledWith(props.findLayer, { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' }, 'active');
     });
 
     it('calls ui.selected.removeLayer with the resolved OL layer', () => {
       const store = buildStore({ active: false, activeString: 'active' });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.ui.selected.removeLayer).toHaveBeenCalledWith(mockOlLayer);
+      assertCalledWith(props.ui.selected.removeLayer, mockOlLayer);
     });
 
     it('does NOT call getActiveLayerGroup when compare is not active', () => {
       const store = buildStore({ active: false });
       const props = buildProps();
       renderComponent(props, store);
-      expect(getActiveLayerGroup).not.toHaveBeenCalled();
+      assert.equal(getActiveLayerGroup.mock.callCount(), 0);
     });
 
     it('calls updateLayerVisibilities after removing all layers', () => {
       const store = buildStore({ active: false });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('calls removeLayer for each def in layersToRemove', () => {
@@ -142,8 +146,8 @@ describe('RemoveLayer', () => {
         },
       });
       renderComponent(props, store);
-      expect(props.findLayer).toHaveBeenCalledTimes(2);
-      expect(props.ui.selected.removeLayer).toHaveBeenCalledTimes(2);
+      assert.equal(props.findLayer.mock.callCount(), 2);
+      assert.equal(props.ui.selected.removeLayer.mock.callCount(), 2);
     });
 
     it('calls updateLayerVisibilities exactly once even when removing multiple layers', () => {
@@ -158,7 +162,7 @@ describe('RemoveLayer', () => {
         },
       });
       renderComponent(props, store);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
   });
 
@@ -167,62 +171,57 @@ describe('RemoveLayer', () => {
   describe('removeLayer: compare active (layerGroup.getLayers().remove path)', () => {
     it('calls getActiveLayerGroup with the map and compare state from the store', () => {
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const store = buildStore({ active: true, activeString: 'active' });
       const props = buildProps();
       renderComponent(props, store);
-      expect(getActiveLayerGroup).toHaveBeenCalledWith(
-        expect.objectContaining({
-          map: expect.anything(),
-          compare: expect.objectContaining({ active: true }),
-        }),
-      );
+      assertCalledWith(getActiveLayerGroup, match.objectContaining({
+        map: match.anything(),
+        compare: match.objectContaining({ active: true }),
+      }));
     });
 
     it('does NOT call ui.selected.removeLayer when compare is active', () => {
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const store = buildStore({ active: true });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.ui.selected.removeLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.selected.removeLayer.mock.callCount(), 0);
     });
 
     it('calls updateLayerVisibilities after removing in compare mode', () => {
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const store = buildStore({ active: true });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('does NOT call layerGroup.getLayers().remove when getActiveLayerGroup returns null', () => {
-      getActiveLayerGroup.mockReturnValue(null);
+      getActiveLayerGroup.mock.mockImplementation(() => null);
       const store = buildStore({ active: true });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.ui.selected.removeLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.selected.removeLayer.mock.callCount(), 0);
     });
 
     it('still calls updateLayerVisibilities when layerGroup is null', () => {
-      getActiveLayerGroup.mockReturnValue(null);
+      getActiveLayerGroup.mock.mockImplementation(() => null);
       const store = buildStore({ active: true });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('calls findLayer with compare.activeString from the store', () => {
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const store = buildStore({ active: true, activeString: 'activeB' });
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.findLayer).toHaveBeenCalledWith(
-        expect.anything(),
-        'activeB',
-      );
+      assertCalledWith(props.findLayer, match.anything(), 'activeB');
     });
   });
 
@@ -232,24 +231,19 @@ describe('RemoveLayer', () => {
     it('passes compare from the store to the component', () => {
       const store = buildStore({ active: true, activeString: 'activeB' });
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const props = buildProps();
       renderComponent(props, store);
-      expect(props.findLayer).toHaveBeenCalledWith(
-        expect.anything(),
-        'activeB',
-      );
+      assertCalledWith(props.findLayer, match.anything(), 'activeB');
     });
 
     it('passes map from the store to getActiveLayerGroup', () => {
       const mockLayerGroup = buildMockLayerGroup();
-      getActiveLayerGroup.mockReturnValue(mockLayerGroup);
+      getActiveLayerGroup.mock.mockImplementation(returns(mockLayerGroup));
       const store = buildStore({ active: true });
       const props = buildProps();
       renderComponent(props, store);
-      expect(getActiveLayerGroup).toHaveBeenCalledWith(
-        expect.objectContaining({ map: expect.anything() }),
-      );
+      assertCalledWith(getActiveLayerGroup, match.objectContaining({ map: match.anything() }));
     });
   });
 });

@@ -1,109 +1,149 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith, match } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import {
   render, fireEvent, act, waitFor,
 } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import ChartingModeOptions from './charting-mode-options';
+
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    // identity transform that returns numbers so .toFixed works
+    transform: (coord) => [coord[0], coord[1]],
+  },
+});
+mock.module('ol/source', {
+  cache: true,
+  exports: {
+    Vector: class {},
+  },
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+mock.module('../charting/charting-info', { cache: true, exports: { default: () => null } });
+mock.module('../charting/charting-error', { cache: true, exports: { default: () => null } });
+mock.module('../charting/simple-statistics', { cache: true, exports: { default: () => null } });
+mock.module('../charting/charting-date-selector', {
+  cache: true,
+  exports: { default: () => null },
+});
+mock.module('../charting/chart-component', { cache: true, exports: { default: () => null } });
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: (props) => (
+      <span data-testid="fa-info" onClick={props.onClick} />
+    ),
+  },
+});
+mock.module('../image-download/lat-long-inputs', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button
+        type="button"
+        data-testid="lat-long-select"
+        onClick={() => props.onLatLongChange([10, 20, 30, 40])}
+      >
+        latlong
+      </button>
+    ),
+  },
+});
+mock.module('../util/checkbox', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button type="button" data-testid="map-view-checkbox" onClick={props.onCheck}>
+        {`checked:${props.checked}`}
+      </button>
+    ),
+  },
+});
+mock.module('../util/button', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button
+        type="button"
+        data-testid={props.id}
+        data-valid={`${props.valid}`}
+        onClick={props.onClick}
+      >
+        {typeof props.text === 'string' ? props.text : 'btn'}
+      </button>
+    ),
+  },
+});
+mock.module('../util/image-crop', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button
+        type="button"
+        data-testid="crop"
+        onClick={() => props.onChange({
+          x: 5, y: 5, width: 60, height: 60,
+        })}
+      >
+        crop
+      </button>
+    ),
+  },
+});
+mock.module('../util/wait', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button type="button" data-testid="wait-cancel" onClick={props.onCancel}>
+        {props.statusText}
+      </button>
+    ),
+  },
+});
+mock.module('../../modules/charting/actions', {
+  cache: true,
+  exports: {
+    updateChartingAOICoordinates: mock.fn((extent) => ({ type: 'AOI', extent })),
+    updateChartingDateSelection: mock.fn((b) => ({ type: 'DATE_SELECTION', b })),
+    updateRequestInProgressAction: mock.fn((s) => ({ type: 'REQ', s })),
+    updateModalOpenAction: mock.fn((s) => ({ type: 'MODAL_OPEN', s })),
+    changeChartingStartDate: mock.fn((d) => ({ type: 'START', d })),
+    changeChartingEndDate: mock.fn((d) => ({ type: 'END', d })),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    openCustomContent: mock.fn((key, opts) => ({ type: 'OPEN_CUSTOM', key, opts })),
+    onClose: mock.fn(() => ({ type: 'CLOSE' })),
+  },
+});
+
+const { default: ChartingModeOptions } = require('./charting-mode-options');
 
 let capturedPostrender = null;
-
-jest.mock('ol/proj', () => ({
-  // identity transform that returns numbers so .toFixed works
-  transform: (coord) => [coord[0], coord[1]],
-}));
-
-jest.mock('ol/source', () => ({
-  Vector: class {},
-}));
-
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
-
-jest.mock('../charting/charting-info', () => () => null);
-jest.mock('../charting/charting-error', () => () => null);
-jest.mock('../charting/simple-statistics', () => () => null);
-jest.mock('../charting/charting-date-selector', () => () => null);
-jest.mock('../charting/chart-component', () => () => null);
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: (props) => (
-    <span data-testid="fa-info" onClick={props.onClick} />
-  ),
-}));
-
-jest.mock('../image-download/lat-long-inputs', () => (props) => (
-  <button
-    type="button"
-    data-testid="lat-long-select"
-    onClick={() => props.onLatLongChange([10, 20, 30, 40])}
-  >
-    latlong
-  </button>
-));
-
-jest.mock('../util/checkbox', () => (props) => (
-  <button type="button" data-testid="map-view-checkbox" onClick={props.onCheck}>
-    {`checked:${props.checked}`}
-  </button>
-));
-
-jest.mock('../util/button', () => (props) => (
-  <button
-    type="button"
-    data-testid={props.id}
-    data-valid={`${props.valid}`}
-    onClick={props.onClick}
-  >
-    {typeof props.text === 'string' ? props.text : 'btn'}
-  </button>
-));
-
-jest.mock('../util/image-crop', () => (props) => (
-  <button
-    type="button"
-    data-testid="crop"
-    onClick={() => props.onChange({
-      x: 5, y: 5, width: 60, height: 60,
-    })}
-  >
-    crop
-  </button>
-));
-
-jest.mock('../util/wait', () => (props) => (
-  <button type="button" data-testid="wait-cancel" onClick={props.onCancel}>
-    {props.statusText}
-  </button>
-));
-
-jest.mock('../../modules/charting/actions', () => ({
-  updateChartingAOICoordinates: jest.fn((extent) => ({ type: 'AOI', extent })),
-  updateChartingDateSelection: jest.fn((b) => ({ type: 'DATE_SELECTION', b })),
-  updateRequestInProgressAction: jest.fn((s) => ({ type: 'REQ', s })),
-  updateModalOpenAction: jest.fn((s) => ({ type: 'MODAL_OPEN', s })),
-  changeChartingStartDate: jest.fn((d) => ({ type: 'START', d })),
-  changeChartingEndDate: jest.fn((d) => ({ type: 'END', d })),
-}));
-
-jest.mock('../../modules/modal/actions', () => ({
-  openCustomContent: jest.fn((key, opts) => ({ type: 'OPEN_CUSTOM', key, opts })),
-  onClose: jest.fn(() => ({ type: 'CLOSE' })),
-}));
 
 const { openCustomContent } = require('../../modules/modal/actions');
 
 function createOlMap(overrides = {}) {
   return {
-    getCoordinateFromPixel: jest.fn(([px, py]) => [px, py]),
-    getPixelFromCoordinate: jest.fn(([lon, lat]) => [lon + 100, lat + 100]),
-    getView: jest.fn(() => ({
-      calculateExtent: jest.fn(() => [-50, -50, 50, 50]),
+    getCoordinateFromPixel: mock.fn(([px, py]) => [px, py]),
+    getPixelFromCoordinate: mock.fn(([lon, lat]) => [lon + 100, lat + 100]),
+    getView: mock.fn(() => ({
+      calculateExtent: mock.fn(() => [-50, -50, 50, 50]),
     })),
-    getSize: jest.fn(() => [800, 600]),
-    once: jest.fn((event, cb) => {
+    getSize: mock.fn(() => [800, 600]),
+    once: mock.fn((event, cb) => {
       capturedPostrender = cb;
     }),
     ...overrides,
@@ -169,7 +209,7 @@ const mockStore = configureStore([]);
 
 function renderComponent(stateOverrides = {}, ownProps = {}) {
   const store = mockStore(buildState(stateOverrides));
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
   const utils = render(
     <Provider store={store}>
       <ChartingModeOptions
@@ -195,42 +235,42 @@ const statsBody = {
 };
 
 function mockFetchText(text) {
-  global.fetch = jest.fn(() => Promise.resolve({ text: () => Promise.resolve(text) }));
+  global.fetch = mock.fn(() => Promise.resolve({ text: () => Promise.resolve(text) }));
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   capturedPostrender = null;
 });
 
 describe('ChartingModeOptions rendering', () => {
   it('returns null when olMap is not present', () => {
     const { container } = renderComponent({ olMap: null });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders the charting container, title and layer name', () => {
     const { getByText, getByTestId } = renderComponent();
-    expect(getByText('Charting Mode - BETA')).toBeTruthy();
-    expect(getByText('MODIS Title')).toBeTruthy();
-    expect(getByTestId('charting-date-button')).toBeTruthy();
-    expect(getByTestId('charting-create-button')).toBeTruthy();
+    assert.ok(getByText('Charting Mode - BETA'));
+    assert.ok(getByText('MODIS Title'));
+    assert.ok(getByTestId('charting-date-button'));
+    assert.ok(getByTestId('charting-create-button'));
   });
 
   it('shows date range value for range selection and single date label for date selection', () => {
     const { getByTestId } = renderComponent({ charting: { timeSpanSelection: 'date' } });
-    expect(getByTestId('charting-date-button')).toBeTruthy();
+    assert.ok(getByTestId('charting-date-button'));
   });
 
   it('handles getLatLongFromPixelValue returning [0,0] when no coordinate', () => {
-    const olMap = createOlMap({ getCoordinateFromPixel: jest.fn(() => null) });
+    const olMap = createOlMap({ getCoordinateFromPixel: mock.fn(() => null) });
     const { getByText } = renderComponent({ olMap });
-    expect(getByText('Charting Mode - BETA')).toBeTruthy();
+    assert.ok(getByText('Charting Mode - BETA'));
   });
 
   it('renders in-progress spinner text when a chart request is in progress', () => {
     const { getByTestId } = renderComponent({ charting: { chartRequestInProgress: true } });
-    expect(getByTestId('wait-cancel')).toBeTruthy();
+    assert.ok(getByTestId('wait-cancel'));
   });
 });
 
@@ -239,27 +279,27 @@ describe('ChartingModeOptions interactions', () => {
     const { getByText, store } = renderComponent();
     fireEvent.click(getByText('One Date'));
     fireEvent.click(getByText('Date Range'));
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('opens the charting info modal when info icon is clicked', () => {
     const { getByTestId } = renderComponent();
     fireEvent.click(getByTestId('fa-info'));
-    expect(openCustomContent).toHaveBeenCalledWith('CHARTING_INFO_MODAL', expect.any(Object));
+    assertCalledWith(openCustomContent, 'CHARTING_INFO_MODAL', match.any(Object));
   });
 
   it('opens the date modal and sets css offset when date button is clicked', () => {
-    const setProperty = jest.spyOn(document.body.style, 'setProperty');
+    const setProperty = mock.method(document.body.style, 'setProperty');
     const { getByTestId } = renderComponent();
     fireEvent.click(getByTestId('charting-date-button'));
-    expect(setProperty).toHaveBeenCalledWith('--charting-date-modal-offset', '450px');
-    expect(openCustomContent).toHaveBeenCalledWith('CHARTING-DATE-MODAL', expect.any(Object));
+    assertCalledWith(setProperty, '--charting-date-modal-offset', '450px');
+    assertCalledWith(openCustomContent, 'CHARTING-DATE-MODAL', match.any(Object));
   });
 
   it('updates coordinates when lat/long inputs change', () => {
     const { getByTestId, store } = renderComponent();
     fireEvent.click(getByTestId('lat-long-select'));
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('toggles map view selection on and off', () => {
@@ -267,7 +307,7 @@ describe('ChartingModeOptions interactions', () => {
     const checkbox = getByTestId('map-view-checkbox');
     fireEvent.click(checkbox);
     fireEvent.click(checkbox);
-    expect(checkbox).toBeTruthy();
+    assert.ok(checkbox);
   });
 
   it('renders the Crop component and handles boundary updates when AOI is active', () => {
@@ -276,7 +316,7 @@ describe('ChartingModeOptions interactions', () => {
     );
     const crop = getByTestId('crop');
     fireEvent.click(crop);
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 });
 
@@ -287,7 +327,7 @@ describe('ChartingModeOptions chart request flow', () => {
     await act(async () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
-    expect(openCustomContent).toHaveBeenCalledWith('CHARTING_ERROR_MODAL', expect.any(Object));
+    assertCalledWith(openCustomContent, 'CHARTING_ERROR_MODAL', match.any(Object));
   });
 
   it('generates a chart for a range request (GIBS layer) and opens the chart modal', async () => {
@@ -297,7 +337,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
     });
   });
 
@@ -308,7 +348,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-STATS-MODAL', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-STATS-MODAL', match.any(Object));
     });
   });
 
@@ -319,7 +359,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING_ERROR_MODAL', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING_ERROR_MODAL', match.any(Object));
     });
   });
 
@@ -330,18 +370,18 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING_ERROR_MODAL', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING_ERROR_MODAL', match.any(Object));
     });
   });
 
   it('opens an error modal when fetch throws', async () => {
-    global.fetch = jest.fn(() => Promise.reject(new Error('network')));
+    global.fetch = mock.fn(() => Promise.reject(new Error('network')));
     const { getByTestId } = renderComponent();
     await act(async () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING_ERROR_MODAL', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING_ERROR_MODAL', match.any(Object));
     });
   });
 
@@ -352,7 +392,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING_ERROR_MODAL', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING_ERROR_MODAL', match.any(Object));
     });
   });
 
@@ -365,7 +405,7 @@ describe('ChartingModeOptions chart request flow', () => {
     await act(async () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
-    expect(openCustomContent).not.toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+    assertNotCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
   });
 
   it('does nothing when a request is already in progress', async () => {
@@ -374,7 +414,7 @@ describe('ChartingModeOptions chart request flow', () => {
     await act(async () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
-    expect(global.fetch).not.toHaveBeenCalled();
+    assert.equal(global.fetch.mock.callCount(), 0);
   });
 
   it('renders a chart with error days included in the dataset', async () => {
@@ -388,7 +428,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
     });
   });
 
@@ -399,7 +439,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
     });
   });
 
@@ -416,7 +456,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(global.fetch.mock.calls.length).toBeGreaterThan(1);
+      assert.ok(global.fetch.mock.callCount() > 1);
     });
   });
 
@@ -424,7 +464,7 @@ describe('ChartingModeOptions chart request flow', () => {
     mockFetchText(JSON.stringify(statsBody));
     renderComponent({ charting: { isChartOpen: true, fromButton: true } });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
     });
   });
 
@@ -437,7 +477,7 @@ describe('ChartingModeOptions chart request flow', () => {
       fireEvent.click(getByTestId('charting-create-button'));
     });
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalledWith('CHARTING-CHART', expect.any(Object));
+      assertCalledWith(openCustomContent, 'CHARTING-CHART', match.any(Object));
     });
   });
 });
@@ -446,24 +486,24 @@ describe('ChartingModeOptions cancel + modal effects', () => {
   it('cancels an in-progress chart request', () => {
     const { getByTestId, store } = renderComponent({ charting: { chartRequestInProgress: true } });
     fireEvent.click(getByTestId('wait-cancel'));
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('updates modal open state when the chart modal is open', () => {
     const { store } = renderComponent({ modalId: 'CHARTING-CHART', isModalOpen: true });
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('resets request status when the chart modal is closed', () => {
     const { store } = renderComponent({ modalId: 'CHARTING-CHART', isModalOpen: false });
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 });
 
 describe('ChartingModeOptions postrender behavior', () => {
   it('initializes dates and AOI on postrender when no aoi coordinates exist', () => {
     renderComponent();
-    expect(capturedPostrender).toBeInstanceOf(Function);
+    assert.ok(capturedPostrender instanceof Function);
     act(() => {
       capturedPostrender();
     });
@@ -473,7 +513,7 @@ describe('ChartingModeOptions postrender behavior', () => {
     renderComponent({
       charting: { aoiCoordinates: [-50, -50, 50, 50] },
     });
-    expect(capturedPostrender).toBeInstanceOf(Function);
+    assert.ok(capturedPostrender instanceof Function);
     act(() => {
       capturedPostrender();
     });
@@ -492,24 +532,24 @@ describe('ChartingModeOptions postrender behavior', () => {
 describe('ChartingModeOptions screen resize', () => {
   it('recomputes boundaries when the screen size changes', () => {
     const store = mockStore(buildState());
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
     const { rerender } = render(
       <Provider store={store}>
         <ChartingModeOptions isChartingActive isMobile={false} sidebarHeight={500} />
       </Provider>,
     );
     const resizedStore = mockStore(buildState({ screenWidth: 500, screenHeight: 400 }));
-    resizedStore.dispatch = jest.fn();
+    resizedStore.dispatch = mock.fn();
     rerender(
       <Provider store={resizedStore}>
         <ChartingModeOptions isChartingActive isMobile={false} sidebarHeight={500} />
       </Provider>,
     );
-    expect(resizedStore.dispatch).toBeDefined();
+    assert.notEqual(resizedStore.dispatch, undefined);
   });
 
   it('handles maxExtent being absent', () => {
     const { getByText } = renderComponent({ maxExtent: null });
-    expect(getByText('Charting Mode - BETA')).toBeTruthy();
+    assert.ok(getByText('Charting Mode - BETA'));
   });
 });

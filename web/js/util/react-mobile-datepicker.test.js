@@ -1,21 +1,30 @@
 /* eslint-disable no-unused-vars */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { restoreAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent, act } from '@testing-library/react';
 
 // ---------------------------------------------------------------------------
 // Mock ReactDOM.unstable_renderSubtreeIntoContainer (removed in React 18)
 // ---------------------------------------------------------------------------
-jest.mock('react-dom', () => {
-  const actual = jest.requireActual('react-dom');
-  return {
-    ...actual,
-    unstable_renderSubtreeIntoContainer: jest.fn((_parent, element, container) => {
-      try { actual.render(element, container); } catch (_) {}
-    }),
-    unmountComponentAtNode: jest.fn((container) => {
-      try { return actual.unmountComponentAtNode(container); } catch (_) { return false; }
-    }),
-  };
+mock.module('react-dom', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-dom');
+      return {
+        ...actual,
+        unstable_renderSubtreeIntoContainer: mock.fn((_parent, element, container) => {
+          try { actual.render(element, container); } catch (_) {}
+        }),
+        unmountComponentAtNode: mock.fn((container) => {
+          try { return actual.unmountComponentAtNode(container); } catch (_) { return false; }
+        }),
+      };
+    })(),
+  },
 });
 
 if (typeof global.Touch === 'undefined') {
@@ -44,14 +53,14 @@ const ModalDatePicker = require('./react-mobile-datepicker');
 // ---------------------------------------------------------------------------
 
 beforeEach(() => {
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
-  jest.spyOn(console, 'error').mockImplementation(() => {});
-  jest.useFakeTimers();
+  mock.method(console, 'warn', () => {});
+  mock.method(console, 'error', () => {});
+  useFakeTimers();
 });
 
 afterEach(() => {
-  jest.restoreAllMocks();
-  jest.useRealTimers();
+  restoreAllMocks();
+  mock.timers.reset();
   document.body.querySelectorAll('.Modal-Portal').forEach((el) => el.remove());
 });
 
@@ -60,7 +69,9 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 const baseDate = new Date(2023, 5, 15, 10, 30, 0);
+
 const minDate = new Date(2000, 0, 1);
+
 const maxDate = new Date(2050, 11, 31);
 
 function renderPicker(props = {}) {
@@ -76,9 +87,9 @@ function renderPicker(props = {}) {
       dateConfig={{
         date: { format: 'D', caption: 'Day', step: 1 },
       }}
-      onSelect={jest.fn()}
-      onCancel={jest.fn()}
-      onChange={jest.fn()}
+      onSelect={mock.fn()}
+      onCancel={mock.fn()}
+      onChange={mock.fn()}
       {...props}
     />,
   );
@@ -114,62 +125,62 @@ function dispatchTouch(node, type, pageY) {
 
 describe('defaultProps', () => {
   it('has displayName MobileDatePicker', () => {
-    expect(ModalDatePicker.displayName).toBe('MobileDatePicker');
+    assert.equal(ModalDatePicker.displayName, 'MobileDatePicker');
   });
 
   it('isPopup defaults to true', () => {
-    expect(ModalDatePicker.defaultProps.isPopup).toBe(true);
+    assert.equal(ModalDatePicker.defaultProps.isPopup, true);
   });
 
   it('isOpen defaults to false', () => {
-    expect(ModalDatePicker.defaultProps.isOpen).toBe(false);
+    assert.equal(ModalDatePicker.defaultProps.isOpen, false);
   });
 
   it('theme defaults to "default"', () => {
-    expect(ModalDatePicker.defaultProps.theme).toBe('default');
+    assert.equal(ModalDatePicker.defaultProps.theme, 'default');
   });
 
   it('showHeader defaults to true', () => {
-    expect(ModalDatePicker.defaultProps.showHeader).toBe(true);
+    assert.equal(ModalDatePicker.defaultProps.showHeader, true);
   });
 
   it('showFooter defaults to true', () => {
-    expect(ModalDatePicker.defaultProps.showFooter).toBe(true);
+    assert.equal(ModalDatePicker.defaultProps.showFooter, true);
   });
 
   it('showCaption defaults to false', () => {
-    expect(ModalDatePicker.defaultProps.showCaption).toBe(false);
+    assert.equal(ModalDatePicker.defaultProps.showCaption, false);
   });
 
   it('confirmText defaults to Done', () => {
-    expect(ModalDatePicker.defaultProps.confirmText).toBe('Done');
+    assert.equal(ModalDatePicker.defaultProps.confirmText, 'Done');
   });
 
   it('cancelText defaults to Cancel', () => {
-    expect(ModalDatePicker.defaultProps.cancelText).toBe('Cancel');
+    assert.equal(ModalDatePicker.defaultProps.cancelText, 'Cancel');
   });
 
   it('headerFormat defaults to YYYY/MM/DD', () => {
-    expect(ModalDatePicker.defaultProps.headerFormat).toBe('YYYY/MM/DD');
+    assert.equal(ModalDatePicker.defaultProps.headerFormat, 'YYYY/MM/DD');
   });
 
   it('default dateConfig has year/month/date keys', () => {
     const keys = Object.keys(ModalDatePicker.defaultProps.dateConfig);
-    expect(keys).toContain('year');
-    expect(keys).toContain('month');
-    expect(keys).toContain('date');
+    assert.ok(keys.includes('year'));
+    assert.ok(keys.includes('month'));
+    assert.ok(keys.includes('date'));
   });
 
   it('onChange default is a function', () => {
-    expect(typeof ModalDatePicker.defaultProps.onChange).toBe('function');
+    assert.equal(typeof ModalDatePicker.defaultProps.onChange, 'function');
   });
 
   it('onSelect default is a function', () => {
-    expect(typeof ModalDatePicker.defaultProps.onSelect).toBe('function');
+    assert.equal(typeof ModalDatePicker.defaultProps.onSelect, 'function');
   });
 
   it('onCancel default is a function', () => {
-    expect(typeof ModalDatePicker.defaultProps.onCancel).toBe('function');
+    assert.equal(typeof ModalDatePicker.defaultProps.onCancel, 'function');
   });
 });
 
@@ -180,47 +191,47 @@ describe('defaultProps', () => {
 describe('isPopup=false — rendering', () => {
   it('renders datepicker element', () => {
     const { container } = renderPicker();
-    expect(container.querySelector('.datepicker')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker'));
   });
 
   it('renders default theme class', () => {
     const { container } = renderPicker({ theme: 'default' });
-    expect(container.querySelector('.datepicker.default')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.default'));
   });
 
   it('renders dark theme', () => {
     const { container } = renderPicker({ theme: 'dark' });
-    expect(container.querySelector('.datepicker.dark')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.dark'));
   });
 
   it('renders ios theme', () => {
     const { container } = renderPicker({ theme: 'ios' });
-    expect(container.querySelector('.datepicker.ios')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.ios'));
   });
 
   it('renders android theme', () => {
     const { container } = renderPicker({ theme: 'android' });
-    expect(container.querySelector('.datepicker.android')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.android'));
   });
 
   it('renders android-dark theme', () => {
     const { container } = renderPicker({ theme: 'android-dark' });
-    expect(container.querySelector('.datepicker.android-dark')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.android-dark'));
   });
 
   it('falls back to default class for unknown theme', () => {
     const { container } = renderPicker({ theme: 'unicorn' });
-    expect(container.querySelector('.datepicker.default')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker.default'));
   });
 
   it('renders datepicker-header when showHeader=true', () => {
     const { container } = renderPicker({ showHeader: true });
-    expect(container.querySelector('.datepicker-header')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker-header'));
   });
 
   it('hides header when showHeader=false', () => {
     const { container } = renderPicker({ showHeader: false });
-    expect(container.querySelector('.datepicker-header')).toBeNull();
+    assert.equal(container.querySelector('.datepicker-header'), null);
   });
 
   it('renders customHeader content when provided', () => {
@@ -228,7 +239,7 @@ describe('isPopup=false — rendering', () => {
       showHeader: true,
       customHeader: <span id="ch">My Header</span>,
     });
-    expect(container.querySelector('#ch')).toBeTruthy();
+    assert.ok(container.querySelector('#ch'));
   });
 
   it('renders formatted date in header when no customHeader', () => {
@@ -237,42 +248,42 @@ describe('isPopup=false — rendering', () => {
       headerFormat: 'YYYY',
       value: new Date(2023, 0, 1),
     });
-    expect(container.querySelector('.datepicker-header').textContent).toContain('2023');
+    assert.ok(container.querySelector('.datepicker-header').textContent.includes('2023'));
   });
 
   it('renders datepicker-navbar when showFooter=true', () => {
     const { container } = renderPicker({ showFooter: true });
-    expect(container.querySelector('.datepicker-navbar')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker-navbar'));
   });
 
   it('hides navbar when showFooter=false', () => {
     const { container } = renderPicker({ showFooter: false });
-    expect(container.querySelector('.datepicker-navbar')).toBeNull();
+    assert.equal(container.querySelector('.datepicker-navbar'), null);
   });
 
   it('renders confirmText in navbar', () => {
     const { container } = renderPicker({ showFooter: true, confirmText: 'OK' });
-    expect(container.querySelector('.datepicker-navbar').textContent).toContain('OK');
+    assert.ok(container.querySelector('.datepicker-navbar').textContent.includes('OK'));
   });
 
   it('renders cancelText in navbar', () => {
     const { container } = renderPicker({ showFooter: true, cancelText: 'Nope' });
-    expect(container.querySelector('.datepicker-navbar').textContent).toContain('Nope');
+    assert.ok(container.querySelector('.datepicker-navbar').textContent.includes('Nope'));
   });
 
   it('renders caption when showCaption=true', () => {
     const { container } = renderPicker({ showCaption: true });
-    expect(container.querySelector('.datepicker-caption')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker-caption'));
   });
 
   it('hides caption when showCaption=false', () => {
     const { container } = renderPicker({ showCaption: false });
-    expect(container.querySelector('.datepicker-caption')).toBeNull();
+    assert.equal(container.querySelector('.datepicker-caption'), null);
   });
 
   it('renders datepicker-content', () => {
     const { container } = renderPicker();
-    expect(container.querySelector('.datepicker-content')).toBeTruthy();
+    assert.ok(container.querySelector('.datepicker-content'));
   });
 
   it('renders columns per dateConfig object entries', () => {
@@ -282,12 +293,12 @@ describe('isPopup=false — rendering', () => {
         month: { format: 'M', caption: 'Mon', step: 1 },
       },
     });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(2);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 2);
   });
 
   it('renders columns per dateConfig array entries', () => {
     const { container } = renderPicker({ dateConfig: ['year', 'month', 'date'] });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(3);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 3);
   });
 
   it('caption items match dateConfig captions', () => {
@@ -299,8 +310,8 @@ describe('isPopup=false — rendering', () => {
       },
     });
     const text = container.querySelector('.datepicker-caption').textContent;
-    expect(text).toContain('Yr');
-    expect(text).toContain('Mo');
+    assert.ok(text.includes('Yr'));
+    assert.ok(text.includes('Mo'));
   });
 });
 
@@ -310,17 +321,17 @@ describe('isPopup=false — rendering', () => {
 
 describe('isPopup=false — callbacks', () => {
   it('calls onSelect with current value when confirm clicked', () => {
-    const onSelect = jest.fn();
+    const onSelect = mock.fn();
     const { container } = renderPicker({ onSelect, showFooter: true });
     fireEvent.click(container.querySelectorAll('.datepicker-navbar-btn')[0]);
-    expect(onSelect).toHaveBeenCalledWith(expect.any(Date));
+    assertCalledWith(onSelect, match.any(Date));
   });
 
   it('calls onCancel when cancel button clicked', () => {
-    const onCancel = jest.fn();
+    const onCancel = mock.fn();
     const { container } = renderPicker({ onCancel, showFooter: true });
     fireEvent.click(container.querySelectorAll('.datepicker-navbar-btn')[1]);
-    expect(onCancel).toHaveBeenCalled();
+    assert.ok(onCancel.mock.callCount() > 0);
   });
 });
 
@@ -345,12 +356,12 @@ describe('isPopup=false — prop updates', () => {
         value={new Date(2025, 0, 1)}
         min={minDate}
         max={maxDate}
-        onSelect={jest.fn()}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onSelect={mock.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
-    expect(container.querySelector('.datepicker-header').textContent).toContain('2025');
+    assert.ok(container.querySelector('.datepicker-header').textContent.includes('2025'));
   });
 
   it('does not update state when same value prop re-provided', () => {
@@ -366,12 +377,12 @@ describe('isPopup=false — prop updates', () => {
         value={new Date(same.getTime())}
         min={minDate}
         max={maxDate}
-        onSelect={jest.fn()}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onSelect={mock.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
-    expect(container.querySelector('.datepicker-header').textContent).toContain('2023');
+    assert.ok(container.querySelector('.datepicker-header').textContent.includes('2023'));
   });
 });
 
@@ -381,7 +392,7 @@ describe('isPopup=false — prop updates', () => {
 
 describe('isPopup=false — boundary clamping', () => {
   it('clamps to max when value exceeds max', () => {
-    const onSelect = jest.fn();
+    const onSelect = mock.fn();
     const max = new Date(2022, 0, 1);
     const { container, rerender } = render(
       <ModalDatePicker
@@ -394,8 +405,8 @@ describe('isPopup=false — boundary clamping', () => {
         min={new Date(2000, 0, 1)}
         max={max}
         onSelect={onSelect}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
     // Re-render with same props to trigger componentDidUpdate which clamps the value
@@ -410,17 +421,17 @@ describe('isPopup=false — boundary clamping', () => {
         min={new Date(2000, 0, 1)}
         max={max}
         onSelect={onSelect}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
     fireEvent.click(container.querySelectorAll('.datepicker-navbar-btn')[0]);
-    const selected = onSelect.mock.calls[0][0];
-    expect(selected.getTime()).toBeLessThanOrEqual(max.getTime());
+    const selected = onSelect.mock.calls[0].arguments[0];
+    assert.ok(selected.getTime() <= max.getTime());
   });
 
   it('clamps to min when value is below min', () => {
-    const onSelect = jest.fn();
+    const onSelect = mock.fn();
     const min = new Date(2022, 0, 1);
     const { container, rerender } = render(
       <ModalDatePicker
@@ -433,8 +444,8 @@ describe('isPopup=false — boundary clamping', () => {
         min={min}
         max={new Date(2050, 11, 31)}
         onSelect={onSelect}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
     rerender(
@@ -448,13 +459,13 @@ describe('isPopup=false — boundary clamping', () => {
         min={min}
         max={new Date(2050, 11, 31)}
         onSelect={onSelect}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
       />,
     );
     fireEvent.click(container.querySelectorAll('.datepicker-navbar-btn')[0]);
-    const selected = onSelect.mock.calls[0][0];
-    expect(selected.getTime()).toBeGreaterThanOrEqual(min.getTime());
+    const selected = onSelect.mock.calls[0].arguments[0];
+    assert.ok(selected.getTime() >= min.getTime());
   });
 });
 
@@ -465,17 +476,17 @@ describe('isPopup=false — boundary clamping', () => {
 describe('deprecated prop warnings', () => {
   it('warns for dateFormat', () => {
     renderPicker({ dateFormat: ['YYYY', 'M', 'D'] });
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('dateFormat is deprecated'));
+    assertCalledWith(console.warn, match.stringContaining('dateFormat is deprecated'));
   });
 
   it('warns for dateSteps', () => {
     renderPicker({ dateSteps: [1, 1, 1] });
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('dateSteps is deprecated'));
+    assertCalledWith(console.warn, match.stringContaining('dateSteps is deprecated'));
   });
 
   it('warns for showFormat', () => {
     renderPicker({ showFormat: 'YYYY/MM/DD' });
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('headerFormat is deprecated'));
+    assertCalledWith(console.warn, match.stringContaining('headerFormat is deprecated'));
   });
 });
 
@@ -486,14 +497,14 @@ describe('deprecated prop warnings', () => {
 describe('normalizeDateConfig edge cases', () => {
   it('skips non-string entries in array config', () => {
     const { container } = renderPicker({ dateConfig: [123, null, 'year'] });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(1);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 1);
   });
 
   it('skips unknown keys in object config', () => {
     const { container } = renderPicker({
       dateConfig: { unknown: { format: 'X', caption: 'X', step: 1 } },
     });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(0);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 0);
   });
 
   it('includes all six known config types', () => {
@@ -507,7 +518,7 @@ describe('normalizeDateConfig edge cases', () => {
         second: { format: 'ss', caption: 'S', step: 1 },
       },
     });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(6);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 6);
   });
 });
 
@@ -526,9 +537,9 @@ describe('isPopup=true — Modal', () => {
         value={baseDate}
         min={minDate}
         max={maxDate}
-        onSelect={jest.fn()}
-        onCancel={jest.fn()}
-        onChange={jest.fn()}
+        onSelect={mock.fn()}
+        onCancel={mock.fn()}
+        onChange={mock.fn()}
         {...props}
       />,
     );
@@ -536,17 +547,17 @@ describe('isPopup=true — Modal', () => {
 
   it('renders noscript in-tree', () => {
     const { container } = renderModal();
-    expect(container.querySelector('noscript')).toBeTruthy();
+    assert.ok(container.querySelector('noscript'));
   });
 
   it('appends Modal-Portal div to body', () => {
     renderModal();
-    expect(document.body.querySelector('.Modal-Portal')).toBeTruthy();
+    assert.ok(document.body.querySelector('.Modal-Portal'));
   });
 
   it('re-renders portal on prop change (UNSAFE_componentWillReceiveProps)', () => {
     const { rerender } = renderModal({ isOpen: true });
-    expect(() =>
+    assert.doesNotThrow(() =>
       rerender(
         <ModalDatePicker
           isPopup
@@ -556,25 +567,24 @@ describe('isPopup=true — Modal', () => {
           value={baseDate}
           min={minDate}
           max={maxDate}
-          onSelect={jest.fn()}
-          onCancel={jest.fn()}
-          onChange={jest.fn()}
+          onSelect={mock.fn()}
+          onCancel={mock.fn()}
+          onChange={mock.fn()}
         />,
-      ),
-    ).not.toThrow();
+      ));
   });
 
   it('removes Modal-Portal on unmount', () => {
     const { unmount } = renderModal();
     unmount();
-    expect(document.body.querySelector('.Modal-Portal')).toBeNull();
+    assert.equal(document.body.querySelector('.Modal-Portal'), null);
   });
 
   it('EnhanceDatePicker is hidden when isOpen=false', () => {
     renderModal({ isOpen: false });
     const modal = document.querySelector('.datepicker-modal');
     if (modal) {
-      expect(modal.style.display).toBe('none');
+      assert.equal(modal.style.display, 'none');
     }
   });
 
@@ -582,12 +592,12 @@ describe('isPopup=true — Modal', () => {
     renderModal({ isOpen: true });
     const modal = document.querySelector('.datepicker-modal');
     if (modal) {
-      expect(modal.style.display).toBe('');
+      assert.equal(modal.style.display, '');
     }
   });
 
   it('calls onCancel when modal backdrop clicked (target===currentTarget)', () => {
-    const onCancel = jest.fn();
+    const onCancel = mock.fn();
     renderModal({ onCancel, isOpen: true });
     const modal = document.querySelector('.datepicker-modal');
     if (modal) {
@@ -612,7 +622,7 @@ describe('DatePickerItem — disabled items', () => {
       dateConfig: { date: { format: 'D', caption: 'Day', step: 1 } },
     });
     const disabled = container.querySelectorAll('.datepicker-scroll li.disabled');
-    expect(disabled.length).toBeGreaterThan(0);
+    assert.ok(disabled.length > 0);
   });
 });
 
@@ -622,11 +632,11 @@ describe('DatePickerItem — disabled items', () => {
 
 describe('DatePickerItem — format function', () => {
   it('calls format function for each rendered item', () => {
-    const formatFn = jest.fn((d) => d.getFullYear().toString());
+    const formatFn = mock.fn((d) => d.getFullYear().toString());
     renderPicker({
       dateConfig: { year: { format: formatFn, caption: 'Year', step: 1 } },
     });
-    expect(formatFn).toHaveBeenCalled();
+    assert.ok(formatFn.mock.callCount() > 0);
   });
 });
 
@@ -647,10 +657,10 @@ describe('DatePickerItem — scroll boundary clamping', () => {
     for (let i = 0; i < 5; i++) {
       dispatchMouse(document, 'mousemove', 200 - (i + 1) * 50);
     }
-    expect(() => {
+    assert.doesNotThrow(() => {
       dispatchMouse(document, 'mouseup', 1); // non-zero pageY
-      act(() => jest.runAllTimers());
-    }).not.toThrow();
+      act(() => mock.timers.runAll());
+    });
   });
 
   it('does not throw when scrolling beyond min', () => {
@@ -665,10 +675,10 @@ describe('DatePickerItem — scroll boundary clamping', () => {
     for (let i = 0; i < 5; i++) {
       dispatchMouse(document, 'mousemove', (i + 1) * 50);
     }
-    expect(() => {
+    assert.doesNotThrow(() => {
       dispatchMouse(document, 'mouseup', 250);
-      act(() => jest.runAllTimers());
-    }).not.toThrow();
+      act(() => mock.timers.runAll());
+    });
   });
 
   it('handleMove returns early when date is out of range', () => {
@@ -679,9 +689,9 @@ describe('DatePickerItem — scroll boundary clamping', () => {
     });
     const vp = getViewport(container);
     dispatchMouse(vp, 'mousedown', 100);
-    expect(() => dispatchMouse(document, 'mousemove', 60)).not.toThrow();
+    assert.doesNotThrow(() => dispatchMouse(document, 'mousemove', 60));
     dispatchMouse(document, 'mouseup', 60);
-    act(() => jest.runAllTimers());
+    act(() => mock.timers.runAll());
   });
 });
 
@@ -695,7 +705,7 @@ describe('dateConfig — all time unit types', () => {
       const { container } = renderPicker({
         dateConfig: { [unit]: { format: 'hh', caption: unit, step: 1 } },
       });
-      expect(container.querySelector('.datepicker-col-1')).toBeTruthy();
+      assert.ok(container.querySelector('.datepicker-col-1'));
     });
   });
 
@@ -703,7 +713,7 @@ describe('dateConfig — all time unit types', () => {
     const { container } = renderPicker({
       dateConfig: ['year', 'month', 'date', 'hour', 'minute', 'second'],
     });
-    expect(container.querySelectorAll('.datepicker-col-1').length).toBe(6);
+    assert.equal(container.querySelectorAll('.datepicker-col-1').length, 6);
   });
 });
 
@@ -713,13 +723,13 @@ describe('dateConfig — all time unit types', () => {
 
 describe('handleDateSelect', () => {
   it('calls onChange after selecting a date via scroll', () => {
-    const onChange = jest.fn();
+    const onChange = mock.fn();
     const { container } = renderPicker({ onChange });
     const vp = getViewport(container);
     dispatchMouse(vp, 'mousedown', 100);
     dispatchMouse(document, 'mousemove', 55);
     dispatchMouse(document, 'mouseup', 55);
-    act(() => jest.runAllTimers());
-    expect(onChange).toHaveBeenCalledWith(expect.any(Date));
+    act(() => mock.timers.runAll());
+    assertCalledWith(onChange, match.any(Date));
   });
 });

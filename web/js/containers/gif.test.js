@@ -1,142 +1,203 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith, match } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule, mockImplementationOnce, rejects, resolves } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
+
+const mockCreateGIF = mock.fn();
+
+const mockCancel = mock.fn();
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('../modules/animation/gifstream', {
+  cache: true,
+  exports: esModule({
+    default: class MockGifStream {
+      createGIF(...args) { mockCreateGIF(...args); }
+
+      cancel(...args) { mockCancel(...args); }
+    },
+  }),
+});
+mock.module('../components/animation-widget/gif-panel', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockGifPanelProps = props;
+      return <div data-testid="gif-panel" />;
+    },
+  },
+});
+mock.module('../components/animation-widget/gif-post-creation', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockGifResultsProps = props;
+      return <div data-testid="gif-results" />;
+    },
+  },
+});
+mock.module('../components/util/image-crop', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockCropProps = props;
+      return <div data-testid="crop" />;
+    },
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Modal: (props) => {
+      mockModalProps = props;
+      return <div data-testid="modal">{props.children}</div>;
+    },
+    ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
+    ModalHeader: (props) => (
+      <div data-testid="modal-header">
+        {props.children}
+        {props.close}
+      </div>
+    ),
+    Progress: (props) => <div data-testid="progress" data-value={props.value} />,
+    Spinner: () => <div data-testid="spinner" />,
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn((coord) => coord),
+  },
+});
+mock.module('../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      formatCoordinate: mock.fn((coord) => `fmt(${coord.join(',')})`),
+      warn: mock.fn(),
+    },
+  }),
+});
+mock.module('../modules/image-download/util', {
+  cache: true,
+  exports: {
+    imageUtilCalculateResolution: mock.fn(() => '1km'),
+    imageUtilGetCoordsFromPixelValues: mock.fn(() => [[0, 0], [10, 10]]),
+    captureAnimationFrames: mock.fn(() => Promise.resolve([{ id: 'canvas-0' }, { id: 'canvas-1' }])),
+    captureMapBackdrop: mock.fn(() => Promise.resolve('blob:backdrop')),
+  },
+});
+mock.module('../modules/map/util', {
+  cache: true,
+  exports: {
+    promiseImageryForTime: mock.fn(() => Promise.resolve()),
+  },
+});
+mock.module('../modules/date/actions', {
+  cache: true,
+  exports: {
+    selectDate: mock.fn((date) => ({ type: 'SELECT_DATE', date })),
+  },
+});
+mock.module('../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => new Date('2020-01-05T00:00:00Z')),
+  },
+});
+mock.module('../modules/date/constants', {
+  cache: true,
+  exports: {
+    TIME_SCALE_FROM_NUMBER: {
+      1: 'year', 2: 'month', 3: 'day', 4: 'hour', 5: 'minute',
+    },
+  },
+});
+mock.module('../modules/animation/selectors', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(() => [
+      { date: new Date('2020-01-01T00:00:00Z'), text: 'a', delay: 100 },
+      { date: new Date('2020-01-02T00:00:00Z'), text: 'b', delay: 100 },
+    ]),
+  }),
+});
+mock.module('../modules/animation/util', {
+  cache: true,
+  exports: {
+    getStampProps: mock.fn(() => ({
+      stampHeight: 30,
+      dateStamp: {
+        fontSize: 20, x: 5, y: 6, align: 'left',
+      },
+    })),
+    svgToCanvas: mock.fn(() => ({ width: 100, height: 30 })),
+    getNumberOfSteps: mock.fn(() => 12),
+  },
+});
+mock.module('../modules/animation/actions', {
+  cache: true,
+  exports: {
+    changeCropBounds: mock.fn((bounds) => ({ type: 'CHANGE_CROP_BOUNDS', bounds })),
+  },
+});
+mock.module('../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    subdailyLayersActive: mock.fn(() => false),
+  },
+});
+mock.module('../modules/date/util', {
+  cache: true,
+  exports: {
+    formatDisplayDate: mock.fn((date) => `display-${date}`),
+  },
+});
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    default: {
+      ...require('lodash'),
+      debounce: (fn) => fn,
+    },
+  },
+});
 
 let capturedMapState;
+
 let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
-  },
-}));
-
-const mockCreateGIF = jest.fn();
-const mockCancel = jest.fn();
-jest.mock('../modules/animation/gifstream', () => ({
-  __esModule: true,
-  default: class MockGifStream {
-    createGIF(...args) { mockCreateGIF(...args); }
-
-    cancel(...args) { mockCancel(...args); }
-  },
-}));
 
 let mockGifPanelProps = null;
-jest.mock('../components/animation-widget/gif-panel', () => (props) => {
-  mockGifPanelProps = props;
-  return <div data-testid="gif-panel" />;
-});
 
 let mockGifResultsProps = null;
-jest.mock('../components/animation-widget/gif-post-creation', () => (props) => {
-  mockGifResultsProps = props;
-  return <div data-testid="gif-results" />;
-});
 
 let mockCropProps = null;
-jest.mock('../components/util/image-crop', () => (props) => {
-  mockCropProps = props;
-  return <div data-testid="crop" />;
-});
 
 let mockModalProps = null;
-jest.mock('reactstrap', () => ({
-  Modal: (props) => {
-    mockModalProps = props;
-    return <div data-testid="modal">{props.children}</div>;
-  },
-  ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
-  ModalHeader: (props) => (
-    <div data-testid="modal-header">
-      {props.children}
-      {props.close}
-    </div>
-  ),
-  Progress: (props) => <div data-testid="progress" data-value={props.value} />,
-  Spinner: () => <div data-testid="spinner" />,
-}));
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn((coord) => coord),
-}));
-
-jest.mock('lodash', () => ({
-  ...jest.requireActual('lodash'),
-  debounce: (fn) => fn,
-}));
-
-jest.mock('../util/util', () => ({
-  __esModule: true,
-  default: {
-    formatCoordinate: jest.fn((coord) => `fmt(${coord.join(',')})`),
-    warn: jest.fn(),
-  },
-}));
-
-jest.mock('../modules/image-download/util', () => ({
-  imageUtilCalculateResolution: jest.fn(() => '1km'),
-  imageUtilGetCoordsFromPixelValues: jest.fn(() => [[0, 0], [10, 10]]),
-  captureAnimationFrames: jest.fn(() => Promise.resolve([{ id: 'canvas-0' }, { id: 'canvas-1' }])),
-  captureMapBackdrop: jest.fn(() => Promise.resolve('blob:backdrop')),
-}));
-
-jest.mock('../modules/map/util', () => ({
-  promiseImageryForTime: jest.fn(() => Promise.resolve()),
-}));
-
-jest.mock('../modules/date/actions', () => ({
-  selectDate: jest.fn((date) => ({ type: 'SELECT_DATE', date })),
-}));
-
-jest.mock('../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => new Date('2020-01-05T00:00:00Z')),
-}));
-
-jest.mock('../modules/date/constants', () => ({
-  TIME_SCALE_FROM_NUMBER: {
-    1: 'year', 2: 'month', 3: 'day', 4: 'hour', 5: 'minute',
-  },
-}));
-
-jest.mock('../modules/animation/selectors', () => ({
-  __esModule: true,
-  default: jest.fn(() => [
-    { date: new Date('2020-01-01T00:00:00Z'), text: 'a', delay: 100 },
-    { date: new Date('2020-01-02T00:00:00Z'), text: 'b', delay: 100 },
-  ]),
-}));
-
-jest.mock('../modules/animation/util', () => ({
-  getStampProps: jest.fn(() => ({
-    stampHeight: 30,
-    dateStamp: {
-      fontSize: 20, x: 5, y: 6, align: 'left',
-    },
-  })),
-  svgToCanvas: jest.fn(() => ({ width: 100, height: 30 })),
-  getNumberOfSteps: jest.fn(() => 12),
-}));
-
-jest.mock('../modules/animation/actions', () => ({
-  changeCropBounds: jest.fn((bounds) => ({ type: 'CHANGE_CROP_BOUNDS', bounds })),
-}));
-
-jest.mock('../modules/layers/selectors', () => ({
-  subdailyLayersActive: jest.fn(() => false),
-}));
-
-jest.mock('../modules/date/util', () => ({
-  formatDisplayDate: jest.fn((date) => `display-${date}`),
-}));
 
 const Gif = require('./gif').default;
+
 const getAnimationFrames = require('../modules/animation/selectors').default;
+
 const { captureAnimationFrames, captureMapBackdrop } = require('../modules/image-download/util');
+
 const { promiseImageryForTime } = require('../modules/map/util');
+
 const { getStampProps, svgToCanvas, getNumberOfSteps } = require('../modules/animation/util');
+
 const { changeCropBounds } = require('../modules/animation/actions');
 
 const defaultProps = {
@@ -145,28 +206,28 @@ const defaultProps = {
   endDate: new Date('2020-01-10T00:00:00Z'),
   startDateStr: '2020 JAN 01',
   endDateStr: '2020 JAN 10',
-  getFramesFunc: jest.fn(() => [
+  getFramesFunc: mock.fn(() => [
     { date: new Date('2020-01-01T00:00:00Z'), text: 'a', delay: 100 },
   ]),
-  promiseImagery: jest.fn(() => Promise.resolve()),
-  selectDate: jest.fn(),
+  promiseImagery: mock.fn(() => Promise.resolve()),
+  selectDate: mock.fn(),
   currentDate: new Date('2020-01-05T00:00:00Z'),
   increment: '1 day Between Frames',
   map: {
     ui: {
       selected: {
-        getView: jest.fn(() => ({
-          getZoom: jest.fn(() => 3),
-          getCenter: jest.fn(() => [0, 0]),
+        getView: mock.fn(() => ({
+          getZoom: mock.fn(() => 3),
+          getCenter: mock.fn(() => [0, 0]),
         })),
-        getTargetElement: jest.fn(() => document.createElement('div')),
-        getCoordinateFromPixel: jest.fn(() => [0, 0]),
+        getTargetElement: mock.fn(() => document.createElement('div')),
+        getCoordinateFromPixel: mock.fn(() => [0, 0]),
       },
     },
   },
   numberOfFrames: 12,
-  onBoundaryChange: jest.fn(),
-  onClose: jest.fn(),
+  onBoundaryChange: mock.fn(),
+  onClose: mock.fn(),
   proj: { id: 'geographic', crs: 'EPSG:4326', resolutions: [1, 2] },
   screenHeight: 800,
   screenWidth: 1200,
@@ -176,13 +237,13 @@ const defaultProps = {
 const renderComponent = (props = {}) => render(<Gif {...defaultProps} {...props} />);
 
 // jsdom implements neither object-URL helper
-beforeAll(() => {
-  URL.createObjectURL = jest.fn(() => 'blob:frame');
-  URL.revokeObjectURL = jest.fn();
+before(() => {
+  URL.createObjectURL = mock.fn(() => 'blob:frame');
+  URL.revokeObjectURL = mock.fn();
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockGifPanelProps = null;
   mockGifResultsProps = null;
   mockCropProps = null;
@@ -192,45 +253,45 @@ beforeEach(() => {
 describe('GIF selectable box', () => {
   it('renders the gif panel and crop with default boundaries', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('gif-panel')).toBeInTheDocument();
-    expect(getByTestId('crop')).toBeInTheDocument();
+    assertInDocument(getByTestId('gif-panel'));
+    assertInDocument(getByTestId('crop'));
     // default boundaries x=500,y=300,x2=700,y2=500
-    expect(mockCropProps.x).toBe(500);
-    expect(mockCropProps.width).toBe(200);
-    expect(mockGifPanelProps.startDate).toBe('2020 JAN 01');
-    expect(mockGifPanelProps.numberOfFrames).toBe(12);
+    assert.equal(mockCropProps.x, 500);
+    assert.equal(mockCropProps.width, 200);
+    assert.equal(mockGifPanelProps.startDate, '2020 JAN 01');
+    assert.equal(mockGifPanelProps.numberOfFrames, 12);
   });
 
   it('toggles the showDates checkbox', () => {
     renderComponent();
-    expect(mockGifPanelProps.showDates).toBe(true);
+    assert.equal(mockGifPanelProps.showDates, true);
     act(() => {
       mockGifPanelProps.onCheck();
     });
-    expect(mockGifPanelProps.showDates).toBe(false);
+    assert.equal(mockGifPanelProps.showDates, false);
   });
 
   it('renders the close button which calls onClose', () => {
-    const onClose = jest.fn();
+    const onClose = mock.fn();
     const { container } = renderComponent({ onClose });
     const btn = container.querySelector('.modal-close-btn');
     btn.click();
-    expect(onClose).toHaveBeenCalled();
+    assert.ok(onClose.mock.callCount() > 0);
   });
 
   it('updates boundaries and modal offsets on crop change', () => {
-    const onBoundaryChange = jest.fn();
+    const onBoundaryChange = mock.fn();
     renderComponent({ onBoundaryChange });
     act(() => {
       mockCropProps.onChange({
         x: 100, y: 100, width: 80, height: 60,
       });
     });
-    expect(onBoundaryChange).toHaveBeenCalledWith({
+    assertCalledWith(onBoundaryChange, {
       x: 100, y: 100, x2: 180, y2: 160,
     });
-    expect(mockCropProps.x).toBe(100);
-    expect(mockCropProps.width).toBe(80);
+    assert.equal(mockCropProps.x, 100);
+    assert.equal(mockCropProps.width, 80);
   });
 });
 
@@ -242,7 +303,7 @@ describe('getModalOffsets placement', () => {
       },
     });
     // left = 1120 > 1200-342 → x - padding - width = 700-20-342 = 338
-    expect(mockModalProps.style.left).toBe(338);
+    assert.equal(mockModalProps.style.left, 338);
   });
 
   it('places the modal below when no room on either side and y < height', () => {
@@ -252,8 +313,8 @@ describe('getModalOffsets placement', () => {
       },
     });
     // left = 1210 → 1210-342-20 = 848; y(100) < 280 → top = y2 = 300
-    expect(mockModalProps.style.left).toBe(848);
-    expect(mockModalProps.style.top).toBe(300);
+    assert.equal(mockModalProps.style.left, 848);
+    assert.equal(mockModalProps.style.top, 300);
   });
 
   it('places the modal above when no room on either side and y >= height', () => {
@@ -263,7 +324,7 @@ describe('getModalOffsets placement', () => {
       },
     });
     // top = y - padding - height = 400-20-280 = 100
-    expect(mockModalProps.style.top).toBe(100);
+    assert.equal(mockModalProps.style.top, 100);
   });
 
   it('clamps the modal to the bottom of the screen', () => {
@@ -273,7 +334,7 @@ describe('getModalOffsets placement', () => {
       },
     });
     // top = 680; 680+280 > 800 → 800-20-280 = 500
-    expect(mockModalProps.style.top).toBe(500);
+    assert.equal(mockModalProps.style.top, 500);
   });
 });
 
@@ -288,134 +349,140 @@ describe('GIF creation flow', () => {
     const { getByTestId } = renderComponent();
     await clickCreate();
 
-    expect(captureAnimationFrames).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metersPerPixel: 250,
-        pixelBbox: [500, 300, 700, 500],
-        originalDate: defaultProps.currentDate,
-      }),
-    );
-    expect(getStampProps).toHaveBeenCalled();
-    expect(svgToCanvas).toHaveBeenCalled();
-    expect(mockCreateGIF).toHaveBeenCalled();
+    assertCalledWith(captureAnimationFrames, match.objectContaining({
+      metersPerPixel: 250,
+      pixelBbox: [500, 300, 700, 500],
+      originalDate: defaultProps.currentDate,
+    }));
+    assert.ok(getStampProps.mock.callCount() > 0);
+    assert.ok(svgToCanvas.mock.callCount() > 0);
+    assert.ok(mockCreateGIF.mock.callCount() > 0);
 
-    const [options, onComplete] = mockCreateGIF.mock.calls[0];
+    const [options, onComplete] = mockCreateGIF.mock.calls[0].arguments;
     // Encoding progress occupies the upper half of the bar
     act(() => {
       options.progressCallback(42);
     });
-    expect(getByTestId('progress')).toHaveAttribute('data-value', '71');
+    assertHasAttribute(getByTestId('progress'), 'data-value', '71');
 
     act(() => {
       onComplete({ blob: { size: 1024000 } });
     });
-    expect(getByTestId('gif-results')).toBeInTheDocument();
-    expect(mockGifResultsProps.gifObject.width).toBe(300);
-    expect(mockGifResultsProps.gifObject.size).toBe(1);
+    assertInDocument(getByTestId('gif-results'));
+    assert.equal(mockGifResultsProps.gifObject.width, 300);
+    assert.equal(mockGifResultsProps.gifObject.size, 1);
   });
 
   it('passes each frame date to the capture routine', async () => {
     renderComponent({
-      getFramesFunc: jest.fn(() => [
+      getFramesFunc: mock.fn(() => [
         { date: new Date('2020-01-01T00:00:00Z'), text: 'a', delay: 100 },
         { date: new Date('2020-01-02T00:00:00Z'), text: 'b', delay: 100 },
       ]),
     });
     await clickCreate();
-    const { dates } = captureAnimationFrames.mock.calls[0][0];
-    expect(dates).toHaveLength(2);
-    expect(dates[0]).toEqual(new Date('2020-01-01T00:00:00Z'));
+    const { dates } = captureAnimationFrames.mock.calls[0].arguments[0];
+    assert.equal(dates.length, 2);
+    assert.deepEqual(dates[0], new Date('2020-01-01T00:00:00Z'));
   });
 
   it('hands captured canvases to the encoder without a PNG round trip', async () => {
     renderComponent({
-      getFramesFunc: jest.fn(() => [
+      getFramesFunc: mock.fn(() => [
         { date: new Date('2020-01-01T00:00:00Z'), text: 'a', delay: 100 },
         { date: new Date('2020-01-02T00:00:00Z'), text: 'b', delay: 100 },
       ]),
     });
     await clickCreate();
-    const [options] = mockCreateGIF.mock.calls[0];
-    expect(options.images).toHaveLength(2);
+    const [options] = mockCreateGIF.mock.calls[0].arguments;
+    assert.equal(options.images.length, 2);
     options.images.forEach((image) => {
-      expect(image.canvas).toBeDefined();
-      expect(image.src).toBeUndefined();
+      assert.notEqual(image.canvas, undefined);
+      assert.equal(image.src, undefined);
     });
-    expect(URL.createObjectURL).not.toHaveBeenCalledWith(expect.anything());
+    assertNotCalledWith(URL.createObjectURL, match.anything());
   });
 
   it('freezes the map backdrop before the map is scaled for capture', async () => {
+    const callOrder = [];
+    mockImplementationOnce(captureMapBackdrop, () => {
+      callOrder.push('captureMapBackdrop');
+      return Promise.resolve('blob:backdrop');
+    });
+    mockImplementationOnce(captureAnimationFrames, () => {
+      callOrder.push('captureAnimationFrames');
+      return Promise.resolve([{ id: 'canvas-0' }, { id: 'canvas-1' }]);
+    });
     renderComponent();
     await clickCreate();
-    expect(captureMapBackdrop).toHaveBeenCalled();
+    assert.ok(captureMapBackdrop.mock.callCount() > 0);
     // The backdrop must be grabbed before prepareMapForCapture mutates the map
-    expect(captureMapBackdrop.mock.invocationCallOrder[0])
-      .toBeLessThan(captureAnimationFrames.mock.invocationCallOrder[0]);
+    assert.deepEqual(callOrder, ['captureMapBackdrop', 'captureAnimationFrames']);
   });
 
   it('revokes the backdrop object URL once capture finishes', async () => {
     renderComponent();
     await clickCreate();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:backdrop');
+    assertCalledWith(URL.revokeObjectURL, 'blob:backdrop');
   });
 
   it('still captures when the backdrop cannot be produced', async () => {
-    captureMapBackdrop.mockResolvedValueOnce(null);
+    mockImplementationOnce(captureMapBackdrop, resolves(null));
     renderComponent();
     await clickCreate();
-    expect(captureAnimationFrames).toHaveBeenCalled();
-    expect(mockCreateGIF).toHaveBeenCalled();
+    assert.ok(captureAnimationFrames.mock.callCount() > 0);
+    assert.ok(mockCreateGIF.mock.callCount() > 0);
   });
 
   it('resets state when GIF creation errors', async () => {
     const { getByTestId, queryByTestId } = renderComponent();
     await clickCreate();
-    const [, onComplete] = mockCreateGIF.mock.calls[0];
+    const [, onComplete] = mockCreateGIF.mock.calls[0].arguments;
     act(() => {
       onComplete({ error: 'failed' });
     });
-    expect(queryByTestId('gif-results')).toBeNull();
-    expect(getByTestId('gif-panel')).toBeInTheDocument();
+    assert.equal(queryByTestId('gif-results'), null);
+    assertInDocument(getByTestId('gif-panel'));
   });
 
   it('resets state when GIF creation is cancelled while mounted', async () => {
     const { getByTestId } = renderComponent();
     await clickCreate();
-    const [, onComplete] = mockCreateGIF.mock.calls[0];
+    const [, onComplete] = mockCreateGIF.mock.calls[0].arguments;
     act(() => {
       onComplete({ cancelled: true });
     });
-    expect(getByTestId('gif-panel')).toBeInTheDocument();
+    assertInDocument(getByTestId('gif-panel'));
   });
 
   it('returns to the panel when capture is aborted', async () => {
     const abortError = new DOMException('cancelled', 'AbortError');
-    captureAnimationFrames.mockRejectedValueOnce(abortError);
+    mockImplementationOnce(captureAnimationFrames, rejects(abortError));
     const { getByTestId } = renderComponent();
     await clickCreate();
-    expect(mockCreateGIF).not.toHaveBeenCalled();
-    expect(getByTestId('gif-panel')).toBeInTheDocument();
+    assert.equal(mockCreateGIF.mock.callCount(), 0);
+    assertInDocument(getByTestId('gif-panel'));
   });
 
   it('does not capture when the frame list is unavailable (too many frames)', async () => {
-    const getFramesFunc = jest.fn(() => false);
+    const getFramesFunc = mock.fn(() => false);
     renderComponent({ getFramesFunc });
     await clickCreate();
-    expect(captureAnimationFrames).not.toHaveBeenCalled();
-    expect(mockCreateGIF).not.toHaveBeenCalled();
+    assert.equal(captureAnimationFrames.mock.callCount(), 0);
+    assert.equal(mockCreateGIF.mock.callCount(), 0);
   });
 
   it('cancels the gif stream when unmounted while downloading', async () => {
     const { unmount } = renderComponent();
     await clickCreate();
     unmount();
-    expect(mockCancel).toHaveBeenCalled();
+    assert.ok(mockCancel.mock.callCount() > 0);
   });
 
   it('does not cancel when unmounted while idle', () => {
     const { unmount } = renderComponent();
     unmount();
-    expect(mockCancel).not.toHaveBeenCalled();
+    assert.equal(mockCancel.mock.callCount(), 0);
   });
 });
 
@@ -445,32 +512,32 @@ describe('mapStateToProps', () => {
 
   it('maps animation state with standard increment', () => {
     const result = capturedMapState(makeState());
-    expect(result.increment).toBe('1 day Between Frames');
-    expect(result.speed).toBe(5);
-    expect(result.isActive).toBe(true);
-    expect(result.numberOfFrames).toBe(12);
-    expect(getNumberOfSteps).toHaveBeenCalled();
+    assert.equal(result.increment, '1 day Between Frames');
+    assert.equal(result.speed, 5);
+    assert.equal(result.isActive, true);
+    assert.equal(result.numberOfFrames, 12);
+    assert.ok(getNumberOfSteps.mock.callCount() > 0);
   });
 
   it('uses the custom interval when customSelected', () => {
     const state = makeState();
     state.date.customSelected = true;
     const result = capturedMapState(state);
-    expect(result.increment).toBe('2 hour Between Frames');
+    assert.equal(result.increment, '2 hour Between Frames');
   });
 
   it('uses Auto Interval when autoSelected', () => {
     const state = makeState();
     state.date.autoSelected = true;
     const result = capturedMapState(state);
-    expect(result.increment).toBe('Auto Interval Between Frames');
+    assert.equal(result.increment, 'Auto Interval Between Frames');
   });
 
   it('getFramesFunc proxies to getAnimationFrames with state', () => {
     const state = makeState();
     const result = capturedMapState(state);
     result.getFramesFunc({ opt: 1 });
-    expect(getAnimationFrames).toHaveBeenCalledWith({ opt: 1 }, state);
+    assertCalledWith(getAnimationFrames, { opt: 1 }, state);
   });
 
   it('promiseImagery proxies to promiseImageryForTime with state', () => {
@@ -478,24 +545,24 @@ describe('mapStateToProps', () => {
     const result = capturedMapState(state);
     const date = new Date('2020-01-02T00:00:00Z');
     result.promiseImagery(date);
-    expect(promiseImageryForTime).toHaveBeenCalledWith(state, date, undefined, false);
+    assertCalledWith(promiseImageryForTime, state, date, undefined, false);
   });
 });
 
 describe('mapDispatchToProps', () => {
   it('onBoundaryChange dispatches changeCropBounds', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     const props = capturedMapDispatch(dispatch);
     props.onBoundaryChange({ x: 9 });
-    expect(changeCropBounds).toHaveBeenCalledWith({ x: 9 });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'CHANGE_CROP_BOUNDS', bounds: { x: 9 } });
+    assertCalledWith(changeCropBounds, { x: 9 });
+    assertCalledWith(dispatch, { type: 'CHANGE_CROP_BOUNDS', bounds: { x: 9 } });
   });
 
   it('selectDate dispatches the date action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     const props = capturedMapDispatch(dispatch);
     const date = new Date('2020-01-03T00:00:00Z');
     props.selectDate(date);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'SELECT_DATE', date });
+    assertCalledWith(dispatch, { type: 'SELECT_DATE', date });
   });
 });

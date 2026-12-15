@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import mapReducer from './reducers';
 import {
   UPDATE_MAP_EXTENT,
@@ -21,38 +23,38 @@ const INITIAL_STATE = {
 describe('mapReducer', () => {
   describe('initial state', () => {
     test('returns initial state when called with undefined state and empty action [map-reducer-initial-state]', () => {
-      expect(mapReducer(undefined, {})).toEqual(INITIAL_STATE);
+      assert.deepEqual(mapReducer(undefined, {}), INITIAL_STATE);
     });
 
     test('initial state has rotation of 0 [map-reducer-initial-state-rotation]', () => {
-      expect(mapReducer(undefined, {}).rotation).toBe(0);
+      assert.equal(mapReducer(undefined, {}).rotation, 0);
     });
 
     test('initial state has empty extent [map-reducer-initial-state-extent]', () => {
-      expect(mapReducer(undefined, {}).extent).toEqual([]);
+      assert.deepEqual(mapReducer(undefined, {}).extent, []);
     });
 
     test('initial state has rendered false [map-reducer-initial-state-rendered]', () => {
-      expect(mapReducer(undefined, {}).rendered).toBe(false);
+      assert.equal(mapReducer(undefined, {}).rendered, false);
     });
 
     test('initial state has empty leadingExtent [map-reducer-initial-state-leading-extent]', () => {
-      expect(mapReducer(undefined, {}).leadingExtent).toEqual([]);
+      assert.deepEqual(mapReducer(undefined, {}).leadingExtent, []);
     });
 
     test('initial state has isClickable false [map-reducer-initial-state-is-clickable]', () => {
-      expect(mapReducer(undefined, {}).isClickable).toBe(false);
+      assert.equal(mapReducer(undefined, {}).isClickable, false);
     });
 
     test('initial state has ui with selected null [map-reducer-initial-state-ui]', () => {
-      expect(mapReducer(undefined, {}).ui).toEqual({ selected: null });
+      assert.deepEqual(mapReducer(undefined, {}).ui, { selected: null });
     });
   });
 
   describe(`${UPDATE_MAP_EXTENT}`, () => {
     test('sets extent to provided value [map-reducer-update-map-extent]', () => {
       const extent = [-180, -90, 180, 90];
-      expect(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_EXTENT, extent })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_EXTENT, extent }), {
         ...INITIAL_STATE,
         extent,
       });
@@ -60,7 +62,7 @@ describe('mapReducer', () => {
 
     test('sets extent to empty array [map-reducer-update-map-extent-empty]', () => {
       const state = { ...INITIAL_STATE, extent: [-180, -90, 180, 90] };
-      expect(mapReducer(state, { type: UPDATE_MAP_EXTENT, extent: [] })).toEqual({
+      assert.deepEqual(mapReducer(state, { type: UPDATE_MAP_EXTENT, extent: [] }), {
         ...INITIAL_STATE,
         extent: [],
       });
@@ -69,9 +71,9 @@ describe('mapReducer', () => {
     test('does not mutate other state properties [map-reducer-update-map-extent-no-mutation]', () => {
       const extent = [-100, -50, 100, 50];
       const result = mapReducer(INITIAL_STATE, { type: UPDATE_MAP_EXTENT, extent });
-      expect(result.rotation).toBe(INITIAL_STATE.rotation);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.isClickable).toBe(INITIAL_STATE.isClickable);
+      assert.equal(result.rotation, INITIAL_STATE.rotation);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.equal(result.isClickable, INITIAL_STATE.isClickable);
     });
   });
 
@@ -79,7 +81,7 @@ describe('mapReducer', () => {
     test('sets ui and rotation from action [map-reducer-update-map-ui]', () => {
       const ui = { selected: true };
       const rotation = 90;
-      expect(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_UI, ui, rotation })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_UI, ui, rotation }), {
         ...INITIAL_STATE,
         ui,
         rotation,
@@ -89,28 +91,28 @@ describe('mapReducer', () => {
     test('sets rotation to 0 [map-reducer-update-map-ui-zero-rotation]', () => {
       const ui = { selected: false };
       const result = mapReducer(INITIAL_STATE, { type: UPDATE_MAP_UI, ui, rotation: 0 });
-      expect(result.rotation).toBe(0);
-      expect(result.ui).toEqual(ui);
+      assert.equal(result.rotation, 0);
+      assert.deepEqual(result.ui, ui);
     });
 
     test('sets rotation to negative value [map-reducer-update-map-ui-negative-rotation]', () => {
       const ui = { selected: true };
       const result = mapReducer(INITIAL_STATE, { type: UPDATE_MAP_UI, ui, rotation: -45 });
-      expect(result.rotation).toBe(-45);
+      assert.equal(result.rotation, -45);
     });
 
     test('does not mutate other state properties [map-reducer-update-map-ui-no-mutation]', () => {
       const ui = { selected: true };
       const result = mapReducer(INITIAL_STATE, { type: UPDATE_MAP_UI, ui, rotation: 90 });
-      expect(result.extent).toEqual(INITIAL_STATE.extent);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.isClickable).toBe(INITIAL_STATE.isClickable);
+      assert.deepEqual(result.extent, INITIAL_STATE.extent);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.equal(result.isClickable, INITIAL_STATE.isClickable);
     });
   });
 
   describe(`${UPDATE_MAP_ROTATION}`, () => {
     test('sets rotation from action [map-reducer-update-map-rotation]', () => {
-      expect(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_ROTATION, rotation: 45 })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: UPDATE_MAP_ROTATION, rotation: 45 }), {
         ...INITIAL_STATE,
         rotation: 45,
       });
@@ -118,29 +120,29 @@ describe('mapReducer', () => {
 
     test('sets rotation to 0 [map-reducer-update-map-rotation-zero]', () => {
       const state = { ...INITIAL_STATE, rotation: 90 };
-      expect(mapReducer(state, { type: UPDATE_MAP_ROTATION, rotation: 0 })).toEqual({
+      assert.deepEqual(mapReducer(state, { type: UPDATE_MAP_ROTATION, rotation: 0 }), {
         ...INITIAL_STATE,
         rotation: 0,
       });
     });
 
     test('sets rotation to negative value [map-reducer-update-map-rotation-negative]', () => {
-      expect(mapReducer(
+      assert.equal(mapReducer(
         INITIAL_STATE, { type: UPDATE_MAP_ROTATION, rotation: -90 },
-      ).rotation).toBe(-90);
+      ).rotation, -90);
     });
 
     test('does not mutate other state properties [map-reducer-update-map-rotation-no-mutation]', () => {
       const result = mapReducer(INITIAL_STATE, { type: UPDATE_MAP_ROTATION, rotation: 45 });
-      expect(result.extent).toEqual(INITIAL_STATE.extent);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.ui).toEqual(INITIAL_STATE.ui);
+      assert.deepEqual(result.extent, INITIAL_STATE.extent);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.deepEqual(result.ui, INITIAL_STATE.ui);
     });
   });
 
   describe(`${REFRESH_ROTATE}`, () => {
     test('sets rotation from action identically to UPDATE_MAP_ROTATION [map-reducer-refresh-rotate]', () => {
-      expect(mapReducer(INITIAL_STATE, { type: REFRESH_ROTATE, rotation: 180 })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: REFRESH_ROTATE, rotation: 180 }), {
         ...INITIAL_STATE,
         rotation: 180,
       });
@@ -148,26 +150,26 @@ describe('mapReducer', () => {
 
     test('sets rotation to 0 [map-reducer-refresh-rotate-zero]', () => {
       const state = { ...INITIAL_STATE, rotation: 270 };
-      expect(mapReducer(state, { type: REFRESH_ROTATE, rotation: 0 }).rotation).toBe(0);
+      assert.equal(mapReducer(state, { type: REFRESH_ROTATE, rotation: 0 }).rotation, 0);
     });
 
     test('sets rotation to decimal value [map-reducer-refresh-rotate-decimal]', () => {
-      expect(mapReducer(
+      assert.equal(mapReducer(
         INITIAL_STATE, { type: REFRESH_ROTATE, rotation: 22.5 },
-      ).rotation).toBe(22.5);
+      ).rotation, 22.5);
     });
 
     test('does not mutate other state properties [map-reducer-refresh-rotate-no-mutation]', () => {
       const result = mapReducer(INITIAL_STATE, { type: REFRESH_ROTATE, rotation: 180 });
-      expect(result.isClickable).toBe(INITIAL_STATE.isClickable);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.leadingExtent).toEqual(INITIAL_STATE.leadingExtent);
+      assert.equal(result.isClickable, INITIAL_STATE.isClickable);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.deepEqual(result.leadingExtent, INITIAL_STATE.leadingExtent);
     });
   });
 
   describe(`${RENDERED}`, () => {
     test('sets rendered to true [map-reducer-rendered]', () => {
-      expect(mapReducer(INITIAL_STATE, { type: RENDERED })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: RENDERED }), {
         ...INITIAL_STATE,
         rendered: true,
       });
@@ -175,22 +177,22 @@ describe('mapReducer', () => {
 
     test('rendered stays true when already true [map-reducer-rendered-already-true]', () => {
       const state = { ...INITIAL_STATE, rendered: true };
-      expect(mapReducer(state, { type: RENDERED }).rendered).toBe(true);
+      assert.equal(mapReducer(state, { type: RENDERED }).rendered, true);
     });
 
     test('does not mutate other state properties [map-reducer-rendered-no-mutation]', () => {
       const result = mapReducer(INITIAL_STATE, { type: RENDERED });
-      expect(result.rotation).toBe(INITIAL_STATE.rotation);
-      expect(result.extent).toEqual(INITIAL_STATE.extent);
-      expect(result.isClickable).toBe(INITIAL_STATE.isClickable);
-      expect(result.ui).toEqual(INITIAL_STATE.ui);
+      assert.equal(result.rotation, INITIAL_STATE.rotation);
+      assert.deepEqual(result.extent, INITIAL_STATE.extent);
+      assert.equal(result.isClickable, INITIAL_STATE.isClickable);
+      assert.deepEqual(result.ui, INITIAL_STATE.ui);
     });
   });
 
   describe(`${FITTED_TO_LEADING_EXTENT}`, () => {
     test('sets leadingExtent to provided value [map-reducer-fitted-to-leading-extent]', () => {
       const extent = [-100, -50, 100, 50];
-      expect(mapReducer(INITIAL_STATE, { type: FITTED_TO_LEADING_EXTENT, extent })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: FITTED_TO_LEADING_EXTENT, extent }), {
         ...INITIAL_STATE,
         leadingExtent: extent,
       });
@@ -198,7 +200,7 @@ describe('mapReducer', () => {
 
     test('sets leadingExtent to empty array [map-reducer-fitted-to-leading-extent-empty]', () => {
       const state = { ...INITIAL_STATE, leadingExtent: [-100, -50, 100, 50] };
-      expect(mapReducer(state, { type: FITTED_TO_LEADING_EXTENT, extent: [] })).toEqual({
+      assert.deepEqual(mapReducer(state, { type: FITTED_TO_LEADING_EXTENT, extent: [] }), {
         ...INITIAL_STATE,
         leadingExtent: [],
       });
@@ -207,16 +209,16 @@ describe('mapReducer', () => {
     test('does not mutate other state properties [map-reducer-fitted-to-leading-extent-no-mutation]', () => {
       const extent = [-100, -50, 100, 50];
       const result = mapReducer(INITIAL_STATE, { type: FITTED_TO_LEADING_EXTENT, extent });
-      expect(result.rotation).toBe(INITIAL_STATE.rotation);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.isClickable).toBe(INITIAL_STATE.isClickable);
-      expect(result.ui).toEqual(INITIAL_STATE.ui);
+      assert.equal(result.rotation, INITIAL_STATE.rotation);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.equal(result.isClickable, INITIAL_STATE.isClickable);
+      assert.deepEqual(result.ui, INITIAL_STATE.ui);
     });
   });
 
   describe(`${CHANGE_CURSOR}`, () => {
     test('sets isClickable to true [map-reducer-change-cursor-true]', () => {
-      expect(mapReducer(INITIAL_STATE, { type: CHANGE_CURSOR, bool: true })).toEqual({
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: CHANGE_CURSOR, bool: true }), {
         ...INITIAL_STATE,
         isClickable: true,
       });
@@ -224,7 +226,7 @@ describe('mapReducer', () => {
 
     test('sets isClickable to false [map-reducer-change-cursor-false]', () => {
       const state = { ...INITIAL_STATE, isClickable: true };
-      expect(mapReducer(state, { type: CHANGE_CURSOR, bool: false })).toEqual({
+      assert.deepEqual(mapReducer(state, { type: CHANGE_CURSOR, bool: false }), {
         ...INITIAL_STATE,
         isClickable: false,
       });
@@ -232,17 +234,17 @@ describe('mapReducer', () => {
 
     test('does not mutate other state properties [map-reducer-change-cursor-no-mutation]', () => {
       const result = mapReducer(INITIAL_STATE, { type: CHANGE_CURSOR, bool: true });
-      expect(result.rotation).toBe(INITIAL_STATE.rotation);
-      expect(result.rendered).toBe(INITIAL_STATE.rendered);
-      expect(result.extent).toEqual(INITIAL_STATE.extent);
-      expect(result.leadingExtent).toEqual(INITIAL_STATE.leadingExtent);
-      expect(result.ui).toEqual(INITIAL_STATE.ui);
+      assert.equal(result.rotation, INITIAL_STATE.rotation);
+      assert.equal(result.rendered, INITIAL_STATE.rendered);
+      assert.deepEqual(result.extent, INITIAL_STATE.extent);
+      assert.deepEqual(result.leadingExtent, INITIAL_STATE.leadingExtent);
+      assert.deepEqual(result.ui, INITIAL_STATE.ui);
     });
   });
 
   describe('default', () => {
     test('returns current state for unknown action type [map-reducer-default]', () => {
-      expect(mapReducer(INITIAL_STATE, { type: 'UNKNOWN_ACTION' })).toEqual(INITIAL_STATE);
+      assert.deepEqual(mapReducer(INITIAL_STATE, { type: 'UNKNOWN_ACTION' }), INITIAL_STATE);
     });
 
     test('returns custom state unchanged for unknown action type [map-reducer-default-custom-state]', () => {
@@ -254,12 +256,12 @@ describe('mapReducer', () => {
         leadingExtent: [-100, -50, 100, 50],
         isClickable: true,
       };
-      expect(mapReducer(customState, { type: 'UNKNOWN_ACTION' })).toEqual(customState);
+      assert.deepEqual(mapReducer(customState, { type: 'UNKNOWN_ACTION' }), customState);
     });
 
     test('returns same state reference for unknown action type [map-reducer-default-same-reference]', () => {
       const result = mapReducer(INITIAL_STATE, { type: 'UNKNOWN_ACTION' });
-      expect(result).toBe(INITIAL_STATE);
+      assert.equal(result, INITIAL_STATE);
     });
   });
 });

@@ -1,19 +1,29 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith, match } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import MasonryComponent from './masonry';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-const mockMasonryOn = jest.fn();
-const mockMasonryOff = jest.fn();
-const mockMasonryLayout = jest.fn();
-const mockMasonryAppended = jest.fn();
-const mockMasonryPrepended = jest.fn();
-const mockMasonryRemove = jest.fn();
-const mockMasonryReloadItems = jest.fn();
-const mockMasonryDestroy = jest.fn();
+const mockMasonryOn = mock.fn();
+
+const mockMasonryOff = mock.fn();
+
+const mockMasonryLayout = mock.fn();
+
+const mockMasonryAppended = mock.fn();
+
+const mockMasonryPrepended = mock.fn();
+
+const mockMasonryRemove = mock.fn();
+
+const mockMasonryReloadItems = mock.fn();
+
+const mockMasonryDestroy = mock.fn();
 
 const mockMasonryInstance = {
   on: mockMasonryOn,
@@ -26,37 +36,60 @@ const mockMasonryInstance = {
   destroy: mockMasonryDestroy,
 };
 
-jest.mock('masonry-layout', () => jest.fn(() => mockMasonryInstance));
+const mockImgLoadOn = mock.fn();
 
-const mockImgLoadOn = jest.fn();
-const mockImgLoadOff = jest.fn();
+const mockImgLoadOff = mock.fn();
+
 const mockImgLoadInstance = { on: mockImgLoadOn, off: mockImgLoadOff };
-mockImgLoadOn.mockReturnValue(mockImgLoadInstance);
 
-jest.mock('imagesloaded', () => jest.fn(() => mockImgLoadInstance));
+const mockErdListenTo = mock.fn();
 
-const mockErdListenTo = jest.fn();
-const mockErdUninstall = jest.fn();
-const mockErdRemoveAllListeners = jest.fn();
+const mockErdUninstall = mock.fn();
+
+const mockErdRemoveAllListeners = mock.fn();
+
 const mockErdInstance = {
   listenTo: mockErdListenTo,
   uninstall: mockErdUninstall,
   removeAllListeners: mockErdRemoveAllListeners,
 };
 
-jest.mock('element-resize-detector', () => jest.fn(() => mockErdInstance));
+mock.module('masonry-layout', {
+  cache: true,
+  exports: { default: mock.fn(() => mockMasonryInstance) },
+});
+mock.module('imagesloaded', {
+  cache: true,
+  exports: { default: mock.fn(() => mockImgLoadInstance) },
+});
+mock.module('element-resize-detector', {
+  cache: true,
+  exports: { default: mock.fn(() => mockErdInstance) },
+});
+mock.module('lodash/debounce', {
+  cache: true,
+  exports: {
+    default: mock.fn((fn) => {
+      const debounced = mock.fn((...args) => fn(...args));
+      debounced.cancel = mock.fn();
+      return debounced;
+    }),
+  },
+});
+mock.module('lodash/omit', {
+  cache: true,
+  exports: {
+    default: mock.fn((obj, keys) => {
+      const result = { ...obj };
+      keys.forEach((k) => delete result[k]);
+      return result;
+    }),
+  },
+});
 
-jest.mock('lodash/debounce', () => jest.fn((fn) => {
-  const debounced = jest.fn((...args) => fn(...args));
-  debounced.cancel = jest.fn();
-  return debounced;
-}));
+const { default: MasonryComponent } = require('./masonry');
 
-jest.mock('lodash/omit', () => jest.fn((obj, keys) => {
-  const result = { ...obj };
-  keys.forEach((k) => delete result[k]);
-  return result;
-}));
+mockImgLoadOn.mock.mockImplementation(returns(mockImgLoadInstance));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -78,8 +111,8 @@ function renderMasonry(props = {}, children = null) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  mockImgLoadOn.mockReturnValue(mockImgLoadInstance);
+  clearAllMocks();
+  mockImgLoadOn.mock.mockImplementation(returns(mockImgLoadInstance));
 });
 
 // ---------------------------------------------------------------------------
@@ -89,23 +122,23 @@ beforeEach(() => {
 describe('render()', () => {
   it('renders a div wrapper', () => {
     const { container } = renderMasonry();
-    expect(container.firstChild.tagName).toBe('DIV');
+    assert.equal(container.firstChild.tagName, 'DIV');
   });
 
   it('renders children', () => {
     const { getByText } = renderMasonry();
-    expect(getByText('Item 1')).toBeTruthy();
-    expect(getByText('Item 2')).toBeTruthy();
+    assert.ok(getByText('Item 1'));
+    assert.ok(getByText('Item 2'));
   });
 
   it('passes non-propType props to the wrapper div', () => {
     const { container } = renderMasonry({ className: 'my-masonry', 'data-testid': 'masonry' });
-    expect(container.firstChild.className).toBe('my-masonry');
+    assert.equal(container.firstChild.className, 'my-masonry');
   });
 
   it('does not pass known propType props to the DOM', () => {
     const { container } = renderMasonry({ enableResizableChildren: true });
-    expect(container.firstChild.hasAttribute('enableResizableChildren')).toBe(false);
+    assert.equal(container.firstChild.hasAttribute('enableResizableChildren'), false);
   });
 
   // Line 205 — setRef assigns masonryContainer
@@ -113,7 +146,7 @@ describe('render()', () => {
     const { container } = renderMasonry();
     // MasonryLayout is called with the container node — confirms setRef ran
     const MasonryLayout = require('masonry-layout');
-    expect(MasonryLayout.mock.calls[0][0]).toBe(container.firstChild);
+    assert.equal(MasonryLayout.mock.calls[0].arguments[0], container.firstChild);
   });
 });
 
@@ -125,29 +158,29 @@ describe('componentDidMount — initializeMasonry()', () => {
   it('creates a MasonryLayout instance on mount', () => {
     const MasonryLayout = require('masonry-layout');
     renderMasonry();
-    expect(MasonryLayout).toHaveBeenCalled();
+    assert.ok(MasonryLayout.mock.callCount() > 0);
   });
 
   it('registers onLayoutComplete listener when provided', () => {
-    const onLayoutComplete = jest.fn();
+    const onLayoutComplete = mock.fn();
     renderMasonry({ onLayoutComplete });
-    expect(mockMasonryOn).toHaveBeenCalledWith('layoutComplete', onLayoutComplete);
+    assertCalledWith(mockMasonryOn, 'layoutComplete', onLayoutComplete);
   });
 
   it('does not register onLayoutComplete when not provided', () => {
     renderMasonry();
-    expect(mockMasonryOn).not.toHaveBeenCalledWith('layoutComplete', expect.anything());
+    assertNotCalledWith(mockMasonryOn, 'layoutComplete', match.anything());
   });
 
   it('registers onRemoveComplete listener when provided', () => {
-    const onRemoveComplete = jest.fn();
+    const onRemoveComplete = mock.fn();
     renderMasonry({ onRemoveComplete });
-    expect(mockMasonryOn).toHaveBeenCalledWith('removeComplete', onRemoveComplete);
+    assertCalledWith(mockMasonryOn, 'removeComplete', onRemoveComplete);
   });
 
   it('does not register onRemoveComplete when not provided', () => {
     renderMasonry();
-    expect(mockMasonryOn).not.toHaveBeenCalledWith('removeComplete', expect.anything());
+    assertNotCalledWith(mockMasonryOn, 'removeComplete', match.anything());
   });
 });
 
@@ -159,48 +192,45 @@ describe('componentDidMount — imagesLoaded()', () => {
   it('calls imagesloaded on mount when not disabled', () => {
     const imagesloaded = require('imagesloaded');
     renderMasonry();
-    expect(imagesloaded).toHaveBeenCalled();
+    assert.ok(imagesloaded.mock.callCount() > 0);
   });
 
   it('does not call imagesloaded when disableImagesLoaded is true', () => {
     const imagesloaded = require('imagesloaded');
     renderMasonry({ disableImagesLoaded: true });
-    expect(imagesloaded).not.toHaveBeenCalled();
+    assert.equal(imagesloaded.mock.callCount(), 0);
   });
 
   it('listens on "always" event by default', () => {
     renderMasonry();
-    expect(mockImgLoadOn).toHaveBeenCalledWith('always', expect.any(Function));
+    assertCalledWith(mockImgLoadOn, 'always', match.any(Function));
   });
 
   it('listens on "progress" event when updateOnEachImageLoad is true', () => {
     renderMasonry({ updateOnEachImageLoad: true });
-    expect(mockImgLoadOn).toHaveBeenCalledWith('progress', expect.any(Function));
+    assertCalledWith(mockImgLoadOn, 'progress', match.any(Function));
   });
 
   it('calls onImagesLoaded prop when image load handler fires', () => {
-    const onImagesLoaded = jest.fn();
+    const onImagesLoaded = mock.fn();
     renderMasonry({ onImagesLoaded });
-    const handler = mockImgLoadOn.mock.calls[0][1];
+    const handler = mockImgLoadOn.mock.calls[0].arguments[1];
     handler({ images: [] });
-    expect(onImagesLoaded).toHaveBeenCalledWith({ images: [] });
+    assertCalledWith(onImagesLoaded, { images: [] });
   });
 
   it('calls masonry.layout() when image load handler fires', () => {
     renderMasonry();
-    const handler = mockImgLoadOn.mock.calls[0][1];
+    const handler = mockImgLoadOn.mock.calls[0].arguments[1];
     handler({});
-    expect(mockMasonryLayout).toHaveBeenCalled();
+    assert.ok(mockMasonryLayout.mock.callCount() > 0);
   });
 
   it('passes imagesLoadedOptions to imagesloaded', () => {
     const imagesloaded = require('imagesloaded');
     const imagesLoadedOptions = { background: true };
     renderMasonry({ imagesLoadedOptions });
-    expect(imagesloaded).toHaveBeenCalledWith(
-      expect.anything(),
-      imagesLoadedOptions,
-    );
+    assertCalledWith(imagesloaded, match.anything(), imagesLoadedOptions);
   });
 });
 
@@ -212,18 +242,18 @@ describe('componentDidMount — initializeResizableChildren()', () => {
   it('does not create erd when enableResizableChildren is false', () => {
     const erdMaker = require('element-resize-detector');
     renderMasonry({ enableResizableChildren: false });
-    expect(erdMaker).not.toHaveBeenCalled();
+    assert.equal(erdMaker.mock.callCount(), 0);
   });
 
   it('creates erd when enableResizableChildren is true', () => {
     const erdMaker = require('element-resize-detector');
     renderMasonry({ enableResizableChildren: true });
-    expect(erdMaker).toHaveBeenCalledWith({ strategy: 'scroll' });
+    assertCalledWith(erdMaker, { strategy: 'scroll' });
   });
 
   it('calls erd.listenTo for each child when enableResizableChildren is true', () => {
     renderMasonry({ enableResizableChildren: true });
-    expect(mockErdListenTo).toHaveBeenCalled();
+    assert.ok(mockErdListenTo.mock.callCount() > 0);
   });
 });
 
@@ -234,7 +264,7 @@ describe('componentDidMount — initializeResizableChildren()', () => {
 describe('componentDidUpdate — performLayout()', () => {
   it('calls masonry.layout() after update', () => {
     const { rerender } = renderMasonry();
-    mockMasonryLayout.mockClear();
+    mockMasonryLayout.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -244,7 +274,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryLayout).toHaveBeenCalled();
+    assert.ok(mockMasonryLayout.mock.callCount() > 0);
   });
 
   it('calls masonry.appended() when new children are added', () => {
@@ -258,7 +288,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryAppended).toHaveBeenCalled();
+    assert.ok(mockMasonryAppended.mock.callCount() > 0);
   });
 
   it('calls masonry.reloadItems() when children are appended', () => {
@@ -272,13 +302,13 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryReloadItems).toHaveBeenCalled();
+    assert.ok(mockMasonryReloadItems.mock.callCount() > 0);
   });
 
   it('calls imagesLoaded again after update', () => {
     const imagesloaded = require('imagesloaded');
     const { rerender } = renderMasonry();
-    imagesloaded.mockClear();
+    imagesloaded.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -286,7 +316,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(imagesloaded).toHaveBeenCalled();
+    assert.ok(imagesloaded.mock.callCount() > 0);
   });
 
   it('cancels previous imagesloaded handler before creating a new one', () => {
@@ -298,12 +328,12 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockImgLoadOff).toHaveBeenCalled();
+    assert.ok(mockImgLoadOff.mock.callCount() > 0);
   });
 
   it('calls listenToElementResize for appended children when enableResizableChildren', () => {
     const { rerender } = renderMasonry({ enableResizableChildren: true });
-    mockErdListenTo.mockClear();
+    mockErdListenTo.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions} enableResizableChildren>
@@ -313,7 +343,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockErdListenTo).toHaveBeenCalled();
+    assert.ok(mockErdListenTo.mock.callCount() > 0);
   });
 
   it('calls masonry.prepended() when children are prepended', () => {
@@ -333,7 +363,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryPrepended).toHaveBeenCalled();
+    assert.ok(mockMasonryPrepended.mock.callCount() > 0);
   });
 
   it('calls listenToElementResize for prepended children when enableResizableChildren', () => {
@@ -344,7 +374,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="a">Item A</div>
       </>,
     );
-    mockErdListenTo.mockClear();
+    mockErdListenTo.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions} enableResizableChildren>
@@ -354,7 +384,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockErdListenTo).toHaveBeenCalled();
+    assert.ok(mockErdListenTo.mock.callCount() > 0);
   });
 
   it('calls masonry.reloadItems() when a child is removed (forceItemReload path)', () => {
@@ -365,7 +395,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="b">Item B</div>
       </>,
     );
-    mockMasonryReloadItems.mockClear();
+    mockMasonryReloadItems.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -373,7 +403,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryReloadItems).toHaveBeenCalled();
+    assert.ok(mockMasonryReloadItems.mock.callCount() > 0);
   });
 
   it('calls masonry.layout() when a child is removed', () => {
@@ -384,7 +414,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="b">Item B</div>
       </>,
     );
-    mockMasonryLayout.mockClear();
+    mockMasonryLayout.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -392,7 +422,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryLayout).toHaveBeenCalled();
+    assert.ok(mockMasonryLayout.mock.callCount() > 0);
   });
 
   it('does not call masonry.remove() when children are removed (detached before diff)', () => {
@@ -403,7 +433,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="b">Item B</div>
       </>,
     );
-    mockMasonryRemove.mockClear();
+    mockMasonryRemove.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -411,7 +441,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryRemove).not.toHaveBeenCalled();
+    assert.equal(mockMasonryRemove.mock.callCount(), 0);
   });
 
   it('with enableResizableChildren — reloadItems called when child removed', () => {
@@ -422,7 +452,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="b">Item B</div>
       </>,
     );
-    mockMasonryReloadItems.mockClear();
+    mockMasonryReloadItems.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions} enableResizableChildren>
@@ -430,7 +460,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryReloadItems).toHaveBeenCalled();
+    assert.ok(mockMasonryReloadItems.mock.callCount() > 0);
   });
 
   it('calls masonry.reloadItems() when children are moved/reordered', () => {
@@ -441,7 +471,7 @@ describe('componentDidUpdate — performLayout()', () => {
         <div key="b">Item B</div>
       </>,
     );
-    mockMasonryReloadItems.mockClear();
+    mockMasonryReloadItems.mock.resetCalls();
     act(() => {
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -450,7 +480,7 @@ describe('componentDidUpdate — performLayout()', () => {
         </MasonryComponent>,
       );
     });
-    expect(mockMasonryReloadItems).toHaveBeenCalled();
+    assert.ok(mockMasonryReloadItems.mock.callCount() > 0);
   });
 });
 
@@ -462,50 +492,50 @@ describe('componentWillUnmount', () => {
   it('calls masonry.destroy() on unmount', () => {
     const { unmount } = renderMasonry();
     unmount();
-    expect(mockMasonryDestroy).toHaveBeenCalled();
+    assert.ok(mockMasonryDestroy.mock.callCount() > 0);
   });
 
   it('unregisters onLayoutComplete on unmount', () => {
-    const onLayoutComplete = jest.fn();
+    const onLayoutComplete = mock.fn();
     const { unmount } = renderMasonry({ onLayoutComplete });
     unmount();
-    expect(mockMasonryOff).toHaveBeenCalledWith('layoutComplete', onLayoutComplete);
+    assertCalledWith(mockMasonryOff, 'layoutComplete', onLayoutComplete);
   });
 
   it('does not call masonry.off for layoutComplete when not provided', () => {
     const { unmount } = renderMasonry();
     unmount();
-    expect(mockMasonryOff).not.toHaveBeenCalledWith('layoutComplete', expect.anything());
+    assertNotCalledWith(mockMasonryOff, 'layoutComplete', match.anything());
   });
 
   it('unregisters onRemoveComplete on unmount', () => {
-    const onRemoveComplete = jest.fn();
+    const onRemoveComplete = mock.fn();
     const { unmount } = renderMasonry({ onRemoveComplete });
     unmount();
-    expect(mockMasonryOff).toHaveBeenCalledWith('removeComplete', onRemoveComplete);
+    assertCalledWith(mockMasonryOff, 'removeComplete', onRemoveComplete);
   });
 
   it('does not call masonry.off for removeComplete when not provided', () => {
     const { unmount } = renderMasonry();
     unmount();
-    expect(mockMasonryOff).not.toHaveBeenCalledWith('removeComplete', expect.anything());
+    assertNotCalledWith(mockMasonryOff, 'removeComplete', match.anything());
   });
 
   it('cancels imagesloaded handler on unmount', () => {
     const { unmount } = renderMasonry();
     unmount();
-    expect(mockImgLoadOff).toHaveBeenCalled();
+    assert.ok(mockImgLoadOff.mock.callCount() > 0);
   });
 
   it('calls erd.uninstall for each child on unmount when erd exists', () => {
     const { unmount } = renderMasonry({ enableResizableChildren: true });
     unmount();
-    expect(mockErdUninstall).toHaveBeenCalled();
+    assert.ok(mockErdUninstall.mock.callCount() > 0);
   });
 
   it('does not throw on unmount when erd is not initialised', () => {
     const { unmount } = renderMasonry({ enableResizableChildren: false });
-    expect(() => unmount()).not.toThrow();
+    assert.doesNotThrow(() => unmount());
   });
 });
 
@@ -521,7 +551,7 @@ describe('getCurrentDomChildren()', () => {
         <div className="item">B</div>
       </MasonryComponent>,
     );
-    expect(container).toBeTruthy();
+    assert.ok(container);
   });
 
   it('uses node.children when itemSelector is not provided', () => {
@@ -530,7 +560,7 @@ describe('getCurrentDomChildren()', () => {
         <div>A</div>
       </MasonryComponent>,
     );
-    expect(container).toBeTruthy();
+    assert.ok(container);
   });
 });
 
@@ -542,7 +572,7 @@ describe('initializeMasonry() — force', () => {
   it('does not recreate masonry when called again without force', () => {
     const MasonryLayout = require('masonry-layout');
     const { rerender } = renderMasonry();
-    const callCount = MasonryLayout.mock.calls.length;
+    const callCount = MasonryLayout.mock.callCount();
     act(() =>
       rerender(
         <MasonryComponent options={defaultOptions}>
@@ -550,6 +580,6 @@ describe('initializeMasonry() — force', () => {
         </MasonryComponent>,
       ),
     );
-    expect(MasonryLayout.mock.calls.length).toBe(callCount);
+    assert.equal(MasonryLayout.mock.callCount(), callCount);
   });
 });

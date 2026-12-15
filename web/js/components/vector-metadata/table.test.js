@@ -1,31 +1,42 @@
-/* eslint-disable react/prop-types */
+import { describe, it, test, before, after, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasTextContent, assertInDocument, assertNotInDocument } from '#test/dom';
 import { act } from 'react';
 import renderer from 'react-test-renderer';
 import { render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import VectorMetaTable from './table';
 
 // Isolate VectorMetaTooltip so Description-branch tests don't pull in fontawesome/reactstrap
-jest.mock('./tooltip', () => function MockVectorMetaTooltip({ id, description }) {
-  return <span data-testid="vector-tooltip" data-id={id}>{description}</span>;
+mock.module('./tooltip', {
+  cache: true,
+  exports: {
+    default: function MockVectorMetaTooltip({ id, description }) {
+      return <span data-testid="vector-tooltip" data-id={id}>{description}</span>;
+    },
+  },
 });
+
+const { default: VectorMetaTable } = require('./table');
 
 // ─── keep console quiet about react-test-renderer deprecation ────────────────
 let consoleErrorSpy;
+
 let originalConsoleError;
-beforeAll(() => {
+
+before(() => {
   originalConsoleError = console.error;
-  consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation((...args) => {
+  consoleErrorSpy = mock.method(console, 'error', (...args) => {
     if (typeof args[0] === 'string' && args[0].includes('react-test-renderer is deprecated')) return;
     originalConsoleError.call(console, ...args);
   });
 });
-afterAll(() => {
-  if (consoleErrorSpy) consoleErrorSpy.mockRestore();
+
+after(() => {
+  if (consoleErrorSpy) consoleErrorSpy.mock.restore();
 });
 
 // ─── snapshot tests (existing) ───────────────────────────────────────────────
 let component;
+
 beforeEach(() => {
   act(() => {
     component = renderer.create(
@@ -40,11 +51,11 @@ beforeEach(() => {
   });
 });
 
-test('Check that there is not popup', () => {
-  expect(component.toJSON()).toMatchSnapshot();
+test('Check that there is not popup', (t) => {
+  t.assert.snapshot(component.toJSON());
 });
 
-test('If there is a valuemap, use valuemap', () => {
+test('If there is a valuemap, use valuemap', (t) => {
   act(() => {
     component = renderer.create(
       <VectorMetaTable
@@ -59,7 +70,7 @@ test('If there is a valuemap, use valuemap', () => {
       />,
     );
   });
-  expect(component.toJSON()).toMatchSnapshot();
+  t.assert.snapshot(component.toJSON());
 });
 
 // ─── shouldComponentUpdate ───────────────────────────────────────────────────
@@ -74,12 +85,12 @@ describe('shouldComponentUpdate', () => {
     const { rerender } = render(
       <VectorMetaTable id={1} title="dam" metaArray={baseMetaArray('Alpha')} />,
     );
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Alpha'));
 
     rerender(<VectorMetaTable id={1} title="dam" metaArray={baseMetaArray('Beta')} />);
     // shouldComponentUpdate returned false — output unchanged
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
-    expect(screen.queryByText('Beta')).not.toBeInTheDocument();
+    assertInDocument(screen.getByText('Alpha'));
+    assertNotInDocument(screen.queryByText('Beta'));
   });
 
   it('allows re-render when id changes', () => {
@@ -87,7 +98,7 @@ describe('shouldComponentUpdate', () => {
       <VectorMetaTable id={1} title="dam" metaArray={baseMetaArray('Alpha')} />,
     );
     rerender(<VectorMetaTable id={2} title="dam" metaArray={baseMetaArray('Beta')} />);
-    expect(screen.getByText('Beta')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Beta'));
   });
 
   it('allows re-render when title changes', () => {
@@ -95,7 +106,7 @@ describe('shouldComponentUpdate', () => {
       <VectorMetaTable id={1} title="dam" metaArray={baseMetaArray('Alpha')} />,
     );
     rerender(<VectorMetaTable id={1} title="lake" metaArray={baseMetaArray('Beta')} />);
-    expect(screen.getByText('Beta')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Beta'));
   });
 
   it('allows re-render when id is not set', () => {
@@ -103,7 +114,7 @@ describe('shouldComponentUpdate', () => {
       <VectorMetaTable title="dam" metaArray={baseMetaArray('Alpha')} />,
     );
     rerender(<VectorMetaTable title="dam" metaArray={baseMetaArray('Beta')} />);
-    expect(screen.getByText('Beta')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Beta'));
   });
 
   it('allows re-render when title is not set', () => {
@@ -111,7 +122,7 @@ describe('shouldComponentUpdate', () => {
       <VectorMetaTable id={1} metaArray={baseMetaArray('Alpha')} />,
     );
     rerender(<VectorMetaTable id={1} metaArray={baseMetaArray('Beta')} />);
-    expect(screen.getByText('Beta')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Beta'));
   });
 });
 
@@ -127,7 +138,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByRole('columnheader')).toHaveTextContent('My Dam');
+    assertHasTextContent(screen.getByRole('columnheader'), 'My Dam');
   });
 
   it('falls back to "obj.title <index+1>" when featureTitle is absent', () => {
@@ -140,7 +151,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByRole('columnheader')).toHaveTextContent('River 1');
+    assertHasTextContent(screen.getByRole('columnheader'), 'River 1');
   });
 
   it('renders the Identifier as cell label when Title is absent', () => {
@@ -153,7 +164,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByText('GRAND_ID')).toBeInTheDocument();
+    assertInDocument(screen.getByText('GRAND_ID'));
   });
 
   it('renders Title as cell label when Title is present', () => {
@@ -166,7 +177,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByText('Dam ID')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Dam ID'));
   });
 
   it('formats integer feature values with toLocaleString when DataType=int and Function≠Identify', () => {
@@ -179,7 +190,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByText((1234567).toLocaleString('en'))).toBeInTheDocument();
+    assertInDocument(screen.getByText((1234567).toLocaleString('en')));
   });
 
   it('does not format integer when Function=Identify', () => {
@@ -193,7 +204,7 @@ describe('VectorMetaTable render', () => {
       />,
     );
     // raw numeric value (not locale-formatted), rendered as-is via metaFeaturesIdentifierValue
-    expect(screen.getByText('1234567')).toBeInTheDocument();
+    assertInDocument(screen.getByText('1234567'));
   });
 
   it('skips row entirely when feature value is null/missing', () => {
@@ -206,7 +217,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(0);
+    assert.equal(container.querySelectorAll('tbody tr').length, 0);
   });
 
   it('renders Description tooltip when Description is present', () => {
@@ -219,8 +230,8 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByTestId('vector-tooltip')).toBeInTheDocument();
-    expect(screen.getByTestId('vector-tooltip')).toHaveTextContent('The feature name');
+    assertInDocument(screen.getByTestId('vector-tooltip'));
+    assertHasTextContent(screen.getByTestId('vector-tooltip'), 'The feature name');
   });
 
   it('does not render a Description tooltip when Description is absent', () => {
@@ -233,7 +244,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.queryByTestId('vector-tooltip')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('vector-tooltip'));
   });
 
   it('renders Units next to the value when Units is set', () => {
@@ -246,7 +257,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByText('km²')).toBeInTheDocument();
+    assertInDocument(screen.getByText('km²'));
   });
 
   it('does not render a Units span when Units is absent', () => {
@@ -261,7 +272,7 @@ describe('VectorMetaTable render', () => {
     );
     // Only one <span> (the value itself), no units span
     const spans = container.querySelectorAll('td span');
-    expect(spans).toHaveLength(1);
+    assert.equal(spans.length, 1);
   });
 
   it('renders multiple metaArray entries as separate tables', () => {
@@ -281,8 +292,8 @@ describe('VectorMetaTable render', () => {
         ]}
       />,
     );
-    expect(screen.getByText('Dam A')).toBeInTheDocument();
-    expect(screen.getByText('Dam B')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Dam A'));
+    assertInDocument(screen.getByText('Dam B'));
   });
 
   it('renders ValueMap lookup value instead of raw feature value', () => {
@@ -295,7 +306,7 @@ describe('VectorMetaTable render', () => {
         }]}
       />,
     );
-    expect(screen.getByText('Urban')).toBeInTheDocument();
-    expect(screen.queryByText('U')).not.toBeInTheDocument();
+    assertInDocument(screen.getByText('Urban'));
+    assertNotInDocument(screen.queryByText('U'));
   });
 });

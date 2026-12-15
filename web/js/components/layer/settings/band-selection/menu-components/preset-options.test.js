@@ -1,10 +1,19 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import PresetOptions from './preset-options';
 
 const defaultProps = {
-  setBandSelection: jest.fn(),
-  setSelectedPreset: jest.fn(),
+  setBandSelection: mock.fn(),
+  setSelectedPreset: mock.fn(),
   selectedPreset: null,
   presetOptions: 'sentinel',
 };
@@ -22,75 +31,75 @@ const renderPresets = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('PresetOptions', () => {
   describe('static structure', () => {
     it('renders the section label', () => {
       renderPresets();
-      expect(screen.getByText('Other selectable presets (optional):')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Other selectable presets (optional):'));
     });
 
     it('renders the scrollable container', () => {
       const { container } = renderPresets();
-      expect(container.querySelector('.band-selection-presets-scrollable')).toBeInTheDocument();
+      assertInDocument(container.querySelector('.band-selection-presets-scrollable'));
     });
   });
 
   describe('Sentinel presets (default)', () => {
     it('renders 14 preset cards for sentinel', () => {
       const { container } = renderPresets({ presetOptions: 'sentinel' });
-      expect(container.querySelectorAll('.band-selection-preset-card')).toHaveLength(14);
+      assert.equal(container.querySelectorAll('.band-selection-preset-card').length, 14);
     });
 
     it('renders the Color Infrared sentinel preset title', () => {
       renderPresets({ presetOptions: 'sentinel' });
-      expect(screen.getByText('Color Infrared')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Color Infrared'));
     });
 
     it('renders expression text for index presets instead of R/G/B', () => {
       renderPresets({ presetOptions: 'sentinel' });
-      expect(screen.getByText('(B08-B04)/(B08+B04)')).toBeInTheDocument();
+      assertInDocument(screen.getByText('(B08-B04)/(B08+B04)'));
     });
 
     it('renders R/G/B band label for RGB presets', () => {
       renderPresets({ presetOptions: 'sentinel' });
-      expect(screen.getByText('R: B08, G: B04, B: B03')).toBeInTheDocument();
+      assertInDocument(screen.getByText('R: B08, G: B04, B: B03'));
     });
 
     it('renders preset images with correct src and alt', () => {
       renderPresets({ presetOptions: 'sentinel' });
       const img = screen.getByAltText('Color Infrared');
-      expect(img).toHaveAttribute('src', 'images/layers/previews/geographic/HLS_False_Color_Sentinel_th.jpg');
+      assertHasAttribute(img, 'src', 'images/layers/previews/geographic/HLS_False_Color_Sentinel_th.jpg');
     });
 
     it('renders sentinel presets when presetOptions is not "landsat"', () => {
       renderPresets({ presetOptions: 'anything-else' });
-      expect(screen.getByText('R: B08, G: B04, B: B03')).toBeInTheDocument();
+      assertInDocument(screen.getByText('R: B08, G: B04, B: B03'));
     });
   });
 
   describe('Landsat presets', () => {
     it('renders 14 preset cards for landsat', () => {
       const { container } = renderPresets({ presetOptions: 'landsat' });
-      expect(container.querySelectorAll('.band-selection-preset-card')).toHaveLength(14);
+      assert.equal(container.querySelectorAll('.band-selection-preset-card').length, 14);
     });
 
     it('renders the Color Infrared landsat preset with correct bands', () => {
       renderPresets({ presetOptions: 'landsat' });
-      expect(screen.getByText('R: B05, G: B04, B: B03')).toBeInTheDocument();
+      assertInDocument(screen.getByText('R: B05, G: B04, B: B03'));
     });
 
     it('renders expression text for landsat index presets', () => {
       renderPresets({ presetOptions: 'landsat' });
-      expect(screen.getByText('(B05-B04)/(B05+B04)')).toBeInTheDocument();
+      assertInDocument(screen.getByText('(B05-B04)/(B05+B04)'));
     });
 
     it('renders landsat preset images with correct src', () => {
       renderPresets({ presetOptions: 'landsat' });
       const img = screen.getByAltText('Color Infrared');
-      expect(img).toHaveAttribute('src', 'images/layers/previews/geographic/HLS_False_Color_Landsat_th.jpg');
+      assertHasAttribute(img, 'src', 'images/layers/previews/geographic/HLS_False_Color_Landsat_th.jpg');
     });
   });
 
@@ -101,13 +110,13 @@ describe('PresetOptions', () => {
         selectedPreset: { id: 'HLS_False_Color_Sentinel' },
       });
       const selected = container.querySelector('.selected-preset');
-      expect(selected).toBeInTheDocument();
-      expect(selected).toHaveClass('band-selection-preset-card');
+      assertInDocument(selected);
+      assertHasClass(selected, 'band-selection-preset-card');
     });
 
     it('does not apply selected-preset class when selectedPreset is null', () => {
       const { container } = renderPresets({ selectedPreset: null });
-      expect(container.querySelector('.selected-preset')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('.selected-preset'));
     });
 
     it('only one card has selected-preset class', () => {
@@ -115,33 +124,33 @@ describe('PresetOptions', () => {
         presetOptions: 'landsat',
         selectedPreset: { id: 'HLS_False_Color_Landsat' },
       });
-      expect(container.querySelectorAll('.selected-preset')).toHaveLength(1);
+      assert.equal(container.querySelectorAll('.selected-preset').length, 1);
     });
 
     it('does not select a card when selectedPreset id does not match any preset', () => {
       const { container } = renderPresets({
         selectedPreset: { id: 'non-existent-id' },
       });
-      expect(container.querySelector('.selected-preset')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('.selected-preset'));
     });
   });
 
   describe('handlePresetSelect on card click', () => {
     it('calls setSelectedPreset with the clicked preset object', () => {
-      const setSelectedPreset = jest.fn();
+      const setSelectedPreset = mock.fn();
       renderPresets({ presetOptions: 'sentinel', setSelectedPreset });
       fireEvent.click(screen.getByText('Color Infrared').closest('.band-selection-preset-card'));
-      expect(setSelectedPreset).toHaveBeenCalledWith(expect.objectContaining({
+      assertCalledWith(setSelectedPreset, match.objectContaining({
         id: 'HLS_False_Color_Sentinel',
         title: 'Color Infrared',
       }));
     });
 
     it('calls setBandSelection with all preset fields on card click', () => {
-      const setBandSelection = jest.fn();
+      const setBandSelection = mock.fn();
       renderPresets({ presetOptions: 'sentinel', setBandSelection });
       fireEvent.click(screen.getByText('Color Infrared').closest('.band-selection-preset-card'));
-      expect(setBandSelection).toHaveBeenCalledWith({
+      assertCalledWith(setBandSelection, {
         r: 'B08',
         g: 'B04',
         b: 'B03',
@@ -156,10 +165,10 @@ describe('PresetOptions', () => {
     });
 
     it('calls setBandSelection with expression fields for an index preset', () => {
-      const setBandSelection = jest.fn();
+      const setBandSelection = mock.fn();
       renderPresets({ presetOptions: 'sentinel', setBandSelection });
       fireEvent.click(screen.getByText('Vegetation Index (NDVI)').closest('.band-selection-preset-card'));
-      expect(setBandSelection).toHaveBeenCalledWith(expect.objectContaining({
+      assertCalledWith(setBandSelection, match.objectContaining({
         expression: '(B08-B04)/(B08+B04)',
         rescale: '-1,1',
         colormap_name: 'brbg',
@@ -168,10 +177,10 @@ describe('PresetOptions', () => {
     });
 
     it('calls setBandSelection with landsat preset fields on card click', () => {
-      const setBandSelection = jest.fn();
+      const setBandSelection = mock.fn();
       renderPresets({ presetOptions: 'landsat', setBandSelection });
       fireEvent.click(screen.getByText('Color Infrared').closest('.band-selection-preset-card'));
-      expect(setBandSelection).toHaveBeenCalledWith(expect.objectContaining({
+      assertCalledWith(setBandSelection, match.objectContaining({
         r: 'B05',
         g: 'B04',
         b: 'B03',
@@ -180,12 +189,12 @@ describe('PresetOptions', () => {
     });
 
     it('calls both setSelectedPreset and setBandSelection on a single click', () => {
-      const setBandSelection = jest.fn();
-      const setSelectedPreset = jest.fn();
+      const setBandSelection = mock.fn();
+      const setSelectedPreset = mock.fn();
       renderPresets({ setBandSelection, setSelectedPreset });
       fireEvent.click(screen.getByText('Color Infrared').closest('.band-selection-preset-card'));
-      expect(setSelectedPreset).toHaveBeenCalledTimes(1);
-      expect(setBandSelection).toHaveBeenCalledTimes(1);
+      assert.equal(setSelectedPreset.mock.callCount(), 1);
+      assert.equal(setBandSelection.mock.callCount(), 1);
     });
   });
 });

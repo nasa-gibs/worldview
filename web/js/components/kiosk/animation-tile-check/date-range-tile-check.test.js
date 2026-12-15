@@ -1,24 +1,34 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith, match } from '#test/assert';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule, returns } from '#test/mock';
 import { render, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import DateRangeTileCheck from './date-range-tile-check';
-import * as uiActions from '../../../modules/ui/actions';
 
 // Mock the modules
-jest.mock('../../../modules/ui/actions');
-jest.mock('../../../util/util');
+mock.module('../../../modules/ui/actions', {
+  cache: true,
+  exports: { toggleCheckedAnimationAvailability: mock.fn() },
+});
+mock.module('../../../util/util', {
+  cache: true,
+  exports: esModule({ default: {} }),
+});
 
-import util from '../../../util/util';
+const { default: DateRangeTileCheck } = require('./date-range-tile-check');
+const uiActions = require('../../../modules/ui/actions');
+const { default: util } = require('../../../util/util');
 
 describe('DateRangeTileCheck', () => {
   let store;
   let mockDispatch;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockDispatch = jest.fn();
+    clearAllMocks();
+    mockDispatch = mock.fn();
     store = configureStore({
       reducer: {
         ui: (state = {}) => state,
@@ -26,12 +36,12 @@ describe('DateRangeTileCheck', () => {
     });
     store.dispatch = mockDispatch;
 
-    uiActions.toggleCheckedAnimationAvailability.mockReturnValue({
+    uiActions.toggleCheckedAnimationAvailability.mock.mockImplementation(returns({
       type: 'TOGGLE_CHECKED_ANIMATION_AVAILABILITY',
-    });
+    }));
 
-    util.toISOStringSeconds = jest.fn((date) => date.toISOString());
-    util.roundTimeOneMinute = jest.fn((date) => date);
+    util.toISOStringSeconds = mock.fn((date) => date.toISOString());
+    util.roundTimeOneMinute = mock.fn((date) => date);
   });
 
   const defaultProps = {
@@ -69,7 +79,7 @@ describe('DateRangeTileCheck', () => {
         <DateRangeTileCheck {...defaultProps} />
       </Provider>,
     );
-    expect(container).toBeInTheDocument();
+    assertInDocument(container);
   });
 
   test('returns null component', () => {
@@ -78,7 +88,7 @@ describe('DateRangeTileCheck', () => {
         <DateRangeTileCheck {...defaultProps} />
       </Provider>,
     );
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   test('does not call getAvailability when frameDates is empty', async () => {
@@ -89,12 +99,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(mockDispatch).not.toHaveBeenCalled();
+      assert.equal(mockDispatch.mock.callCount(), 0);
     });
   });
 
   test('calls dispatch when frameDates length changes', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -126,12 +136,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
   test('filters layers by contentLengthThresholds', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '100000' },
@@ -173,12 +183,12 @@ describe('DateRangeTileCheck', () => {
 
     await waitFor(() => {
       // Only eligible layers should be fetched
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
   test('dispatches action when percentMissing is below 40%', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -214,14 +224,14 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(mockDispatch).toHaveBeenCalledWith({
+      assertCalledWith(mockDispatch, {
         type: 'TOGGLE_CHECKED_ANIMATION_AVAILABILITY',
       });
     });
   });
 
   test('does not dispatch action when percentMissing is 40% or above', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '1000' }, // Below threshold
@@ -258,16 +268,14 @@ describe('DateRangeTileCheck', () => {
 
     await waitFor(() => {
       // Dispatch should not be called with true
-      expect(mockDispatch).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          payload: true,
-        }),
-      );
+      assertNotCalledWith(mockDispatch, match.objectContaining({
+        payload: true,
+      }));
     });
   });
 
   test('handles fetch errors gracefully', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.reject(new Error('Network error')),
     );
 
@@ -284,7 +292,7 @@ describe('DateRangeTileCheck', () => {
       },
     ];
 
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    const consoleSpy = mock.method(console, 'error', () => {});
 
     render(
       <Provider store={store}>
@@ -297,17 +305,14 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Error loading tile',
-        expect.any(Error),
-      );
+      assertCalledWith(consoleSpy, 'Error loading tile', match.any(Error));
     });
 
-    consoleSpy.mockRestore();
+    consoleSpy.mock.restore();
   });
 
   test('calculates content length sum correctly', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '50000' },
@@ -339,12 +344,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
   test('handles response with status 200 and data', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -376,12 +381,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(mockDispatch).toHaveBeenCalled();
+      assert.ok(mockDispatch.mock.callCount() > 0);
     });
   });
 
   test('handles response with non-200 status', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 404,
         headers: { get: () => null },
@@ -413,12 +418,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
   test('processes multiple layers correctly', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -459,12 +464,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
   test('respects sourceOverride when provided', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -497,14 +502,12 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('override.example.com'),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('override.example.com'));
     });
   });
 
   test('uses correct URL parameters for WMTS', async () => {
-    global.fetch = jest.fn(() =>
+    global.fetch = mock.fn(() =>
       Promise.resolve({
         status: 200,
         headers: { get: () => '160000' },
@@ -537,7 +540,7 @@ describe('DateRangeTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(util.toISOStringSeconds).toHaveBeenCalledWith(testDate);
+      assertCalledWith(util.toISOStringSeconds, testDate);
     });
   });
 });

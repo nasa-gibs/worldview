@@ -1,68 +1,96 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertEmptyDOMElement, assertHasTextContent, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, act, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-let capturedMapState;
-let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
   },
-}));
-
-let mockModalProps = null;
-jest.mock('reactstrap', () => ({
-  Modal: (props) => {
-    mockModalProps = props;
-    return (
-      <div data-testid="modal" id={props.id} className={props.className}>
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Modal: (props) => {
+      mockModalProps = props;
+      return (
+        <div data-testid="modal" id={props.id} className={props.className}>
+          {props.children}
+        </div>
+      );
+    },
+    ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
+    ModalHeader: (props) => (
+      <div data-testid="modal-header">
         {props.children}
+        {props.close}
       </div>
-    );
+    ),
+    ModalFooter: () => <div data-testid="modal-footer" />,
   },
-  ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
-  ModalHeader: (props) => (
-    <div data-testid="modal-header">
-      {props.children}
-      {props.close}
-    </div>
-  ),
-  ModalFooter: () => <div data-testid="modal-footer" />,
-}));
-
-let mockResizableProps = null;
-jest.mock('react-resizable', () => ({
-  Resizable: (props) => {
-    mockResizableProps = props;
-    return <div data-testid="resizable">{props.children}</div>;
+});
+mock.module('react-resizable', {
+  cache: true,
+  exports: {
+    Resizable: (props) => {
+      mockResizableProps = props;
+      return <div data-testid="resizable">{props.children}</div>;
+    },
   },
-}));
-
-jest.mock('../components/util/detect-outer-click', () => (props) => (
-  <div data-testid="detect-outer-click">{props.children}</div>
-));
-
-jest.mock('./error-boundary', () => ({ children }) => <div>{children}</div>);
-
-jest.mock('../util/customHooks', () => {
-  const { useRef, useEffect } = require('react');
-  return (val) => {
-    const ref = useRef();
-    useEffect(() => {
-      ref.current = val;
-    });
-    return ref.current;
-  };
+});
+mock.module('../components/util/detect-outer-click', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <div data-testid="detect-outer-click">{props.children}</div>
+    ),
+  },
+});
+mock.module('./error-boundary', {
+  cache: true,
+  exports: { default: ({ children }) => <div>{children}</div> },
+});
+mock.module('../util/customHooks', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const { useRef, useEffect } = require('react');
+      return (val) => {
+        const ref = useRef();
+        useEffect(() => {
+          ref.current = val;
+        });
+        return ref.current;
+      };
+    })(),
+  },
+});
+mock.module('../modules/modal/actions', {
+  cache: true,
+  exports: {
+    onToggle: mock.fn(() => ({ type: 'MODAL_TOGGLE' })),
+  },
 });
 
-jest.mock('../modules/modal/actions', () => ({
-  onToggle: jest.fn(() => ({ type: 'MODAL_TOGGLE' })),
-}));
+let capturedMapState;
+
+let capturedMapDispatch;
+
+let mockModalProps = null;
+
+let mockResizableProps = null;
 
 const ModalContainer = require('./modal').default;
+
 const { onToggle: onToggleAction } = require('../modules/modal/actions');
 
 const defaultProps = {
@@ -77,7 +105,7 @@ const defaultProps = {
   isTemplateModal: false,
   bodyText: 'modal body text',
   headerText: 'Test Header',
-  onToggle: jest.fn(),
+  onToggle: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -85,7 +113,7 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockModalProps = null;
   mockResizableProps = null;
 });
@@ -93,26 +121,26 @@ beforeEach(() => {
 describe('ModalContainer basic rendering', () => {
   it('renders header and body text', () => {
     const { getByText, getByTestId } = renderComponent();
-    expect(getByTestId('modal-header')).toHaveTextContent('Test Header');
-    expect(getByText('modal body text')).toBeInTheDocument();
-    expect(mockModalProps.id).toBe('test_modal');
-    expect(mockModalProps.className).toBe('default-modal');
+    assertHasTextContent(getByTestId('modal-header'), 'Test Header');
+    assertInDocument(getByText('modal body text'));
+    assert.equal(mockModalProps.id, 'test_modal');
+    assert.equal(mockModalProps.className, 'default-modal');
   });
 
   it('toggle includes onClose when modal is open', () => {
-    const onToggle = jest.fn();
-    const onClose = jest.fn();
+    const onToggle = mock.fn();
+    const onClose = mock.fn();
     const { container } = renderComponent({ onToggle, onClose });
     fireEvent.click(container.querySelector('.modal-close-btn'));
-    expect(onToggle).toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
+    assert.ok(onToggle.mock.callCount() > 0);
+    assert.ok(onClose.mock.callCount() > 0);
   });
 
   it('uses plain onToggle when modal is closed', () => {
-    const onToggle = jest.fn();
-    const onClose = jest.fn();
+    const onToggle = mock.fn();
+    const onClose = mock.fn();
     renderComponent({ onToggle, onClose, isOpen: false });
-    expect(mockModalProps.toggle).toBe(onToggle);
+    assert.equal(mockModalProps.toggle, onToggle);
   });
 
   it('merges customProps when isCustom and id are set', () => {
@@ -120,7 +148,7 @@ describe('ModalContainer basic rendering', () => {
       isCustom: true,
       customProps: { bodyText: 'custom body', headerText: 'Custom Header' },
     });
-    expect(getByText('custom body')).toBeInTheDocument();
+    assertInDocument(getByText('custom body'));
   });
 
   it('renders a body component with closeModal and parentId', () => {
@@ -133,10 +161,10 @@ describe('ModalContainer basic rendering', () => {
       isCustom: true,
       customProps: { bodyComponent: Body, bodyComponentProps: { extra: 7 } },
     });
-    expect(getByText('body component')).toBeInTheDocument();
-    expect(receivedProps.parentId).toBe('TEST_MODAL');
-    expect(receivedProps.extra).toBe(7);
-    expect(receivedProps.screenHeight).toBe(800);
+    assertInDocument(getByText('body component'));
+    assert.equal(receivedProps.parentId, 'TEST_MODAL');
+    assert.equal(receivedProps.extra, 7);
+    assert.equal(receivedProps.screenHeight, 800);
   });
 
   it('renders bodyHeader when provided', () => {
@@ -144,7 +172,7 @@ describe('ModalContainer basic rendering', () => {
       isCustom: true,
       customProps: { bodyHeader: 'A Header' },
     });
-    expect(getByText('A Header')).toBeInTheDocument();
+    assertInDocument(getByText('A Header'));
   });
 
   it('renders footer when provided', () => {
@@ -152,7 +180,7 @@ describe('ModalContainer basic rendering', () => {
       isCustom: true,
       customProps: { footer: true },
     });
-    expect(getByTestId('modal-footer')).toBeInTheDocument();
+    assertInDocument(getByTestId('modal-footer'));
   });
 
   it('renders a CompletelyCustomModal with toggleWithClose', () => {
@@ -165,15 +193,15 @@ describe('ModalContainer basic rendering', () => {
       isCustom: true,
       customProps: { CompletelyCustomModal: CustomModal, dialogKey: 3 },
     });
-    expect(getByText('completely custom')).toBeInTheDocument();
-    expect(receivedProps.toggleWithClose).toBeDefined();
+    assertInDocument(getByText('completely custom'));
+    assert.notEqual(receivedProps.toggleWithClose, undefined);
   });
 });
 
 describe('restricted display', () => {
   it('returns null for desktopOnly modals on mobile', () => {
     const { container } = renderComponent({ isMobile: true, desktopOnly: true });
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   it('returns null for mobileOnly modals on desktop', () => {
@@ -181,7 +209,7 @@ describe('restricted display', () => {
       isCustom: true,
       customProps: { mobileOnly: true },
     });
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   it('returns null for large modals in embed mode', () => {
@@ -190,7 +218,7 @@ describe('restricted display', () => {
       isCustom: true,
       customProps: { size: 'lg' },
     });
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   it('renders LAYER_INFO_MODAL even in embed mode', () => {
@@ -200,13 +228,13 @@ describe('restricted display', () => {
       isCustom: true,
       customProps: { size: 'lg' },
     });
-    expect(queryByTestId('modal')).toBeInTheDocument();
+    assertInDocument(queryByTestId('modal'));
   });
 
   it('calls toggle for desktopOnly modal opened on mobile', () => {
-    const onToggle = jest.fn();
+    const onToggle = mock.fn();
     renderComponent({ isMobile: true, desktopOnly: true, onToggle });
-    expect(onToggle).toHaveBeenCalled();
+    assert.ok(onToggle.mock.callCount() > 0);
   });
 });
 
@@ -216,8 +244,8 @@ describe('template modals', () => {
       isTemplateModal: true,
       bodyTemplate: { isLoading: true },
     });
-    expect(getByText('Loading')).toBeInTheDocument();
-    expect(mockModalProps.className).toBe('template-modal');
+    assertInDocument(getByText('Loading'));
+    assert.equal(mockModalProps.className, 'template-modal');
   });
 
   it('renders template html content when loaded', () => {
@@ -225,7 +253,7 @@ describe('template modals', () => {
       isTemplateModal: true,
       bodyTemplate: { isLoading: false, response: '<b>tpl-content</b>' },
     });
-    expect(container.querySelector('#template-content').innerHTML).toBe('<b>tpl-content</b>');
+    assert.equal(container.querySelector('#template-content').innerHTML, '<b>tpl-content</b>');
   });
 });
 
@@ -235,8 +263,8 @@ describe('resizing and styles', () => {
       isCustom: true,
       customProps: { isResizable: true, width: 400, height: 500 },
     });
-    expect(getByTestId('resizable')).toBeInTheDocument();
-    expect(mockResizableProps.width).toBe(400);
+    assertInDocument(getByTestId('resizable'));
+    assert.equal(mockResizableProps.width, 400);
   });
 
   it('onResize updates modal width and height style', () => {
@@ -246,12 +274,12 @@ describe('resizing and styles', () => {
     });
     act(() => {
       mockResizableProps.onResize(
-        { stopPropagation: jest.fn() },
+        { stopPropagation: mock.fn() },
         { size: { width: 321, height: 432 } },
       );
     });
-    expect(mockModalProps.style.width).toBe(321);
-    expect(mockModalProps.style.height).toBe(432);
+    assert.equal(mockModalProps.style.width, 321);
+    assert.equal(mockModalProps.style.height, 432);
   });
 
   it('applies mobile fullscreen top offset', () => {
@@ -260,11 +288,11 @@ describe('resizing and styles', () => {
       isCustom: true,
       customProps: { mobileFullScreen: true },
     });
-    expect(mockModalProps.style.top).toBe(106);
-    expect(mockModalProps.style.margin).toBe(0);
+    assert.equal(mockModalProps.style.top, 106);
+    assert.equal(mockModalProps.style.margin, 0);
     // landscape resize applied via effect (screenHeight < screenWidth)
-    expect(mockModalProps.style.width).toBe(445);
-    expect(mockModalProps.style.height).toBe(300);
+    assert.equal(mockModalProps.style.width, 445);
+    assert.equal(mockModalProps.style.height, 300);
   });
 
   it('applies portrait fullscreen sizing when height exceeds width', () => {
@@ -275,8 +303,8 @@ describe('resizing and styles', () => {
       screenWidth: 400,
       customProps: { mobileFullScreen: true },
     });
-    expect(mockModalProps.style.width).toBe(400);
-    expect(mockModalProps.style.height).toBe(794);
+    assert.equal(mockModalProps.style.width, 400);
+    assert.equal(mockModalProps.style.height, 794);
   });
 
   it('uses offset props for style on desktop', () => {
@@ -284,10 +312,10 @@ describe('resizing and styles', () => {
       isCustom: true,
       customProps: { offsetLeft: 11, offsetTop: 22, offsetRight: 33 },
     });
-    expect(mockModalProps.style.left).toBe(11);
-    expect(mockModalProps.style.top).toBe(22);
-    expect(mockModalProps.style.right).toBe(33);
-    expect(mockModalProps.style.margin).toBe('0.5rem auto');
+    assert.equal(mockModalProps.style.left, 11);
+    assert.equal(mockModalProps.style.top, 22);
+    assert.equal(mockModalProps.style.right, 33);
+    assert.equal(mockModalProps.style.margin, '0.5rem auto');
   });
 });
 
@@ -318,8 +346,8 @@ describe('dragging', () => {
     act(() => {
       fireEvent.mouseMove(window, { clientX: 60, clientY: 40 });
     });
-    expect(mockModalProps.style.left).toBe(150);
-    expect(mockModalProps.style.top).toBe(130);
+    assert.equal(mockModalProps.style.left, 150);
+    assert.equal(mockModalProps.style.top, 130);
     act(() => {
       fireEvent.mouseUp(window);
     });
@@ -327,7 +355,7 @@ describe('dragging', () => {
     act(() => {
       fireEvent.mouseMove(window, { clientX: 600, clientY: 400 });
     });
-    expect(mockModalProps.style.left).toBe(150);
+    assert.equal(mockModalProps.style.left, 150);
   });
 
   it('clamps movement onscreen when stayOnscreen is set', () => {
@@ -343,8 +371,8 @@ describe('dragging', () => {
       fireEvent.mouseMove(window, { clientX: 5000, clientY: 5000 });
     });
     // maxLeft = 1200-300, maxTop = 800-200
-    expect(mockModalProps.style.left).toBe(900);
-    expect(mockModalProps.style.top).toBe(597.5);
+    assert.equal(mockModalProps.style.left, 900);
+    assert.equal(mockModalProps.style.top, 597.5);
   });
 
   it('ignores non-left-button mousedown', () => {
@@ -355,7 +383,7 @@ describe('dragging', () => {
     act(() => {
       fireEvent.mouseMove(window, { clientX: 60, clientY: 40 });
     });
-    expect(mockModalProps.style.left).toBe(100);
+    assert.equal(mockModalProps.style.left, 100);
   });
 
   it('ignores mousedown outside the drag handle', () => {
@@ -372,7 +400,7 @@ describe('dragging', () => {
     act(() => {
       fireEvent.mouseMove(window, { clientX: 60, clientY: 40 });
     });
-    expect(mockModalProps.style.left).toBe(100);
+    assert.equal(mockModalProps.style.left, 100);
   });
 });
 
@@ -399,33 +427,33 @@ describe('mapStateToProps', () => {
 
   it('maps modal state', () => {
     const result = capturedMapState(makeState());
-    expect(result.bodyText).toBe('text');
-    expect(result.headerText).toBe('header');
-    expect(result.isCustom).toBe(true);
-    expect(result.id).toBe('SOME_MODAL');
-    expect(result.isOpen).toBe(true);
-    expect(result.isTemplateModal).toBe(false);
-    expect(result.bodyTemplate).toBeUndefined();
-    expect(result.isMobile).toBe(true);
-    expect(result.isEmbedModeActive).toBe(true);
-    expect(result.screenHeight).toBe(700);
+    assert.equal(result.bodyText, 'text');
+    assert.equal(result.headerText, 'header');
+    assert.equal(result.isCustom, true);
+    assert.equal(result.id, 'SOME_MODAL');
+    assert.equal(result.isOpen, true);
+    assert.equal(result.isTemplateModal, false);
+    assert.equal(result.bodyTemplate, undefined);
+    assert.equal(result.isMobile, true);
+    assert.equal(result.isEmbedModeActive, true);
+    assert.equal(result.screenHeight, 700);
   });
 
   it('resolves template state when modal has a template', () => {
     const state = makeState({ template: 'someTemplate' });
     state.someTemplate = { isLoading: false, response: 'tpl' };
     const result = capturedMapState(state);
-    expect(result.isTemplateModal).toBe(true);
-    expect(result.bodyTemplate).toEqual({ isLoading: false, response: 'tpl' });
+    assert.equal(result.isTemplateModal, true);
+    assert.deepEqual(result.bodyTemplate, { isLoading: false, response: 'tpl' });
   });
 });
 
 describe('mapDispatchToProps', () => {
   it('onToggle dispatches the modal toggle action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     const props = capturedMapDispatch(dispatch);
     props.onToggle();
-    expect(onToggleAction).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'MODAL_TOGGLE' });
+    assert.ok(onToggleAction.mock.callCount() > 0);
+    assertCalledWith(dispatch, { type: 'MODAL_TOGGLE' });
   });
 });

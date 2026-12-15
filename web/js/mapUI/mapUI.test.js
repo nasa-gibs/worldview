@@ -1,61 +1,135 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, assertNotContainsEqual, match } from '#test/assert';
+import { clearAllMocks, esModule, resolves, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import { getActiveLayers, isRenderable, getGranuleLayer } from '../modules/layers/selectors';
-import { getSelectedDate } from '../modules/date/selectors';
-import { getNextDateTime } from '../modules/date/util';
-import { promiseImageryForTime } from '../modules/map/util';
-import { updateVectorSelection } from '../modules/vector-styles/util';
-import util from '../util/util';
-import { REDUX_ACTION_DISPATCHED } from '../util/constants';
-import { CHANGE_PROJECTION } from '../modules/projection/constants';
-import { CLEAR_ROTATE, REFRESH_ROTATE } from '../modules/map/constants';
-import * as vectorStyleConstants from '../modules/vector-styles/constants';
-import * as dateConstants from '../modules/date/constants';
-import * as layerConstants from '../modules/layers/constants';
 
 let mockCaptured = {};
 
-jest.mock('./components/layers/addLayer', () => (props) => { mockCaptured.AddLayer = props; return null; });
-jest.mock('./components/layers/removeLayer', () => (props) => { mockCaptured.RemoveLayer = props; return null; });
-jest.mock('./components/create-map/createMap', () => (props) => { mockCaptured.CreateMap = props; return null; });
-jest.mock('./components/granule-hover/granuleHover', () => (props) => { mockCaptured.GranuleHover = props; return null; });
-jest.mock('./components/markers/markers', () => (props) => { mockCaptured.Markers = props; return null; });
-jest.mock('./components/update-date/updateDate', () => (props) => { mockCaptured.UpdateDate = props; return null; });
-jest.mock('./components/update-opacity/updateOpacity', () => (props) => { mockCaptured.UpdateOpacity = props; return null; });
-jest.mock('./components/update-projection/updateProjection', () => (props) => { mockCaptured.UpdateProjection = props; return null; });
-jest.mock('./components/mouse-move-events/mouseMoveEvents', () => (props) => { mockCaptured.MouseMoveEvents = props; return null; });
-jest.mock('./components/buffer-quick-animate/bufferQuickAnimate', () => (props) => { mockCaptured.BufferQuickAnimate = props; return null; });
-jest.mock('./components/kiosk/kiosk-animations/kiosk-animations', () => (props) => { mockCaptured.KioskAnimations = props; return null; });
-jest.mock('./components/kiosk/tile-measurement/tile-measurement', () => (props) => { mockCaptured.TileMeasurement = props; return null; });
-jest.mock('./components/kiosk/travel-mode/travelMode', () => (props) => { mockCaptured.TravelMode = props; return null; });
-jest.mock('./components/eic/eic', () => (props) => { mockCaptured.EIC = props; return null; });
-jest.mock('./components/update-collections/updateCollections', () => (props) => { mockCaptured.UpdateCollections = props; return null; });
-jest.mock('./components/dev-test-mode/dev-test-button', () => (props) => { mockCaptured.DevTestButton = props; return null; });
-
-jest.mock('../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => []),
-  isRenderable: jest.fn(() => true),
-  getGranuleLayer: jest.fn(() => undefined),
-}));
-jest.mock('../modules/date/selectors', () => ({ getSelectedDate: jest.fn(() => new Date('2023-01-01')) }));
-jest.mock('../modules/date/util', () => ({ getNextDateTime: jest.fn(() => new Date('2023-01-02')) }));
-jest.mock('../modules/map/util', () => ({ promiseImageryForTime: jest.fn(() => Promise.resolve()) }));
-jest.mock('../modules/vector-styles/util', () => ({ updateVectorSelection: jest.fn() }));
-jest.mock('../modules/map/actions', () => ({ updateMapExtent: jest.fn(() => ({ type: 'UPDATE_MAP_EXTENT' })) }));
-jest.mock('../modules/date/actions', () => ({
-  clearPreload: jest.fn(() => ({ type: 'CLEAR_PRELOAD' })),
-  setPreload: jest.fn(() => ({ type: 'SET_PRELOAD' })),
-}));
-
-jest.mock('../util/util', () => ({
-  __esModule: true,
-  default: {
-    events: { on: jest.fn(), off: jest.fn(), trigger: jest.fn() },
-    warn: jest.fn(),
+mock.module('./components/layers/addLayer', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.AddLayer = props; return null; } },
+});
+mock.module('./components/layers/removeLayer', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.RemoveLayer = props; return null; } },
+});
+mock.module('./components/create-map/createMap', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.CreateMap = props; return null; } },
+});
+mock.module('./components/granule-hover/granuleHover', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.GranuleHover = props; return null; } },
+});
+mock.module('./components/markers/markers', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.Markers = props; return null; } },
+});
+mock.module('./components/update-date/updateDate', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.UpdateDate = props; return null; } },
+});
+mock.module('./components/update-opacity/updateOpacity', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.UpdateOpacity = props; return null; } },
+});
+mock.module('./components/update-projection/updateProjection', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.UpdateProjection = props; return null; } },
+});
+mock.module('./components/mouse-move-events/mouseMoveEvents', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.MouseMoveEvents = props; return null; } },
+});
+mock.module('./components/buffer-quick-animate/bufferQuickAnimate', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.BufferQuickAnimate = props; return null; } },
+});
+mock.module('./components/kiosk/kiosk-animations/kiosk-animations', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.KioskAnimations = props; return null; } },
+});
+mock.module('./components/kiosk/tile-measurement/tile-measurement', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.TileMeasurement = props; return null; } },
+});
+mock.module('./components/kiosk/travel-mode/travelMode', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.TravelMode = props; return null; } },
+});
+mock.module('./components/eic/eic', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.EIC = props; return null; } },
+});
+mock.module('./components/update-collections/updateCollections', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.UpdateCollections = props; return null; } },
+});
+mock.module('./components/dev-test-mode/dev-test-button', {
+  cache: true,
+  exports: { default: (props) => { mockCaptured.DevTestButton = props; return null; } },
+});
+mock.module('../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => []),
+    isRenderable: mock.fn(() => true),
+    getGranuleLayer: mock.fn(() => undefined),
   },
-}));
+});
+mock.module('../modules/date/selectors', {
+  cache: true,
+  exports: { getSelectedDate: mock.fn(() => new Date('2023-01-01')) },
+});
+mock.module('../modules/date/util', {
+  cache: true,
+  exports: { getNextDateTime: mock.fn(() => new Date('2023-01-02')) },
+});
+mock.module('../modules/map/util', {
+  cache: true,
+  exports: { promiseImageryForTime: mock.fn(() => Promise.resolve()) },
+});
+mock.module('../modules/vector-styles/util', {
+  cache: true,
+  exports: { updateVectorSelection: mock.fn() },
+});
+mock.module('../modules/map/actions', {
+  cache: true,
+  exports: { updateMapExtent: mock.fn(() => ({ type: 'UPDATE_MAP_EXTENT' })) },
+});
+mock.module('../modules/date/actions', {
+  cache: true,
+  exports: {
+    clearPreload: mock.fn(() => ({ type: 'CLEAR_PRELOAD' })),
+    setPreload: mock.fn(() => ({ type: 'SET_PRELOAD' })),
+  },
+});
+mock.module('../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      events: { on: mock.fn(), off: mock.fn(), trigger: mock.fn() },
+      warn: mock.fn(),
+    },
+  }),
+});
+
+const { getActiveLayers, isRenderable, getGranuleLayer } = require('../modules/layers/selectors');
+const { getSelectedDate } = require('../modules/date/selectors');
+const { getNextDateTime } = require('../modules/date/util');
+const { promiseImageryForTime } = require('../modules/map/util');
+const { updateVectorSelection } = require('../modules/vector-styles/util');
+const { default: util } = require('../util/util');
+const { REDUX_ACTION_DISPATCHED } = require('../util/constants');
+const { CHANGE_PROJECTION } = require('../modules/projection/constants');
+const { CLEAR_ROTATE, REFRESH_ROTATE } = require('../modules/map/constants');
+const vectorStyleConstants = require('../modules/vector-styles/constants');
+const dateConstants = require('../modules/date/constants');
+const layerConstants = require('../modules/layers/constants');
 
 const ConnectedMapUI = require('./mapUI').default;
 
@@ -67,7 +141,7 @@ const collection = (arr) => ({
 });
 
 const makeMap = (layers = [], isRendered = true) => {
-  const view = { calculateExtent: jest.fn(() => [0, 0, 10, 10]), animate: jest.fn() };
+  const view = { calculateExtent: mock.fn(() => [0, 0, 10, 10]), animate: mock.fn() };
   return {
     getView: () => view,
     getLayers: () => collection(layers),
@@ -107,10 +181,10 @@ const buildOwnProps = (over = {}) => {
   const props = {
     compareMapUi: {},
     config: {},
-    layerCreationQueue: { add: jest.fn() },
-    layerQueue: { add: jest.fn() },
+    layerCreationQueue: { add: mock.fn() },
+    layerQueue: { add: mock.fn() },
     models: {},
-    setUI: jest.fn(),
+    setUI: mock.fn(),
     ui: { selected, selectedVectors: {}, dislayStaticMap: false },
     ...over,
   };
@@ -130,35 +204,37 @@ const renderComponent = (ownProps = {}, state) => {
 };
 
 const getSubscriber = () => {
-  const call = util.events.on.mock.calls.find((c) => c[0] === REDUX_ACTION_DISPATCHED);
+  const call = util.events.on.mock.calls.map((call) => call.arguments).find(
+    (c) => c[0] === REDUX_ACTION_DISPATCHED,
+  );
   return call && call[1];
 };
 
 const child = (key) => mockCaptured[key];
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockCaptured = {};
-  getActiveLayers.mockReturnValue([]);
-  isRenderable.mockReturnValue(true);
-  getGranuleLayer.mockReturnValue(undefined);
-  getSelectedDate.mockReturnValue(new Date('2023-01-01'));
-  getNextDateTime.mockReturnValue(new Date('2023-01-02'));
-  promiseImageryForTime.mockResolvedValue();
+  getActiveLayers.mock.mockImplementation(returns([]));
+  isRenderable.mock.mockImplementation(() => true);
+  getGranuleLayer.mock.mockImplementation(() => undefined);
+  getSelectedDate.mock.mockImplementation(returns(new Date('2023-01-01')));
+  getNextDateTime.mock.mockImplementation(returns(new Date('2023-01-02')));
+  promiseImageryForTime.mock.mockImplementation(resolves());
 });
 
 describe('MapUI rendering', () => {
   it('mounts without errors and renders child components', () => {
     renderComponent();
-    expect(child('CreateMap')).toBeDefined();
-    expect(child('UpdateProjection')).toBeDefined();
-    expect(child('Markers')).toBeDefined();
+    assert.notEqual(child('CreateMap'), undefined);
+    assert.notEqual(child('UpdateProjection'), undefined);
+    assert.notEqual(child('Markers'), undefined);
   });
 
   it('derives state props from the store (mapStateToProps)', () => {
     renderComponent();
-    expect(child('UpdateProjection').ui).toBeDefined();
-    expect(child('CreateMap').config).toBeDefined();
+    assert.notEqual(child('UpdateProjection').ui, undefined);
+    assert.notEqual(child('CreateMap').config, undefined);
   });
 
   it('renders EIC / kiosk children when EIC mode is active', () => {
@@ -166,10 +242,10 @@ describe('MapUI rendering', () => {
       ui: { eic: 'on', travelMode: 'on', displayStaticMap: false },
     });
     renderComponent({}, state);
-    expect(child('EIC')).toBeDefined();
-    expect(child('KioskAnimations')).toBeDefined();
-    expect(child('TileMeasurement')).toBeDefined();
-    expect(child('TravelMode')).toBeDefined();
+    assert.notEqual(child('EIC'), undefined);
+    assert.notEqual(child('KioskAnimations'), undefined);
+    assert.notEqual(child('TileMeasurement'), undefined);
+    assert.notEqual(child('TravelMode'), undefined);
   });
 
   it('runs mapStateToProps for varied store state without throwing', () => {
@@ -183,21 +259,21 @@ describe('MapUI rendering', () => {
         preloaded: true,
       },
     });
-    expect(() => renderComponent({}, state)).not.toThrow();
+    assert.doesNotThrow(() => renderComponent({}, state));
   });
 
   it('registers and removes the REDUX_ACTION_DISPATCHED listener', () => {
     const { unmount } = renderComponent();
-    expect(util.events.on).toHaveBeenCalledWith(REDUX_ACTION_DISPATCHED, expect.any(Function));
+    assertCalledWith(util.events.on, REDUX_ACTION_DISPATCHED, match.any(Function));
     unmount();
-    expect(util.events.off).toHaveBeenCalledWith(REDUX_ACTION_DISPATCHED, expect.any(Function));
+    assertCalledWith(util.events.off, REDUX_ACTION_DISPATCHED, match.any(Function));
   });
 
   it('dispatches updateMapExtent + clearPreload through mapDispatchToProps', () => {
     const { store } = renderComponent();
     act(() => { child('CreateMap').updateExtent(); });
-    expect(store.getActions()).toContainEqual({ type: 'UPDATE_MAP_EXTENT' });
-    expect(store.getActions()).toContainEqual({ type: 'CLEAR_PRELOAD' });
+    assertContainsEqual(store.getActions(), { type: 'UPDATE_MAP_EXTENT' });
+    assertContainsEqual(store.getActions(), { type: 'CLEAR_PRELOAD' });
   });
 });
 
@@ -215,21 +291,21 @@ describe('subscribeToStore', () => {
     ].forEach((type) => {
       act(() => { subscriber({ type }); });
     });
-    expect(getSubscriber()).toBeDefined();
+    assert.notEqual(getSubscriber(), undefined);
   });
 
   it('animates the view back to 0 on CLEAR_ROTATE', () => {
     const selected = makeMap();
     renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { getSubscriber()({ type: CLEAR_ROTATE }); });
-    expect(selected.getView().animate).toHaveBeenCalledWith({ duration: 500, rotation: 0 });
+    assertCalledWith(selected.getView().animate, { duration: 500, rotation: 0 });
   });
 
   it('animates to the requested rotation on REFRESH_ROTATE', () => {
     const selected = makeMap();
     renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { getSubscriber()({ type: REFRESH_ROTATE, rotation: 1.2 }); });
-    expect(selected.getView().animate).toHaveBeenCalledWith({ rotation: 1.2, duration: 500 });
+    assertCalledWith(selected.getView().animate, { rotation: 1.2, duration: 500 });
   });
 
   it('runs updateVectorSelections on SET_SELECTED_VECTORS', () => {
@@ -240,19 +316,19 @@ describe('subscribeToStore', () => {
         payload: { layerA: true },
       });
     });
-    expect(updateVectorSelection).toHaveBeenCalled();
-    expect(props.ui.selectedVectors).toEqual({ layerA: true });
+    assert.ok(updateVectorSelection.mock.callCount() > 0);
+    assert.deepEqual(props.ui.selectedVectors, { layerA: true });
   });
 
   it('preloads tiles on CHANGE_INTERVAL', () => {
     const { props } = renderComponent();
     act(() => { getSubscriber()({ type: dateConstants.CHANGE_INTERVAL }); });
-    expect(props.layerQueue.add).toHaveBeenCalled();
+    assert.ok(props.layerQueue.add.mock.callCount() > 0);
   });
 
   it('handles ARROW_DOWN', () => {
     renderComponent();
-    expect(() => act(() => { getSubscriber()({ type: dateConstants.ARROW_DOWN }); })).not.toThrow();
+    assert.doesNotThrow(() => act(() => { getSubscriber()({ type: dateConstants.ARROW_DOWN }); }));
   });
 });
 
@@ -261,70 +337,70 @@ describe('updateExtent', () => {
     const selected = makeMap([], true);
     const { store } = renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { child('CreateMap').updateExtent(); });
-    expect(store.getActions()).toContainEqual({ type: 'UPDATE_MAP_EXTENT' });
-    expect(store.getActions()).toContainEqual({ type: 'CLEAR_PRELOAD' });
+    assertContainsEqual(store.getActions(), { type: 'UPDATE_MAP_EXTENT' });
+    assertContainsEqual(store.getActions(), { type: 'CLEAR_PRELOAD' });
   });
 
   it('does not clear preload when the map is not rendered', () => {
     const selected = makeMap([], false);
     const { store } = renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { child('CreateMap').updateExtent(); });
-    expect(store.getActions()).toContainEqual({ type: 'UPDATE_MAP_EXTENT' });
-    expect(store.getActions()).not.toContainEqual({ type: 'CLEAR_PRELOAD' });
+    assertContainsEqual(store.getActions(), { type: 'UPDATE_MAP_EXTENT' });
+    assertNotContainsEqual(store.getActions(), { type: 'CLEAR_PRELOAD' });
   });
 });
 
 describe('updateLayerVisibilities', () => {
   it('returns early when no map is selected', () => {
     renderComponent({ ui: { selected: null, selectedVectors: {} } });
-    expect(() => act(() => { child('RemoveLayer').updateLayerVisibilities(); })).not.toThrow();
+    assert.doesNotThrow(() => act(() => { child('RemoveLayer').updateLayerVisibilities(); }));
   });
 
   it('sets visibility for a plain (non-compare, non-granule) layer', () => {
     const layer = {
       wv: { id: 'l1', group: 'active' },
       get: (k) => ({ date: undefined, granuleGroup: undefined, group: undefined }[k]),
-      setVisible: jest.fn(),
+      setVisible: mock.fn(),
       getLayers: () => collection([]),
     };
     const selected = makeMap([layer]);
     renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { child('RemoveLayer').updateLayerVisibilities(); });
-    expect(layer.setVisible).toHaveBeenCalledWith(true);
+    assertCalledWith(layer.setVisible, true);
   });
 
   it('handles compare-group layers with granule subgroups', () => {
-    isRenderable.mockReturnValue(false);
+    isRenderable.mock.mockImplementation(() => false);
     const granuleTile = {
       wv: { id: 'g-tile', group: 'active' },
       get: () => undefined,
-      setVisible: jest.fn(),
+      setVisible: mock.fn(),
       getLayers: () => collection([]),
     };
     const granuleSubLayer = {
       wv: { id: 'g-sub', group: 'active' },
       get: (k) => (k === 'granuleGroup' ? true : undefined),
-      setVisible: jest.fn(),
+      setVisible: mock.fn(),
       getLayers: () => collection([granuleTile]),
     };
     const noWvSubLayer = {
       wv: null,
       get: () => undefined,
-      setVisible: jest.fn(),
+      setVisible: mock.fn(),
       getLayers: () => collection([]),
     };
     const groupLayer = {
       wv: null,
       get: (k) => (k === 'group' ? 'active' : undefined),
-      setVisible: jest.fn(),
+      setVisible: mock.fn(),
       getLayers: () => collection([noWvSubLayer, granuleSubLayer]),
     };
     const selected = makeMap([groupLayer]);
     renderComponent({ ui: { selected, selectedVectors: {} } });
     act(() => { child('RemoveLayer').updateLayerVisibilities(); });
-    expect(groupLayer.setVisible).toHaveBeenCalledWith(true);
-    expect(granuleSubLayer.setVisible).toHaveBeenCalledWith(true);
-    expect(granuleTile.setVisible).toHaveBeenCalled();
+    assertCalledWith(groupLayer.setVisible, true);
+    assertCalledWith(granuleSubLayer.setVisible, true);
+    assert.ok(granuleTile.setVisible.mock.callCount() > 0);
   });
 });
 
@@ -334,7 +410,7 @@ describe('findLayer', () => {
     const selected = { ...makeMap(), getLayers: () => collection([layer]) };
     renderComponent({ ui: { selected, selectedVectors: {} } });
     const found = child('RemoveLayer').findLayer({ id: 'l1' }, 'active');
-    expect(found).toBe(layer);
+    assert.equal(found, layer);
   });
 
   it('descends into a compare group to find the layer', () => {
@@ -347,7 +423,7 @@ describe('findLayer', () => {
     const selected = { ...makeMap(), getLayers: () => collection([groupLayer]) };
     renderComponent({ ui: { selected, selectedVectors: {} } });
     const found = child('RemoveLayer').findLayer({ id: 'l2' }, 'active');
-    expect(found).toBe(innerLayer);
+    assert.equal(found, innerLayer);
   });
 });
 
@@ -355,18 +431,18 @@ describe('getGranuleOptions', () => {
   it('returns an empty object for non-granule layers', () => {
     renderComponent();
     const result = child('UpdateProjection').getGranuleOptions({}, { id: 'l1', type: 'wmts' }, 'active');
-    expect(result).toEqual({});
+    assert.deepEqual(result, {});
   });
 
   it('returns granule state when available', () => {
-    getGranuleLayer.mockReturnValue({ dates: ['2023-01-01'], count: 20, geometry: { g: 1 } });
+    getGranuleLayer.mock.mockImplementation(returns({ dates: ['2023-01-01'], count: 20, geometry: { g: 1 } }));
     renderComponent();
     const result = child('UpdateProjection').getGranuleOptions(
       {},
       { id: 'gran', count: 10, type: 'granule' },
       'active',
     );
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       granuleDates: ['2023-01-01'],
       granuleCount: 20,
       geometry: { g: 1 },
@@ -374,7 +450,7 @@ describe('getGranuleOptions', () => {
   });
 
   it('falls back to the def count and resets dates when reset matches', () => {
-    getGranuleLayer.mockReturnValue({ dates: ['2023-01-01'], count: undefined, geometry: undefined });
+    getGranuleLayer.mock.mockImplementation(returns({ dates: ['2023-01-01'], count: undefined, geometry: undefined }));
     renderComponent();
     const result = child('UpdateProjection').getGranuleOptions(
       {},
@@ -382,20 +458,20 @@ describe('getGranuleOptions', () => {
       'active',
       { reset: 'gran' },
     );
-    expect(result.granuleDates).toBe(false);
-    expect(result.granuleCount).toBe(10);
+    assert.equal(result.granuleDates, false);
+    assert.equal(result.granuleCount, 10);
   });
 
   it('returns undefined granule fields when there is no granule state', () => {
-    getGranuleLayer.mockReturnValue(undefined);
+    getGranuleLayer.mock.mockImplementation(() => undefined);
     renderComponent();
     const result = child('UpdateProjection').getGranuleOptions(
       {},
       { id: 'gran', count: 7, type: 'granule' },
       'active',
     );
-    expect(result.granuleCount).toBe(7);
-    expect(result.granuleDates).toBeUndefined();
+    assert.equal(result.granuleCount, 7);
+    assert.equal(result.granuleDates, undefined);
   });
 });
 
@@ -405,21 +481,21 @@ describe('preloadNextTiles', () => {
       ui: { selected: makeMap(), selectedVectors: {}, dislayStaticMap: true },
     });
     await act(async () => { await child('AddLayer').preloadNextTiles(); });
-    expect(props.layerQueue.add).not.toHaveBeenCalled();
+    assert.equal(props.layerQueue.add.mock.callCount(), 0);
   });
 
   it('queues imagery for the next and previous dates', async () => {
     const { props } = renderComponent();
     await act(async () => { await child('AddLayer').preloadNextTiles(); });
-    expect(props.layerQueue.add).toHaveBeenCalled();
+    assert.ok(props.layerQueue.add.mock.callCount() > 0);
   });
 
   it('dispatches setPreload and queues one date when preloaded with an arrow direction', async () => {
     const state = buildState({ date: { preloaded: true, lastArrowDirection: 'right' } });
     const { props, store } = renderComponent({}, state);
     await act(async () => { await child('AddLayer').preloadNextTiles(); });
-    expect(store.getActions()).toContainEqual({ type: 'SET_PRELOAD' });
-    expect(props.layerQueue.add).toHaveBeenCalledTimes(1);
+    assertContainsEqual(store.getActions(), { type: 'SET_PRELOAD' });
+    assert.equal(props.layerQueue.add.mock.callCount(), 1);
   });
 });
 
@@ -427,13 +503,13 @@ describe('preloadForCompareMode', () => {
   it('preloads only the active side when compare is inactive', async () => {
     const { props } = renderComponent();
     await act(async () => { await child('CreateMap').preloadForCompareMode(); });
-    expect(props.layerQueue.add).toHaveBeenCalled();
+    assert.ok(props.layerQueue.add.mock.callCount() > 0);
   });
 
   it('preloads both sides when compare is active', async () => {
     const state = buildState({ compare: { active: true, activeString: 'active' } });
     const { props } = renderComponent({}, state);
     await act(async () => { await child('CreateMap').preloadForCompareMode(); });
-    expect(props.layerQueue.add).toHaveBeenCalled();
+    assert.ok(props.layerQueue.add.mock.callCount() > 0);
   });
 });

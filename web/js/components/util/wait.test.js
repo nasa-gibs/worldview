@@ -1,26 +1,39 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import Wait from './wait';
 
-jest.mock('./button', () => function MockButton({ text, onClick, id, className }) {
-  return (
-    <button
-      type="button"
-      data-testid="cancel-button"
-      id={id}
-      className={className}
-      onClick={onClick}
-    >
-      {text}
-    </button>
-  );
+mock.module('./button', {
+  cache: true,
+  exports: {
+    default: function MockButton({ text, onClick, id, className }) {
+      return (
+        <button
+          type="button"
+          data-testid="cancel-button"
+          id={id}
+          className={className}
+          onClick={onClick}
+        >
+          {text}
+        </button>
+      );
+    },
+  },
 });
+
+const { default: Wait } = require('./wait');
 
 const defaultProps = {
   statusText: 'Loading...',
-  onCancel: jest.fn(),
+  onCancel: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -28,7 +41,7 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('Wait', () => {
@@ -40,74 +53,74 @@ describe('Wait', () => {
 
       renderComponent();
 
-      expect(wvContent.querySelector('.wv-wait-progress-overlay')).toBeInTheDocument();
+      assertInDocument(wvContent.querySelector('.wv-wait-progress-overlay'));
 
       wvContent.remove();
     });
 
     it('falls back to document.body when .wv-content does not exist', () => {
       renderComponent();
-      expect(document.body.querySelector('.wv-wait-progress-overlay')).toBeInTheDocument();
+      assertInDocument(document.body.querySelector('.wv-wait-progress-overlay'));
     });
   });
 
   describe('structure', () => {
     it('renders the overlay wrapper', () => {
       const { baseElement } = renderComponent();
-      expect(baseElement.querySelector('.wv-wait-progress-overlay')).toBeInTheDocument();
+      assertInDocument(baseElement.querySelector('.wv-wait-progress-overlay'));
     });
 
     it('renders an open dialog element', () => {
       renderComponent();
       const dialog = document.querySelector('.wv-wait-progress-dialog');
-      expect(dialog).toBeInTheDocument();
-      expect(dialog).toHaveAttribute('open');
+      assertInDocument(dialog);
+      assertHasAttribute(dialog, 'open');
     });
 
     it('renders the progress message container', () => {
       renderComponent();
-      expect(document.querySelector('.wv-wait-progress-message')).toBeInTheDocument();
+      assertInDocument(document.querySelector('.wv-wait-progress-message'));
     });
 
     it('renders statusText inside the message span', () => {
       renderComponent({ statusText: 'Please wait...' });
-      expect(screen.getByText('Please wait...')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Please wait...'));
     });
 
     it('renders empty statusText when not provided', () => {
       renderComponent({ statusText: '' });
-      expect(document.querySelector('.wv-wait-progress-message span').textContent).toBe('');
+      assert.equal(document.querySelector('.wv-wait-progress-message span').textContent, '');
     });
   });
 
   describe('Cancel button — complete=false (default)', () => {
     it('renders the Cancel button when complete=false', () => {
       renderComponent({ complete: false });
-      expect(screen.getByTestId('cancel-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('cancel-button'));
     });
 
     it('Cancel button has id="wv-wait-cancel-button"', () => {
       renderComponent({ complete: false });
-      expect(document.getElementById('wv-wait-cancel-button')).toBeInTheDocument();
+      assertInDocument(document.getElementById('wv-wait-cancel-button'));
     });
 
     it('Cancel button has class "wv-button gray"', () => {
       renderComponent({ complete: false });
-      expect(screen.getByTestId('cancel-button')).toHaveClass('wv-button', 'gray');
+      assertHasClass(screen.getByTestId('cancel-button'), 'wv-button', 'gray');
     });
 
     it('calls onCancel when Cancel button is clicked', () => {
-      const onCancel = jest.fn();
+      const onCancel = mock.fn();
       renderComponent({ complete: false, onCancel });
       fireEvent.click(screen.getByTestId('cancel-button'));
-      expect(onCancel).toHaveBeenCalledTimes(1);
+      assert.equal(onCancel.mock.callCount(), 1);
     });
   });
 
   describe('Cancel button — complete=true', () => {
     it('does not render the Cancel button when complete=true', () => {
       renderComponent({ complete: true });
-      expect(screen.queryByTestId('cancel-button')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByTestId('cancel-button'));
     });
   });
 });

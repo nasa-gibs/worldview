@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   CHANGE_UNITS,
   UPDATE_MEASUREMENTS,
@@ -12,16 +14,18 @@ import {
 
 describe('Measure modules actions', () => {
   test('changeUnits returns action with type CHANGE_UNITS and value [measure-actions-change-units]', () => {
-    expect(changeUnits('miles')).toEqual({ type: CHANGE_UNITS, value: 'miles' });
+    assert.deepEqual(changeUnits('miles'), { type: CHANGE_UNITS, value: 'miles' });
   });
 
   test('toggleMeasureActive returns action with type TOGGLE_MEASURE_ACTIVE and value [measure-actions-toggle-measure-active]', () => {
-    expect(toggleMeasureActive(true)).toEqual({ type: TOGGLE_MEASURE_ACTIVE, value: true });
+    assert.deepEqual(toggleMeasureActive(true), { type: TOGGLE_MEASURE_ACTIVE, value: true });
   });
 
   test('updateMeasurements returns action with type UPDATE_MEASUREMENTS and value [measure-actions-update-measurements]', () => {
     const measurements = { EPSG4326: { distance: 100 } };
-    expect(updateMeasurements(measurements))
-      .toEqual({ type: UPDATE_MEASUREMENTS, value: measurements });
+    assert.deepEqual(
+      updateMeasurements(measurements),
+      { type: UPDATE_MEASUREMENTS, value: measurements },
+    );
   });
 });

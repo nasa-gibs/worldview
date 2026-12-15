@@ -1,31 +1,45 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, act, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import MobileDatePicker from './mobile-date-picker';
-import { getDisplayDate, getISODateFormatted } from './date-util';
 
-let mockDatePickerProps = {};
-
-jest.mock('../../util/react-mobile-datepicker', () => function MockDatePicker(props) {
-  mockDatePickerProps = props;
-  return <div data-testid="mock-datepicker" />;
+mock.module('../../util/react-mobile-datepicker', {
+  cache: true,
+  exports: {
+    default: function MockDatePicker(props) {
+      mockDatePickerProps = props;
+      return <div data-testid="mock-datepicker" />;
+    },
+  },
+});
+mock.module('./date-util', {
+  cache: true,
+  exports: {
+    getDisplayDate: mock.fn(() => 'MOCK_DISPLAY_DATE'),
+    getISODateFormatted: mock.fn(() => 'MOCK_ISO_DATE'),
+  },
+});
+mock.module('../../modules/date/constants', {
+  cache: true,
+  exports: {
+    MONTH_STRING_ARRAY: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+  },
 });
 
-jest.mock('./date-util', () => ({
-  getDisplayDate: jest.fn(() => 'MOCK_DISPLAY_DATE'),
-  getISODateFormatted: jest.fn(() => 'MOCK_ISO_DATE'),
-}));
+const { default: MobileDatePicker } = require('./mobile-date-picker');
+const { getDisplayDate, getISODateFormatted } = require('./date-util');
 
-jest.mock('../../modules/date/constants', () => ({
-  MONTH_STRING_ARRAY: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
-}));
+let mockDatePickerProps = {};
 
 const defaultProps = {
   date: '2020-06-15T12:00:00Z',
   isEmbedModeActive: false,
   startDateLimit: '2000-01-01T00:00:00Z',
   endDateLimit: '2021-12-31T00:00:00Z',
-  onDateChange: jest.fn(),
+  onDateChange: mock.fn(),
   hasSubdailyLayers: false,
 };
 
@@ -35,7 +49,7 @@ const renderComponent = (props = {}) => render(
 
 beforeEach(() => {
   mockDatePickerProps = {};
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 afterEach(() => {
@@ -46,23 +60,23 @@ describe('MobileDatePicker', () => {
   describe('initial render', () => {
     it('renders the date select button', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.mobile-date-picker-select-btn')).toBeInTheDocument();
+      assertInDocument(container.querySelector('.mobile-date-picker-select-btn'));
     });
 
     it('displays the result of getDisplayDate(date, hasSubdailyLayers) in the button', () => {
       const { container } = renderComponent();
-      expect(getDisplayDate).toHaveBeenCalledWith(defaultProps.date, false);
-      expect(container.querySelector('.mobile-date-picker-select-btn-text').textContent).toBe('MOCK_DISPLAY_DATE');
+      assertCalledWith(getDisplayDate, defaultProps.date, false);
+      assert.equal(container.querySelector('.mobile-date-picker-select-btn-text').textContent, 'MOCK_DISPLAY_DATE');
     });
 
     it('calls getDisplayDate with hasSubdailyLayers=true when prop is true', () => {
       renderComponent({ hasSubdailyLayers: true });
-      expect(getDisplayDate).toHaveBeenCalledWith(defaultProps.date, true);
+      assertCalledWith(getDisplayDate, defaultProps.date, true);
     });
 
     it('does not render the datepicker modal on initial render', () => {
       renderComponent();
-      expect(document.body.querySelector('.datepicker-modal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.datepicker-modal'));
     });
   });
 
@@ -72,7 +86,7 @@ describe('MobileDatePicker', () => {
       act(() => {
         fireEvent.click(container.querySelector('.mobile-date-picker-select-btn'));
       });
-      expect(document.body.querySelector('.datepicker-modal')).toBeInTheDocument();
+      assertInDocument(document.body.querySelector('.datepicker-modal'));
     });
 
     it('does not open the picker when isEmbedModeActive=true', () => {
@@ -80,7 +94,7 @@ describe('MobileDatePicker', () => {
       act(() => {
         fireEvent.click(container.querySelector('.mobile-date-picker-select-btn'));
       });
-      expect(document.body.querySelector('.datepicker-modal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.datepicker-modal'));
     });
 
     it('appends a Modal-Portal element to document.body', () => {
@@ -88,7 +102,7 @@ describe('MobileDatePicker', () => {
       act(() => {
         fireEvent.click(container.querySelector('.mobile-date-picker-select-btn'));
       });
-      expect(document.body.querySelector('.Modal-Portal')).toBeInTheDocument();
+      assertInDocument(document.body.querySelector('.Modal-Portal'));
     });
 
     it('does not create duplicate Modal-Portal elements when button clicked twice', () => {
@@ -96,7 +110,7 @@ describe('MobileDatePicker', () => {
       const btn = container.querySelector('.mobile-date-picker-select-btn');
       act(() => { fireEvent.click(btn); });
       act(() => { fireEvent.click(btn); });
-      expect(document.body.querySelectorAll('.Modal-Portal')).toHaveLength(1);
+      assert.equal(document.body.querySelectorAll('.Modal-Portal').length, 1);
     });
   });
 
@@ -111,14 +125,14 @@ describe('MobileDatePicker', () => {
       const { container } = renderComponent();
       openPicker(container);
       act(() => { mockDatePickerProps.onCancel(); });
-      expect(document.body.querySelector('.datepicker-modal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.datepicker-modal'));
     });
 
     it('removes the Modal-Portal from body', () => {
       const { container } = renderComponent();
       openPicker(container);
       act(() => { mockDatePickerProps.onCancel(); });
-      expect(document.body.querySelector('.Modal-Portal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.Modal-Portal'));
     });
   });
 
@@ -130,7 +144,7 @@ describe('MobileDatePicker', () => {
       });
       const newDate = new Date('2020-07-01T00:00:00Z');
       act(() => { mockDatePickerProps.onChange(newDate); });
-      expect(mockDatePickerProps.value).toEqual(newDate);
+      assert.deepEqual(mockDatePickerProps.value, newDate);
     });
   });
 
@@ -145,29 +159,29 @@ describe('MobileDatePicker', () => {
       const { container } = renderComponent();
       openPicker(container);
       act(() => { mockDatePickerProps.onSelect(new Date('2020-07-01T00:00:00Z')); });
-      expect(document.body.querySelector('.datepicker-modal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.datepicker-modal'));
     });
 
     it('removes the Modal-Portal from body on select', () => {
       const { container } = renderComponent();
       openPicker(container);
       act(() => { mockDatePickerProps.onSelect(new Date('2020-07-01T00:00:00Z')); });
-      expect(document.body.querySelector('.Modal-Portal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.Modal-Portal'));
     });
 
     it('calls onDateChange with the result of getISODateFormatted', () => {
-      const onDateChange = jest.fn();
+      const onDateChange = mock.fn();
       const { container } = renderComponent({ onDateChange });
       openPicker(container);
       act(() => { mockDatePickerProps.onSelect(new Date('2020-07-01T00:00:00Z')); });
-      expect(onDateChange).toHaveBeenCalledWith('MOCK_ISO_DATE');
+      assertCalledWith(onDateChange, 'MOCK_ISO_DATE');
     });
 
     it('calls getISODateFormatted with a Date object (local-converted)', () => {
       const { container } = renderComponent();
       openPicker(container);
       act(() => { mockDatePickerProps.onSelect(new Date('2020-07-01T00:00:00Z')); });
-      expect(getISODateFormatted).toHaveBeenCalledWith(expect.any(Date));
+      assertCalledWith(getISODateFormatted, match.any(Date));
     });
   });
 
@@ -183,7 +197,7 @@ describe('MobileDatePicker', () => {
       openPicker(container);
       const modal = document.body.querySelector('.datepicker-modal');
       act(() => { fireEvent.click(modal); });
-      expect(document.body.querySelector('.datepicker-modal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.datepicker-modal'));
     });
 
     it('keeps the modal open when clicking a child element (target !== currentTarget)', () => {
@@ -191,7 +205,7 @@ describe('MobileDatePicker', () => {
       openPicker(container);
       const child = document.body.querySelector('[data-testid="mock-datepicker"]');
       act(() => { fireEvent.click(child); });
-      expect(document.body.querySelector('.datepicker-modal')).toBeInTheDocument();
+      assertInDocument(document.body.querySelector('.datepicker-modal'));
     });
   });
 
@@ -205,18 +219,18 @@ describe('MobileDatePicker', () => {
     it('passes defaultDateConfig (no hour/minute) when hasSubdailyLayers=false', () => {
       const { container } = renderComponent({ hasSubdailyLayers: false });
       openPicker(container);
-      expect(mockDatePickerProps.dateConfig).not.toHaveProperty('hour');
-      expect(mockDatePickerProps.dateConfig).not.toHaveProperty('minute');
-      expect(mockDatePickerProps.dateConfig).toHaveProperty('year');
-      expect(mockDatePickerProps.dateConfig).toHaveProperty('month');
-      expect(mockDatePickerProps.dateConfig).toHaveProperty('date');
+      assert.ok(!('hour' in mockDatePickerProps.dateConfig));
+      assert.ok(!('minute' in mockDatePickerProps.dateConfig));
+      assert.ok('year' in mockDatePickerProps.dateConfig);
+      assert.ok('month' in mockDatePickerProps.dateConfig);
+      assert.ok('date' in mockDatePickerProps.dateConfig);
     });
 
     it('passes subDailyDateConfig (with hour and minute) when hasSubdailyLayers=true', () => {
       const { container } = renderComponent({ hasSubdailyLayers: true });
       openPicker(container);
-      expect(mockDatePickerProps.dateConfig).toHaveProperty('hour');
-      expect(mockDatePickerProps.dateConfig).toHaveProperty('minute');
+      assert.ok('hour' in mockDatePickerProps.dateConfig);
+      assert.ok('minute' in mockDatePickerProps.dateConfig);
     });
 
     it('month.format in dateConfig uses MONTH_STRING_ARRAY indexed by getMonth()', () => {
@@ -224,8 +238,8 @@ describe('MobileDatePicker', () => {
       openPicker(container);
       const janDate = new Date(2020, 0, 1);
       const junDate = new Date(2020, 5, 1);
-      expect(mockDatePickerProps.dateConfig.month.format(janDate)).toBe('JAN');
-      expect(mockDatePickerProps.dateConfig.month.format(junDate)).toBe('JUN');
+      assert.equal(mockDatePickerProps.dateConfig.month.format(janDate), 'JAN');
+      assert.equal(mockDatePickerProps.dateConfig.month.format(junDate), 'JUN');
     });
   });
 
@@ -239,29 +253,29 @@ describe('MobileDatePicker', () => {
     it('passes isOpen=true, min, max, value as Date instances', () => {
       const { container } = renderComponent();
       openPicker(container);
-      expect(mockDatePickerProps.isOpen).toBe(true);
-      expect(mockDatePickerProps.min).toBeInstanceOf(Date);
-      expect(mockDatePickerProps.max).toBeInstanceOf(Date);
-      expect(mockDatePickerProps.value).toBeInstanceOf(Date);
+      assert.equal(mockDatePickerProps.isOpen, true);
+      assert.ok(mockDatePickerProps.min instanceof Date);
+      assert.ok(mockDatePickerProps.max instanceof Date);
+      assert.ok(mockDatePickerProps.value instanceof Date);
     });
 
     it('passes confirmText="OK" and cancelText="CANCEL"', () => {
       const { container } = renderComponent();
       openPicker(container);
-      expect(mockDatePickerProps.confirmText).toBe('OK');
-      expect(mockDatePickerProps.cancelText).toBe('CANCEL');
+      assert.equal(mockDatePickerProps.confirmText, 'OK');
+      assert.equal(mockDatePickerProps.cancelText, 'CANCEL');
     });
 
     it('passes theme="android-dark"', () => {
       const { container } = renderComponent();
       openPicker(container);
-      expect(mockDatePickerProps.theme).toBe('android-dark');
+      assert.equal(mockDatePickerProps.theme, 'android-dark');
     });
 
     it('passes customHeader containing a datepicker-header div', () => {
       const { container } = renderComponent();
       openPicker(container);
-      expect(mockDatePickerProps.customHeader.props.className).toBe('datepicker-header');
+      assert.equal(mockDatePickerProps.customHeader.props.className, 'datepicker-header');
     });
   });
 
@@ -276,7 +290,7 @@ describe('MobileDatePicker', () => {
       act(() => {
         rerender(<MobileDatePicker {...defaultProps} endDateLimit="2025-12-31T00:00:00Z" />);
       });
-      expect(mockDatePickerProps.max.getTime()).not.toBe(originalMax.getTime());
+      assert.notEqual(mockDatePickerProps.max.getTime(), originalMax.getTime());
     });
 
     it('updates time when date prop changes', () => {
@@ -289,7 +303,7 @@ describe('MobileDatePicker', () => {
       act(() => {
         rerender(<MobileDatePicker {...defaultProps} date="2021-01-01T00:00:00Z" />);
       });
-      expect(mockDatePickerProps.value.getTime()).not.toBe(originalValue);
+      assert.notEqual(mockDatePickerProps.value.getTime(), originalValue);
     });
   });
 
@@ -299,14 +313,14 @@ describe('MobileDatePicker', () => {
       act(() => {
         fireEvent.click(container.querySelector('.mobile-date-picker-select-btn'));
       });
-      expect(document.body.querySelector('.Modal-Portal')).toBeInTheDocument();
+      assertInDocument(document.body.querySelector('.Modal-Portal'));
       act(() => { unmount(); });
-      expect(document.body.querySelector('.Modal-Portal')).not.toBeInTheDocument();
+      assertNotInDocument(document.body.querySelector('.Modal-Portal'));
     });
 
     it('unmounts cleanly when the picker was never opened (no portal to remove)', () => {
       const { unmount } = renderComponent();
-      expect(() => act(() => { unmount(); })).not.toThrow();
+      assert.doesNotThrow(() => act(() => { unmount(); }));
     });
   });
 });

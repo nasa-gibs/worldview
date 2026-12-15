@@ -1,3 +1,6 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { useFakeTimers } from '#test/mock';
 import {
   datelineShiftGranules,
   getCMRQueryDates,
@@ -39,14 +42,14 @@ describe('shifting dateline granules', () => {
   it('no shift when dateline is crossed with same day', () => {
     const selectedDate = new Date('2019-09-24T00:24:00.000Z');
     const granules = datelineShiftGranules(mockGranules.three, selectedDate, CRS.GEOGRAPHIC);
-    expect(granules).toEqual(mockGranules.three);
+    assert.deepEqual(granules, mockGranules.three);
   });
 
   it('shifts when granules cross days', () => {
     const selectedDate = new Date('2019-09-24T00:12:00.000Z');
     const shiftedGranules = datelineShiftGranules(mockGranules.two, selectedDate, CRS.GEOGRAPHIC);
-    expect(shiftedGranules).toEqual(mockGranules.twoShifted);
-    expect(shiftedGranules.every(({ shifted }) => shifted)).toEqual(true);
+    assert.deepEqual(shiftedGranules, mockGranules.twoShifted);
+    assert.deepEqual(shiftedGranules.every(({ shifted }) => shifted), true);
   });
 
   // Branch: crs !== CRS.GEOGRAPHIC → datelineShiftNeeded is always false → returns granules as-is
@@ -54,7 +57,7 @@ describe('shifting dateline granules', () => {
     const selectedDate = new Date('2019-09-24T00:12:00.000Z');
     // Even if granules span different days, non-geographic CRS must not shift
     const granules = datelineShiftGranules(mockGranules.two, selectedDate, CRS.ARCTIC);
-    expect(granules).toEqual(mockGranules.two);
+    assert.deepEqual(granules, mockGranules.two);
   });
 
   // Branch: same day but polygon is on the west side → shifted = true
@@ -82,8 +85,8 @@ describe('shifting dateline granules', () => {
     ];
     const shifted = datelineShiftGranules(granules, currentDate, CRS.GEOGRAPHIC);
     // The same-day west-side granule should be shifted
-    expect(shifted[0].shifted).toBe(true);
-    expect(shifted[0].polygon[0][0]).toBeCloseTo(-170 + 360);
+    assert.equal(shifted[0].shifted, true);
+    assert.ok(Math.abs(shifted[0].polygon[0][0] - (-170 + 360)) < 0.005);
   });
 
   // Branch: same day, east side polygon → shifted = false
@@ -108,9 +111,9 @@ describe('shifting dateline granules', () => {
       },
     ];
     const shifted = datelineShiftGranules(granules, currentDate, CRS.GEOGRAPHIC);
-    expect(shifted[0].shifted).toBe(false);
+    assert.equal(shifted[0].shifted, false);
     // Polygon coordinates should be unchanged
-    expect(shifted[0].polygon).toEqual(granules[0].polygon);
+    assert.deepEqual(shifted[0].polygon, granules[0].polygon);
   });
 });
 
@@ -124,8 +127,8 @@ describe('getting CMR query date range', () => {
     const expectedEnd = new Date('2019-09-24T04:00:00.000Z');
 
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.GEOGRAPHIC, selectedDate);
-    expect(startQueryDate).toEqual(expectedStart);
-    expect(endQueryDate).toEqual(expectedEnd);
+    assert.deepEqual(startQueryDate, expectedStart);
+    assert.deepEqual(endQueryDate, expectedEnd);
   });
 
   it('starts 12 hours before, 4 hours after for WEB_MERCATOR', () => {
@@ -134,8 +137,8 @@ describe('getting CMR query date range', () => {
     const expectedEnd = new Date('2019-09-24T04:00:00.000Z');
 
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.WEB_MERCATOR, selectedDate);
-    expect(startQueryDate).toEqual(expectedStart);
-    expect(endQueryDate).toEqual(expectedEnd);
+    assert.deepEqual(startQueryDate, expectedStart);
+    assert.deepEqual(endQueryDate, expectedEnd);
   });
 
   // Branch: polar projections → -48 hours
@@ -145,8 +148,8 @@ describe('getting CMR query date range', () => {
     const expectedEnd = new Date('2019-09-24T04:00:00.000Z');
 
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.ARCTIC, selectedDate);
-    expect(startQueryDate).toEqual(expectedStart);
-    expect(endQueryDate).toEqual(expectedEnd);
+    assert.deepEqual(startQueryDate, expectedStart);
+    assert.deepEqual(endQueryDate, expectedEnd);
   });
 
   it('starts 48 hours before, 4 hours after for ANTARCTIC (polar)', () => {
@@ -155,8 +158,8 @@ describe('getting CMR query date range', () => {
     const expectedEnd = new Date('2019-09-24T04:00:00.000Z');
 
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.ANTARCTIC, selectedDate);
-    expect(startQueryDate).toEqual(expectedStart);
-    expect(endQueryDate).toEqual(expectedEnd);
+    assert.deepEqual(startQueryDate, expectedStart);
+    assert.deepEqual(endQueryDate, expectedEnd);
   });
 });
 
@@ -168,8 +171,8 @@ describe('getCMRQueryDateUpdateOptions', () => {
   it('returns canExtendRange false and needRangeUpdate true when no store provided', () => {
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.GEOGRAPHIC, new Date('2019-09-24T00:00:00.000Z'));
     const result = getCMRQueryDateUpdateOptions(null, new Date('2019-09-24T00:00:00.000Z'), startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(false);
-    expect(result.needRangeUpdate).toBe(true);
+    assert.equal(result.canExtendRange, false);
+    assert.equal(result.needRangeUpdate, true);
   });
 
   // Branch: new range is entirely within the current range → needRangeUpdate = false (first check)
@@ -182,7 +185,7 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const { startQueryDate, endQueryDate } = getCMRQueryDates(CRS.GEOGRAPHIC, date);
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.needRangeUpdate).toBe(false);
+    assert.equal(result.needRangeUpdate, false);
   });
 
   // Branch: date is within [currentStart+1day, currentEnd] → needRangeUpdate = false (second check)
@@ -196,7 +199,7 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-27T00:00:00.000Z');   // after currentEnd
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.needRangeUpdate).toBe(false);
+    assert.equal(result.needRangeUpdate, false);
   });
 
   // Branch: newEnd extends current range from the left (newEndEqualsCurrentCMRStart)
@@ -209,9 +212,9 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-24T04:00:00.000Z'); // exactly equals currentStart
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(true);
-    expect(result.rangeStart).toBe(startQueryDate.getTime());
-    expect(result.rangeEnd).toBe(currentEnd.getTime());
+    assert.equal(result.canExtendRange, true);
+    assert.equal(result.rangeStart, startQueryDate.getTime());
+    assert.equal(result.rangeEnd, currentEnd.getTime());
   });
 
   // Branch: newEnd can extend current range (newEndCanExtendCurrentCMREnd)
@@ -225,9 +228,9 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-25T00:00:00.000Z');
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(true);
-    expect(result.rangeStart).toBe(startQueryDate.getTime());
-    expect(result.rangeEnd).toBe(currentEnd.getTime());
+    assert.equal(result.canExtendRange, true);
+    assert.equal(result.rangeStart, startQueryDate.getTime());
+    assert.equal(result.rangeEnd, currentEnd.getTime());
   });
 
   // Branch: newStart extends current range from the right (newStartEqualsCurrentCMREnd)
@@ -240,9 +243,9 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-26T00:00:00.000Z');
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(true);
-    expect(result.rangeStart).toBe(currentStart.getTime());
-    expect(result.rangeEnd).toBe(endQueryDate.getTime());
+    assert.equal(result.canExtendRange, true);
+    assert.equal(result.rangeStart, currentStart.getTime());
+    assert.equal(result.rangeEnd, endQueryDate.getTime());
   });
 
   // Branch: newStart can extend current range (newStartCanExtendCurrentCMRStart)
@@ -256,9 +259,9 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-27T00:00:00.000Z');
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(true);
-    expect(result.rangeStart).toBe(currentStart.getTime());
-    expect(result.rangeEnd).toBe(endQueryDate.getTime());
+    assert.equal(result.canExtendRange, true);
+    assert.equal(result.rangeStart, currentStart.getTime());
+    assert.equal(result.rangeEnd, endQueryDate.getTime());
   });
 
   // Branch: completely disjoint range → canExtendRange false, needRangeUpdate true
@@ -271,8 +274,8 @@ describe('getCMRQueryDateUpdateOptions', () => {
     const endQueryDate = new Date('2019-09-30T00:00:00.000Z');
     const result = getCMRQueryDateUpdateOptions(
       CMRDateStoreForLayer, date, startQueryDate, endQueryDate);
-    expect(result.canExtendRange).toBe(false);
-    expect(result.needRangeUpdate).toBe(true);
+    assert.equal(result.canExtendRange, false);
+    assert.equal(result.needRangeUpdate, true);
   });
 });
 
@@ -285,17 +288,17 @@ describe('transform cmr granule data', () => {
     const date = util.toISOStringSeconds(singleEntry.time_start);
     const transformedEntry = transformGranuleData(singleEntry, date, CRS.GEOGRAPHIC);
 
-    expect(transformedEntry.dayNight).toEqual('NIGHT');
-    expect(transformedEntry.date).toEqual('2019-09-22T23:54:00Z');
-    expect(transformedEntry.polygon.length).toEqual(5);
+    assert.deepEqual(transformedEntry.dayNight, 'NIGHT');
+    assert.deepEqual(transformedEntry.date, '2019-09-22T23:54:00Z');
+    assert.deepEqual(transformedEntry.polygon.length, 5);
   });
 
   // Branch: entry has no polygons property → points = []
   it('returns empty polygon array when entry has no polygons', () => {
     const entry = { day_night_flag: 'DAY' }; // no polygons key
     const result = transformGranuleData(entry, '2019-09-24T00:00:00Z', CRS.GEOGRAPHIC);
-    expect(result.polygon).toEqual([]);
-    expect(result.dayNight).toEqual('DAY');
+    assert.deepEqual(result.polygon, []);
+    assert.deepEqual(result.dayNight, 'DAY');
   });
 
   // Branch: non-GEOGRAPHIC CRS → maxDistance = Infinity (no coordinate wrapping)
@@ -303,7 +306,7 @@ describe('transform cmr granule data', () => {
     const singleEntry = cmrGranules.feed.entry[0];
     const date = util.toISOStringSeconds(singleEntry.time_start);
     const transformedEntry = transformGranuleData(singleEntry, date, CRS.ARCTIC);
-    expect(transformedEntry.polygon.length).toEqual(5);
+    assert.deepEqual(transformedEntry.polygon.length, 5);
   });
 });
 
@@ -314,14 +317,14 @@ describe('transformGranulesForProj', () => {
   it('transforms granule polygon coordinates into the target projection', () => {
     const granules = [singleTransformedGranule];
     const transformed = transformGranulesForProj(granules, CRS.WEB_MERCATOR);
-    expect(transformed).toHaveLength(1);
+    assert.equal(transformed.length, 1);
     // The coordinates should now be in WEB_MERCATOR (metres), not degrees
     const [lon] = transformed[0].polygon[0];
     // WEB_MERCATOR x values for ~-176° lon will be in the order of -19 million
-    expect(Math.abs(lon)).toBeGreaterThan(1000);
+    assert.ok(Math.abs(lon) > 1000);
     // Original date and dayNight should be preserved
-    expect(transformed[0].date).toEqual(singleTransformedGranule.date);
-    expect(transformed[0].dayNight).toEqual(singleTransformedGranule.dayNight);
+    assert.deepEqual(transformed[0].date, singleTransformedGranule.date);
+    assert.deepEqual(transformed[0].dayNight, singleTransformedGranule.dayNight);
   });
 });
 
@@ -333,14 +336,17 @@ describe('areCoordinatesAndPolygonExtentValid', () => {
     const visibleExtent = [-250, -90, 250, 90];
     const mouseCoords = [-165, 18];
     const points = singleTransformedGranule.polygon;
-    expect(areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent)).toEqual(true);
+    assert.deepEqual(areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent), true);
   });
 
   it('returns false when mouse coordinates are outside the polygon', () => {
     const visibleExtent = [-250, -90, 250, 90];
     const mouseCoords = [-18, 18];
     const points = singleTransformedGranule.polygon;
-    expect(areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent)).toEqual(false);
+    assert.deepEqual(
+      areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent),
+      false,
+    );
   });
 
   it('returns false when polygon is outside the map extent', () => {
@@ -353,7 +359,10 @@ describe('areCoordinatesAndPolygonExtentValid', () => {
       [-270, 25.140713],
       [-270, 100],
     ];
-    expect(areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent)).toEqual(false);
+    assert.deepEqual(
+      areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent),
+      false,
+    );
   });
 
   // Branch: polygon is larger than maxExtent → isPolygonLargerThanMaxExtent = true → returns false
@@ -368,7 +377,10 @@ describe('areCoordinatesAndPolygonExtentValid', () => {
       [-200, 100],
       [-200, -100],
     ];
-    expect(areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent)).toEqual(false);
+    assert.deepEqual(
+      areCoordinatesAndPolygonExtentValid(points, mouseCoords, visibleExtent),
+      false,
+    );
   });
 });
 
@@ -382,15 +394,15 @@ describe('getGranuleTileLayerExtent', () => {
     const polygon = singleTransformedGranule.polygon;
     const result = getGranuleTileLayerExtent(polygon, fallbackExtent);
     // The result should be a bounding-box array [minX, minY, maxX, maxY]
-    expect(result).toHaveLength(4);
-    expect(Number.isFinite(result[0])).toBe(true);
+    assert.equal(result.length, 4);
+    assert.equal(Number.isFinite(result[0]), true);
   });
 
   // Branch: polygonExtent[0] is not finite → returns fallback extent
   it('returns the fallback extent when polygon extent is not finite', () => {
     // An empty polygon array produces a non-finite extent
     const result = getGranuleTileLayerExtent([], fallbackExtent);
-    expect(result).toEqual(fallbackExtent);
+    assert.deepEqual(result, fallbackExtent);
   });
 });
 
@@ -406,17 +418,17 @@ describe('getIndexForSortedInsert', () => {
 
   // Branch: new date is before the first element → return 0
   it('returns 0 when the date is before the first element', () => {
-    expect(getIndexForSortedInsert(sortedDates, '2019-09-21T00:00:00.000Z')).toEqual(0);
+    assert.deepEqual(getIndexForSortedInsert(sortedDates, '2019-09-21T00:00:00.000Z'), 0);
   });
 
   // Middle insertion
   it('returns the correct middle index', () => {
-    expect(getIndexForSortedInsert(sortedDates, '2019-09-24T00:00:00.000Z')).toEqual(2);
+    assert.deepEqual(getIndexForSortedInsert(sortedDates, '2019-09-24T00:00:00.000Z'), 2);
   });
 
   // Append at end
   it('returns the last index when the date is after all elements', () => {
-    expect(getIndexForSortedInsert(sortedDates, '2019-09-26T00:00:00.000Z')).toEqual(3);
+    assert.deepEqual(getIndexForSortedInsert(sortedDates, '2019-09-26T00:00:00.000Z'), 3);
   });
 });
 
@@ -428,34 +440,34 @@ describe('isWithinDateRange', () => {
   const endDate = '2019-09-25T00:00:00.000Z';
 
   it('returns true when date is within range', () => {
-    expect(isWithinDateRange('2019-09-23T00:00:00.000Z', startDate, endDate)).toBe(true);
+    assert.equal(isWithinDateRange('2019-09-23T00:00:00.000Z', startDate, endDate), true);
   });
 
   it('returns true when date equals startDate (boundary)', () => {
-    expect(isWithinDateRange(startDate, startDate, endDate)).toBe(true);
+    assert.equal(isWithinDateRange(startDate, startDate, endDate), true);
   });
 
   it('returns true when date equals endDate (boundary)', () => {
-    expect(isWithinDateRange(endDate, startDate, endDate)).toBe(true);
+    assert.equal(isWithinDateRange(endDate, startDate, endDate), true);
   });
 
   it('returns false when date is before startDate', () => {
-    expect(isWithinDateRange('2019-09-21T00:00:00.000Z', startDate, endDate)).toBe(false);
+    assert.equal(isWithinDateRange('2019-09-21T00:00:00.000Z', startDate, endDate), false);
   });
 
   it('returns false when date is after endDate', () => {
-    expect(isWithinDateRange('2019-09-26T00:00:00.000Z', startDate, endDate)).toBe(false);
+    assert.equal(isWithinDateRange('2019-09-26T00:00:00.000Z', startDate, endDate), false);
   });
 
   // Branch: no startDate provided → returns false
   it('returns false when startDate is not provided', () => {
-    expect(isWithinDateRange('2019-09-23T00:00:00.000Z', null, endDate)).toBe(false);
+    assert.equal(isWithinDateRange('2019-09-23T00:00:00.000Z', null, endDate), false);
   });
 
   // Branch: no endDate provided → uses current date as end, still checks range
   it('returns false when endDate is not provided and date is in the future', () => {
     // Use a date far in the past relative to "now"; no endDate → end defaults to now
-    expect(isWithinDateRange('1990-01-01T00:00:00.000Z', '1989-01-01T00:00:00.000Z', null)).toBe(true);
+    assert.equal(isWithinDateRange('1990-01-01T00:00:00.000Z', '1989-01-01T00:00:00.000Z', null), true);
   });
 });
 
@@ -473,11 +485,11 @@ describe('getParamsForGranuleRequest', () => {
       conceptIds: [{ type: 'STD', shortName: 'MOD09GA' }],
     };
     const result = getParamsForGranuleRequest(def, date, CRS.GEOGRAPHIC);
-    expect(result).toHaveLength(1);
-    expect(result[0].shortName).toEqual('MOD09GA');
-    expect(result[0].dayNight).toEqual('DAY');
-    expect(result[0].bbox).toEqual([-180, -65, 180, 65]);
-    expect(result[0].pageSize).toEqual(500);
+    assert.equal(result.length, 1);
+    assert.deepEqual(result[0].shortName, 'MOD09GA');
+    assert.deepEqual(result[0].dayNight, 'DAY');
+    assert.deepEqual(result[0].bbox, [-180, -65, 180, 65]);
+    assert.deepEqual(result[0].pageSize, 500);
   });
 
   // Branch: layer has an NRT conceptId → returns two-element array (STD + NRT)
@@ -491,10 +503,10 @@ describe('getParamsForGranuleRequest', () => {
       ],
     };
     const result = getParamsForGranuleRequest(def, date, CRS.GEOGRAPHIC);
-    expect(result).toHaveLength(2);
+    assert.equal(result.length, 2);
     // NRT-sorted first entry returns the NRT shortName (with _NRT stripped) and the NRT shortName
-    expect(result[0].shortName).toEqual('MOD09GA'); // _NRT stripped
-    expect(result[1].shortName).toEqual('MOD09GA_NRT');
+    assert.deepEqual(result[0].shortName, 'MOD09GA'); // _NRT stripped
+    assert.deepEqual(result[1].shortName, 'MOD09GA_NRT');
   });
 
   // Branch: ARCTIC projection → correct bbox
@@ -505,7 +517,7 @@ describe('getParamsForGranuleRequest', () => {
       conceptIds: [{ type: 'STD', shortName: 'MOD09GA' }],
     };
     const result = getParamsForGranuleRequest(def, date, CRS.ARCTIC);
-    expect(result[0].bbox).toEqual([-180, 65, 180, 90]);
+    assert.deepEqual(result[0].bbox, [-180, 65, 180, 90]);
   });
 
   // Branch: ANTARCTIC projection → correct bbox
@@ -516,7 +528,7 @@ describe('getParamsForGranuleRequest', () => {
       conceptIds: [{ type: 'STD', shortName: 'MOD09GA' }],
     };
     const result = getParamsForGranuleRequest(def, date, CRS.ANTARCTIC);
-    expect(result[0].bbox).toEqual([-180, -90, 180, -65]);
+    assert.deepEqual(result[0].bbox, [-180, -90, 180, -65]);
   });
 
   // Branch: WEB_MERCATOR projection → correct bbox
@@ -527,7 +539,7 @@ describe('getParamsForGranuleRequest', () => {
       conceptIds: [{ type: 'STD', shortName: 'MOD09GA' }],
     };
     const result = getParamsForGranuleRequest(def, date, CRS.WEB_MERCATOR);
-    expect(result[0].bbox).toEqual([-180, -65, 180, 65]);
+    assert.deepEqual(result[0].bbox, [-180, -65, 180, 65]);
   });
 
   it('returns undefined shortName when conceptIds entries have no shortName', () => {
@@ -537,7 +549,7 @@ describe('getParamsForGranuleRequest', () => {
       conceptIds: [{ type: 'STD' }], // valid array so .filter() works, but no shortName property
     };
     const result = getParamsForGranuleRequest(def, date, CRS.GEOGRAPHIC);
-    expect(result[0].shortName).toBeUndefined();
+    assert.equal(result[0].shortName, undefined);
   });
 });
 
@@ -547,8 +559,8 @@ describe('getParamsForGranuleRequest', () => {
 describe('granuleFootprint', () => {
   // Minimal OpenLayers map mock
   const createMapMock = () => ({
-    addLayer: jest.fn(),
-    removeLayer: jest.fn(),
+    addLayer: mock.fn(),
+    removeLayer: mock.fn(),
   });
 
   const points = singleTransformedGranule.polygon;
@@ -559,7 +571,7 @@ describe('granuleFootprint', () => {
       const map = createMapMock();
       const { addFootprint } = granuleFootprint(map, false);
       addFootprint(points, dateStr);
-      expect(map.addLayer).toHaveBeenCalledTimes(1);
+      assert.equal(map.addLayer.mock.callCount(), 1);
     });
 
     it('addFootprint is a no-op when called a second time with the same date (already drawn)', () => {
@@ -568,7 +580,7 @@ describe('granuleFootprint', () => {
       addFootprint(points, dateStr);
       addFootprint(points, dateStr); // second call → currentGranule[date] already true
       // addLayer should only be called once
-      expect(map.addLayer).toHaveBeenCalledTimes(1);
+      assert.equal(map.addLayer.mock.callCount(), 1);
     });
 
     // Branch: !points → removeFootprint is called
@@ -576,8 +588,8 @@ describe('granuleFootprint', () => {
       const map = createMapMock();
       const { addFootprint } = granuleFootprint(map, false);
       addFootprint(null, dateStr);
-      expect(map.removeLayer).toHaveBeenCalled();
-      expect(map.addLayer).not.toHaveBeenCalled();
+      assert.ok(map.removeLayer.mock.callCount() > 0);
+      assert.equal(map.addLayer.mock.callCount(), 0);
     });
 
     // Branch: !date → removeFootprint is called
@@ -585,26 +597,26 @@ describe('granuleFootprint', () => {
       const map = createMapMock();
       const { addFootprint } = granuleFootprint(map, false);
       addFootprint(points, null);
-      expect(map.removeLayer).toHaveBeenCalled();
-      expect(map.addLayer).not.toHaveBeenCalled();
+      assert.ok(map.removeLayer.mock.callCount() > 0);
+      assert.equal(map.addLayer.mock.callCount(), 0);
     });
 
     it('updateFootprint removes the old footprint and draws a new one', () => {
       const map = createMapMock();
       const { updateFootprint } = granuleFootprint(map, false);
       updateFootprint(points, dateStr);
-      expect(map.removeLayer).toHaveBeenCalled();
-      expect(map.addLayer).toHaveBeenCalledTimes(1);
+      assert.ok(map.removeLayer.mock.callCount() > 0);
+      assert.equal(map.addLayer.mock.callCount(), 1);
     });
   });
 
   describe('mobile mode', () => {
     beforeEach(() => {
-      jest.useFakeTimers();
+      useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      mock.timers.reset();
     });
 
     // Branch: initialIsMobile = true → uses debouncedDrawFootprint
@@ -613,19 +625,19 @@ describe('granuleFootprint', () => {
       const { addFootprint } = granuleFootprint(map, true);
       addFootprint(points, dateStr);
       // Before debounce fires, addLayer should NOT have been called yet
-      expect(map.addLayer).not.toHaveBeenCalled();
+      assert.equal(map.addLayer.mock.callCount(), 0);
       // Advance timers past the 850ms debounce
-      jest.advanceTimersByTime(900);
-      expect(map.addLayer).toHaveBeenCalledTimes(1);
+      mock.timers.tick(900);
+      assert.equal(map.addLayer.mock.callCount(), 1);
     });
 
     it('updateFootprint debounces drawing on mobile', () => {
       const map = createMapMock();
       const { updateFootprint } = granuleFootprint(map, true);
       updateFootprint(points, dateStr);
-      expect(map.addLayer).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(900);
-      expect(map.addLayer).toHaveBeenCalledTimes(1);
+      assert.equal(map.addLayer.mock.callCount(), 0);
+      mock.timers.tick(900);
+      assert.equal(map.addLayer.mock.callCount(), 1);
     });
   });
 });

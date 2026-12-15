@@ -1,3 +1,6 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertMatches } from '#test/assert';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import {
@@ -76,7 +79,7 @@ describe('Date timescale changes', () => {
         type: CHANGE_TIME_SCALE,
         value: interval,
       };
-      expect(changeTimeScale(interval)).toEqual(expectedAction);
+      assert.deepEqual(changeTimeScale(interval), expectedAction);
     },
   );
 
@@ -87,7 +90,7 @@ describe('Date timescale changes', () => {
         type: UPDATE_APP_NOW,
         value: mockDate,
       };
-      expect(updateAppNow(mockDate)).toEqual(expectedAction);
+      assert.deepEqual(updateAppNow(mockDate), expectedAction);
     },
   );
 
@@ -122,8 +125,8 @@ describe('Date timescale changes', () => {
         proj: { id: 'geographic' },
       });
       store.dispatch(selectDate(mockDate));
-      expect(store.getActions()[0]).toEqual(expectedFirst);
-      expect(store.getActions()[1]).toEqual(expectedSecond);
+      assert.deepEqual(store.getActions()[0], expectedFirst);
+      assert.deepEqual(store.getActions()[1], expectedSecond);
     },
   );
 
@@ -159,8 +162,8 @@ describe('Date timescale changes', () => {
         proj: { id: 'geographic' },
       });
       store.dispatch(selectDate(mockDate));
-      expect(store.getActions()[0]).toEqual(expectedFirst);
-      expect(store.getActions()[1]).toEqual(expectedSecond);
+      assert.deepEqual(store.getActions()[0], expectedFirst);
+      assert.deepEqual(store.getActions()[1], expectedSecond);
     },
   );
 
@@ -190,8 +193,8 @@ describe('Date timescale changes', () => {
       });
       store.dispatch(selectDate(mockDate));
       const actions = store.getActions();
-      expect(actions.length).toBe(1);
-      expect(actions[0].type).toEqual(SELECT_DATE);
+      assert.equal(actions.length, 1);
+      assert.deepEqual(actions[0].type, SELECT_DATE);
     },
   );
 
@@ -210,8 +213,8 @@ describe('Date timescale changes', () => {
         delta,
       };
       store.dispatch(changeCustomInterval(delta, customInterval));
-      expect(store.getActions()[0]).toEqual(expectedFirst);
-      expect(store.getActions()[1]).toEqual(expectedSecond);
+      assert.deepEqual(store.getActions()[0], expectedFirst);
+      assert.deepEqual(store.getActions()[1], expectedSecond);
     },
   );
 
@@ -229,8 +232,8 @@ describe('Date timescale changes', () => {
         autoSelected: true,
       };
       store.dispatch(changeAutoInterval(true));
-      expect(store.getActions()[0]).toEqual(expectedFirst);
-      expect(store.getActions()[1]).toEqual(expectedSecond);
+      assert.deepEqual(store.getActions()[0], expectedFirst);
+      assert.deepEqual(store.getActions()[1], expectedSecond);
     },
   );
 
@@ -250,8 +253,9 @@ describe('Date timescale changes', () => {
         customSelected: true,
       };
       store.dispatch(selectInterval(delta, interval, true));
-      expect(store.getActions()[0]).toEqual(expectedFirst);
-      expect(store.getActions()[1]).toEqual(expectedSecond);
+      assert.deepEqual(store.getActions()[0], expectedFirst);
+      // autoSelected is undefined here; like toEqual, ignore undefined properties.
+      assertMatches(store.getActions()[1], expectedSecond);
     },
   );
 
@@ -265,27 +269,27 @@ describe('Date timescale changes', () => {
       });
       store.dispatch(selectInterval(delta, interval, false, true));
       const second = store.getActions()[1];
-      expect(second.autoSelected).toBe(true);
-      expect(second.customSelected).toBe(false);
+      assert.equal(second.autoSelected, true);
+      assert.equal(second.customSelected, false);
     },
   );
 });
 
 test('initSecondDate returns INIT_SECOND_DATE action [date-action-init-second-date]', () => {
-  expect(initSecondDate()).toEqual({ type: INIT_SECOND_DATE });
+  assert.deepEqual(initSecondDate(), { type: INIT_SECOND_DATE });
 });
 
 test('clearPreload returns CLEAR_PRELOAD action [date-action-clear-preload]', () => {
-  expect(clearPreload()).toEqual({ type: CLEAR_PRELOAD });
+  assert.deepEqual(clearPreload(), { type: CLEAR_PRELOAD });
 });
 
 test('setArrowUp returns ARROW_UP action [date-action-arrow-up]', () => {
-  expect(setArrowUp()).toEqual({ type: ARROW_UP });
+  assert.deepEqual(setArrowUp(), { type: ARROW_UP });
 });
 
 test('setPreload returns SET_PRELOAD action with preloaded and lastPreloadDate [date-action-set-preload]', () => {
   const lastPreloadDate = new Date('2022-06-01');
-  expect(setPreload(true, lastPreloadDate)).toEqual({
+  assert.deepEqual(setPreload(true, lastPreloadDate), {
     type: SET_PRELOAD,
     preloaded: true,
     lastPreloadDate,
@@ -293,7 +297,7 @@ test('setPreload returns SET_PRELOAD action with preloaded and lastPreloadDate [
 });
 
 test('toggleCustomModal returns TOGGLE_CUSTOM_MODAL with open and toggleBy [date-action-toggle-modal]', () => {
-  expect(toggleCustomModal(true, 'button')).toEqual({
+  assert.deepEqual(toggleCustomModal(true, 'button'), {
     type: TOGGLE_CUSTOM_MODAL,
     value: true,
     toggleBy: 'button',
@@ -301,7 +305,7 @@ test('toggleCustomModal returns TOGGLE_CUSTOM_MODAL with open and toggleBy [date
 });
 
 test('toggleCustomModal returns TOGGLE_CUSTOM_MODAL with false [date-action-toggle-modal-false]', () => {
-  expect(toggleCustomModal(false, 'outside')).toEqual({
+  assert.deepEqual(toggleCustomModal(false, 'outside'), {
     type: TOGGLE_CUSTOM_MODAL,
     value: false,
     toggleBy: 'outside',
@@ -314,8 +318,8 @@ test('setArrowDown dispatches CLEAR_PRELOAD and ARROW_DOWN when direction change
   });
   store.dispatch(setArrowDown('right'));
   const actions = store.getActions();
-  expect(actions[0]).toEqual({ type: CLEAR_PRELOAD });
-  expect(actions[1]).toEqual({ type: ARROW_DOWN, value: 'right' });
+  assert.deepEqual(actions[0], { type: CLEAR_PRELOAD });
+  assert.deepEqual(actions[1], { type: ARROW_DOWN, value: 'right' });
 });
 
 test('setArrowDown dispatches only ARROW_DOWN when direction is unchanged [date-action-arrow-down-same]', () => {
@@ -324,8 +328,8 @@ test('setArrowDown dispatches only ARROW_DOWN when direction is unchanged [date-
   });
   store.dispatch(setArrowDown('right'));
   const actions = store.getActions();
-  expect(actions.length).toBe(1);
-  expect(actions[0]).toEqual({ type: ARROW_DOWN, value: 'right' });
+  assert.equal(actions.length, 1);
+  assert.deepEqual(actions[0], { type: ARROW_DOWN, value: 'right' });
 });
 
 test('setArrowDown dispatches only ARROW_DOWN when direction is null [date-action-arrow-down-null]', () => {
@@ -334,8 +338,8 @@ test('setArrowDown dispatches only ARROW_DOWN when direction is null [date-actio
   });
   store.dispatch(setArrowDown(null));
   const actions = store.getActions();
-  expect(actions.length).toBe(1);
-  expect(actions[0]).toEqual({ type: ARROW_DOWN, value: null });
+  assert.equal(actions.length, 1);
+  assert.deepEqual(actions[0], { type: ARROW_DOWN, value: null });
 });
 
 test('triggerTodayButton dispatches SELECT_DATE when selectedDate differs from appNow [date-action-today-button]', () => {
@@ -355,8 +359,8 @@ test('triggerTodayButton dispatches SELECT_DATE when selectedDate differs from a
   });
   store.dispatch(triggerTodayButton());
   const actions = store.getActions();
-  expect(actions.length).toBe(1);
-  expect(actions[0]).toEqual({
+  assert.equal(actions.length, 1);
+  assert.deepEqual(actions[0], {
     type: SELECT_DATE,
     activeString: 'selected',
     value: appNow,
@@ -378,7 +382,7 @@ test('triggerTodayButton does not dispatch when selectedDate equals appNow [date
     layers: { active: { layers: [] } },
   });
   store.dispatch(triggerTodayButton());
-  expect(store.getActions().length).toBe(0);
+  assert.equal(store.getActions().length, 0);
 });
 
 test('triggerTodayButton uses selectedB when isCompareA is false [date-action-today-button-b]', () => {
@@ -398,8 +402,8 @@ test('triggerTodayButton uses selectedB when isCompareA is false [date-action-to
   });
   store.dispatch(triggerTodayButton());
   const actions = store.getActions();
-  expect(actions.length).toBe(1);
-  expect(actions[0]).toEqual({
+  assert.equal(actions.length, 1);
+  assert.deepEqual(actions[0], {
     type: SELECT_DATE,
     activeString: 'selectedB',
     value: appNow,

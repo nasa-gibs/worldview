@@ -1,35 +1,46 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertChecked, assertHasAttribute, assertInDocument, assertNotChecked } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../util/checkbox', () => {
-  function MockCheckbox({
-    id, checked, onCheck, label,
-  }) {
-    return (
-      <label htmlFor={id}>
-        <input
-          id={id}
-          type="checkbox"
-          checked={checked}
-          onChange={onCheck}
-          data-testid={`checkbox-${id}`}
-        />
-        {label}
-      </label>
-    );
-  }
-  return MockCheckbox;
+mock.module('../../util/checkbox', {
+  cache: true,
+  exports: {
+    default: (() => {
+      function MockCheckbox({
+        id, checked, onCheck, label,
+      }) {
+        return (
+          <label htmlFor={id}>
+            <input
+              id={id}
+              type="checkbox"
+              checked={checked}
+              onChange={onCheck}
+              data-testid={`checkbox-${id}`}
+            />
+            {label}
+          </label>
+        );
+      }
+      return MockCheckbox;
+    })(),
+  },
 });
-jest.mock('../../../modules/settings/util', () => ({
-  checkTemperatureUnitConversion: jest.fn(() => ({
-    needsConversion: false,
-    legendTempUnit: null,
-  })),
-  convertPaletteValue: jest.fn((v) => v),
-}));
+mock.module('../../../modules/settings/util', {
+  cache: true,
+  exports: {
+    checkTemperatureUnitConversion: mock.fn(() => ({
+      needsConversion: false,
+      legendTempUnit: null,
+    })),
+    convertPaletteValue: mock.fn((v) => v),
+  },
+});
 
-import PaletteThreshold from './palette-threshold';
+const { default: PaletteThreshold } = require('./palette-threshold');
 
 const legend = {
   refs: ['ref0', 'ref1', 'ref2', 'ref3', 'ref4'],
@@ -48,7 +59,7 @@ const palette = {
 const defaultProps = {
   legend,
   palette,
-  setRange: jest.fn(),
+  setRange: mock.fn(),
   min: 0,
   max: 4,
   start: 0,
@@ -83,67 +94,67 @@ const renderThreshold = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('PaletteThreshold', () => {
   describe('layout', () => {
     it('renders the Thresholds heading', () => {
       renderThreshold();
-      expect(screen.getByText('Thresholds')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Thresholds'));
     });
 
     it('renders Squash Palette checkbox', () => {
       renderThreshold();
-      expect(screen.getByText('Squash Palette')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Squash Palette'));
     });
 
     it('renders Clip Palette checkbox', () => {
       renderThreshold();
-      expect(screen.getByText('Clip Palette')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Clip Palette'));
     });
 
     it('renders two range inputs (min and max sliders)', () => {
       renderThreshold();
-      expect(screen.getAllByRole('slider')).toHaveLength(2);
+      assert.equal(screen.getAllByRole('slider').length, 2);
     });
   });
 
   describe('squash checkbox', () => {
     it('renders unchecked when squashed is false', () => {
       renderThreshold({ squashed: false });
-      expect(screen.getByTestId('checkbox-wv-squash-button-check0')).not.toBeChecked();
+      assertNotChecked(screen.getByTestId('checkbox-wv-squash-button-check0'));
     });
 
     it('renders checked when squashed is true', () => {
       renderThreshold({ squashed: true });
-      expect(screen.getByTestId('checkbox-wv-squash-button-check0')).toBeChecked();
+      assertChecked(screen.getByTestId('checkbox-wv-squash-button-check0'));
     });
 
     it('calls setRange when squash checkbox is toggled', () => {
-      const setRange = jest.fn();
+      const setRange = mock.fn();
       renderThreshold({ setRange });
       fireEvent.click(screen.getByTestId('checkbox-wv-squash-button-check0'));
-      expect(setRange).toHaveBeenCalled();
+      assert.ok(setRange.mock.callCount() > 0);
     });
   });
 
   describe('clip (noclip) checkbox', () => {
     it('renders checked (Clip active) when noclipped is false', () => {
       renderThreshold({ noclipped: false });
-      expect(screen.getByTestId('checkbox-wv-clip-button-check0')).toBeChecked();
+      assertChecked(screen.getByTestId('checkbox-wv-clip-button-check0'));
     });
 
     it('renders unchecked when noclipped is true', () => {
       renderThreshold({ noclipped: true });
-      expect(screen.getByTestId('checkbox-wv-clip-button-check0')).not.toBeChecked();
+      assertNotChecked(screen.getByTestId('checkbox-wv-clip-button-check0'));
     });
 
     it('calls setRange when clip checkbox is toggled', () => {
-      const setRange = jest.fn();
+      const setRange = mock.fn();
       renderThreshold({ setRange });
       fireEvent.click(screen.getByTestId('checkbox-wv-clip-button-check0'));
-      expect(setRange).toHaveBeenCalled();
+      assert.ok(setRange.mock.callCount() > 0);
     });
   });
 
@@ -151,52 +162,52 @@ describe('PaletteThreshold', () => {
     it('start slider has name="min"', () => {
       renderThreshold();
       const sliders = screen.getAllByRole('slider');
-      expect(sliders[0]).toHaveAttribute('name', 'min');
+      assertHasAttribute(sliders[0], 'name', 'min');
     });
 
     it('end slider has name="max"', () => {
       renderThreshold();
       const sliders = screen.getAllByRole('slider');
-      expect(sliders[1]).toHaveAttribute('name', 'max');
+      assertHasAttribute(sliders[1], 'name', 'max');
     });
 
     it('calls debounced setRange when start slider changes to a new value', () => {
-      jest.useFakeTimers();
-      const setRange = jest.fn();
+      useFakeTimers();
+      const setRange = mock.fn();
       renderThreshold({ setRange, start: 0, end: 4 });
       const sliders = screen.getAllByRole('slider');
       fireEvent.change(sliders[0], { target: { value: '1' } });
-      jest.runAllTimers();
-      expect(setRange).toHaveBeenCalled();
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assert.ok(setRange.mock.callCount() > 0);
+      mock.timers.reset();
     });
 
     it('calls debounced setRange when end slider changes to a new value', () => {
-      jest.useFakeTimers();
-      const setRange = jest.fn();
+      useFakeTimers();
+      const setRange = mock.fn();
       renderThreshold({ setRange, start: 0, end: 4 });
       const sliders = screen.getAllByRole('slider');
       fireEvent.change(sliders[1], { target: { value: '3' } });
-      jest.runAllTimers();
-      expect(setRange).toHaveBeenCalled();
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assert.ok(setRange.mock.callCount() > 0);
+      mock.timers.reset();
     });
   });
 
   describe('label display', () => {
     it('renders the start tooltip label with units appended', () => {
       renderThreshold({ start: 0, end: 4 });
-      expect(screen.getByText('0°C K')).toBeInTheDocument();
+      assertInDocument(screen.getByText('0°C K'));
     });
 
     it('renders the end tooltip label with units appended', () => {
       renderThreshold({ start: 0, end: 4 });
-      expect(screen.getByText('100°C K')).toBeInTheDocument();
+      assertInDocument(screen.getByText('100°C K'));
     });
 
     it('appends units to non-zero start label', () => {
       renderThreshold({ start: 1, end: 4 });
-      expect(screen.getByText('25°C K')).toBeInTheDocument();
+      assertInDocument(screen.getByText('25°C K'));
     });
   });
 });

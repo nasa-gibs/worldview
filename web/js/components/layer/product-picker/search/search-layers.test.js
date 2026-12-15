@@ -1,24 +1,42 @@
-/* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks } from '#test/mock';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import SearchLayers from './search-layers';
 
-jest.mock('@elastic/react-search-ui', () => ({
-  withSearch: () => (Component) => Component,
-}));
+mock.module('@elastic/react-search-ui', {
+  cache: true,
+  exports: {
+    withSearch: () => (Component) => Component,
+  },
+});
+mock.module('./search-layers-list', {
+  cache: true,
+  exports: {
+    default: () => (
+      <div data-testid="search-layer-list" />
+    ),
+  },
+});
+mock.module('./facets', {
+  cache: true,
+  exports: {
+    default: () => (
+      <div data-testid="facets" />
+    ),
+  },
+});
+mock.module('./layer-metadata-detail', {
+  cache: true,
+  exports: {
+    default: ({ layer }) => (
+      <div data-testid="layer-metadata-detail" data-layer-id={layer && layer.id} />
+    ),
+  },
+});
 
-jest.mock('./search-layers-list', () => () => (
-  <div data-testid="search-layer-list" />
-));
-
-jest.mock('./facets', () => () => (
-  <div data-testid="facets" />
-));
-
-jest.mock('./layer-metadata-detail', () => ({ layer }) => (
-  <div data-testid="layer-metadata-detail" data-layer-id={layer && layer.id} />
-));
+const { default: SearchLayers } = require('./search-layers');
 
 const mockConfigureStore = configureStore([]);
 
@@ -51,7 +69,7 @@ function renderComponent(ownProps = {}, stateOverrides = {}) {
     },
   };
   const store = mockConfigureStore(state);
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
 
   const { results = [], facets = {} } = ownProps;
 
@@ -65,7 +83,7 @@ function renderComponent(ownProps = {}, stateOverrides = {}) {
 
 describe('SearchLayers', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   // ─── Facets — always rendered ─────────────────────────────────────────────
@@ -73,7 +91,7 @@ describe('SearchLayers', () => {
   describe('Facets visibility', () => {
     it('always renders Facets regardless of other props', () => {
       const { getByTestId } = renderComponent();
-      expect(getByTestId('facets')).toBeTruthy();
+      assert.ok(getByTestId('facets'));
     });
 
     it('renders Facets even when mobile and showFacets is false', () => {
@@ -84,7 +102,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(getByTestId('facets')).toBeTruthy();
+      assert.ok(getByTestId('facets'));
     });
   });
 
@@ -93,12 +111,12 @@ describe('SearchLayers', () => {
   describe('showListAndDetails — desktop always shows list', () => {
     it('renders the layer list on desktop (isMobile=false)', () => {
       const { getByTestId } = renderComponent();
-      expect(getByTestId('search-layer-list')).toBeTruthy();
+      assert.ok(getByTestId('search-layer-list'));
     });
 
     it('renders .layer-list-detail-container on desktop', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.layer-list-detail-container')).toBeTruthy();
+      assert.ok(container.querySelector('.layer-list-detail-container'));
     });
   });
 
@@ -112,7 +130,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: true },
         },
       );
-      expect(queryByTestId('search-layer-list')).toBeNull();
+      assert.equal(queryByTestId('search-layer-list'), null);
     });
 
     it('shows list when mobile but showMobileFacets is false', () => {
@@ -124,7 +142,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(getByTestId('search-layer-list')).toBeTruthy();
+      assert.ok(getByTestId('search-layer-list'));
     });
 
     it('hides list when mobile and width > medium (desktop-width but isMobile=true)', () => {
@@ -139,7 +157,7 @@ describe('SearchLayers', () => {
         },
       );
       // showFacets=(1200>960 && !true)||false = false, showListAndDetails=!false=true
-      expect(getByTestId('search-layer-list')).toBeTruthy();
+      assert.ok(getByTestId('search-layer-list'));
     });
   });
 
@@ -155,7 +173,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(queryByTestId('layer-metadata-detail')).toBeNull();
+      assert.equal(queryByTestId('layer-metadata-detail'), null);
     });
 
     it('does not render detail panel even with results when no selectedLayer and smallView', () => {
@@ -166,7 +184,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(container.querySelector('.layer-detail-container')).toBeNull();
+      assert.equal(container.querySelector('.layer-detail-container'), null);
     });
   });
 
@@ -179,7 +197,7 @@ describe('SearchLayers', () => {
         { results: [selectedLayer] },
         { productPicker: { selectedLayer, showMobileFacets: false } },
       );
-      expect(getByTestId('layer-metadata-detail')).toBeTruthy();
+      assert.ok(getByTestId('layer-metadata-detail'));
     });
 
     it('passes the selectedLayer to LayerMetadataDetail', () => {
@@ -188,7 +206,7 @@ describe('SearchLayers', () => {
         { results: [selectedLayer] },
         { productPicker: { selectedLayer, showMobileFacets: false } },
       );
-      expect(getByTestId('layer-metadata-detail').dataset.layerId).toBe('my-layer');
+      assert.equal(getByTestId('layer-metadata-detail').dataset.layerId, 'my-layer');
     });
   });
 
@@ -201,12 +219,12 @@ describe('SearchLayers', () => {
         { results: [] },
         { productPicker: { selectedLayer, showMobileFacets: false } },
       );
-      expect(queryByTestId('layer-metadata-detail')).toBeNull();
+      assert.equal(queryByTestId('layer-metadata-detail'), null);
     });
 
     it('does not render detail panel when results empty and no selectedLayer', () => {
       const { queryByTestId } = renderComponent({ results: [] });
-      expect(queryByTestId('layer-metadata-detail')).toBeNull();
+      assert.equal(queryByTestId('layer-metadata-detail'), null);
     });
   });
 
@@ -224,7 +242,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(getByTestId('layer-metadata-detail')).toBeTruthy();
+      assert.ok(getByTestId('layer-metadata-detail'));
     });
   });
 
@@ -235,7 +253,7 @@ describe('SearchLayers', () => {
       // width=1200, medium=960, isMobile=false → showFacets=true
       // desktop → showListAndDetails=true (always)
       const { getByTestId } = renderComponent();
-      expect(getByTestId('search-layer-list')).toBeTruthy();
+      assert.ok(getByTestId('search-layer-list'));
     });
 
     it('showFacets=false when width <= medium and not mobile and showMobileFacets=false', () => {
@@ -248,7 +266,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: false },
         },
       );
-      expect(getByTestId('search-layer-list')).toBeTruthy();
+      assert.ok(getByTestId('search-layer-list'));
     });
 
     it('showFacets=true via showMobileFacets even when mobile and width<medium', () => {
@@ -260,7 +278,7 @@ describe('SearchLayers', () => {
           productPicker: { selectedLayer: null, showMobileFacets: true },
         },
       );
-      expect(queryByTestId('search-layer-list')).toBeNull();
+      assert.equal(queryByTestId('search-layer-list'), null);
     });
   });
 
@@ -269,12 +287,12 @@ describe('SearchLayers', () => {
   describe('container structure', () => {
     it('renders the search-layers-container div', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.search-layers-container')).toBeTruthy();
+      assert.ok(container.querySelector('.search-layers-container'));
     });
 
     it('renders .layer-list-container.search inside the detail container', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.layer-list-container.search')).toBeTruthy();
+      assert.ok(container.querySelector('.layer-list-container.search'));
     });
   });
 });

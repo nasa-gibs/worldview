@@ -1,4 +1,6 @@
-import { productPickerReducer, getInitialState } from './reducers';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks } from '#test/mock';
 import {
   SAVE_SEARCH_STATE,
   INIT_STATE,
@@ -20,9 +22,14 @@ import {
   RESET_STATE,
 } from './constants';
 
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}), { virtual: true });
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+
+const { productPickerReducer, getInitialState } = require('./reducers');
 
 const baseState = {
   mode: 'category',
@@ -45,16 +52,15 @@ describe('getInitialState', () => {
       categories: { science: {}, hazards: {} },
       categoryGroupOrder: ['science', 'hazards'],
     });
-    expect(result.categoryType).toBe('science');
+    assert.equal(result.categoryType, 'science');
   });
 
   it('throws when categories length does not match categoryGroupOrder length', () => {
-    expect(() =>
+    assert.throws(() =>
       getInitialState({
         categories: { science: {} },
         categoryGroupOrder: ['science', 'hazards'],
-      }),
-    ).toThrow('Number of category groups did not match defined category group order.');
+      }), /Number of category groups did not match defined category group order\./);
   });
 
   it('returns productPickerState base properties', () => {
@@ -62,15 +68,15 @@ describe('getInitialState', () => {
       categories: { science: {} },
       categoryGroupOrder: ['science'],
     });
-    expect(result.mode).toBe('category');
-    expect(result.filters).toEqual([]);
-    expect(result.recentLayers).toEqual([]);
+    assert.equal(result.mode, 'category');
+    assert.deepEqual(result.filters, []);
+    assert.deepEqual(result.recentLayers, []);
   });
 });
 
 describe('productPickerReducer', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     getInitialState({
       categories: { science: {}, hazards: {} },
       categoryGroupOrder: ['science', 'hazards'],
@@ -79,13 +85,13 @@ describe('productPickerReducer', () => {
 
   it('returns default state when no action matches', () => {
     const result = productPickerReducer(baseState, { type: '@@INIT' });
-    expect(result).toEqual(baseState);
+    assert.deepEqual(result, baseState);
   });
 
   it('returns initial productPickerState when called with undefined state', () => {
     const result = productPickerReducer(undefined, { type: '@@INIT' });
-    expect(result.mode).toBe('category');
-    expect(result.filters).toEqual([]);
+    assert.equal(result.mode, 'category');
+    assert.deepEqual(result.filters, []);
   });
 
   describe('INIT_STATE', () => {
@@ -97,8 +103,8 @@ describe('productPickerReducer', () => {
         searchConfig,
         projection: 'geographic',
       });
-      expect(result.searchConfig).toBe(searchConfig);
-      expect(result.mode).toBe('search');
+      assert.equal(result.searchConfig, searchConfig);
+      assert.equal(result.mode, 'search');
     });
 
     it('sets mode to "category" for geographic projection when mode is empty', () => {
@@ -108,7 +114,7 @@ describe('productPickerReducer', () => {
         searchConfig: {},
         projection: 'geographic',
       });
-      expect(result.mode).toBe('category');
+      assert.equal(result.mode, 'category');
     });
 
     it('sets mode to "measurements" for non-geographic projection when mode is empty', () => {
@@ -118,7 +124,7 @@ describe('productPickerReducer', () => {
         searchConfig: {},
         projection: 'arctic',
       });
-      expect(result.mode).toBe('measurements');
+      assert.equal(result.mode, 'measurements');
     });
   });
 
@@ -133,9 +139,9 @@ describe('productPickerReducer', () => {
         searchTerm,
         searchConfig,
       });
-      expect(result.filters).toBe(filters);
-      expect(result.searchTerm).toBe(searchTerm);
-      expect(result.searchConfig).toBe(searchConfig);
+      assert.equal(result.filters, filters);
+      assert.equal(result.searchTerm, searchTerm);
+      assert.equal(result.searchConfig, searchConfig);
     });
   });
 
@@ -145,7 +151,7 @@ describe('productPickerReducer', () => {
         type: COLLAPSE_FACET,
         field: 'category',
       });
-      expect(result.collapsedFacets.category).toBe(true);
+      assert.equal(result.collapsedFacets.category, true);
     });
 
     it('toggles a facet field to false when previously true', () => {
@@ -154,7 +160,7 @@ describe('productPickerReducer', () => {
         type: COLLAPSE_FACET,
         field: 'category',
       });
-      expect(result.collapsedFacets.category).toBe(false);
+      assert.equal(result.collapsedFacets.category, false);
     });
 
     it('toggles a facet field to true when previously false', () => {
@@ -163,7 +169,7 @@ describe('productPickerReducer', () => {
         type: COLLAPSE_FACET,
         field: 'category',
       });
-      expect(result.collapsedFacets.category).toBe(true);
+      assert.equal(result.collapsedFacets.category, true);
     });
   });
 
@@ -173,12 +179,12 @@ describe('productPickerReducer', () => {
         type: SELECT_CATEGORY_TYPE,
         value: 'hazards',
       });
-      expect(result.mode).toBe('category');
-      expect(result.categoryType).toBe('hazards');
-      expect(result.category).toBeNull();
-      expect(result.selectedLayer).toBeNull();
-      expect(result.selectedMeasurement).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.mode, 'category');
+      assert.equal(result.categoryType, 'hazards');
+      assert.equal(result.category, null);
+      assert.equal(result.selectedLayer, null);
+      assert.equal(result.selectedMeasurement, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
   });
 
@@ -189,8 +195,8 @@ describe('productPickerReducer', () => {
         type: SELECT_MEASUREMENT,
         value: 'temperature',
       });
-      expect(result.selectedMeasurement).toBe('temperature');
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.selectedMeasurement, 'temperature');
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
 
     it('sets selectedMeasurement to null when value matches current (toggle off)', () => {
@@ -199,8 +205,8 @@ describe('productPickerReducer', () => {
         type: SELECT_MEASUREMENT,
         value: 'aerosol',
       });
-      expect(result.selectedMeasurement).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.selectedMeasurement, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
   });
 
@@ -210,7 +216,7 @@ describe('productPickerReducer', () => {
         type: SELECT_SOURCE,
         value: 3,
       });
-      expect(result.selectedMeasurementSourceIndex).toBe(3);
+      assert.equal(result.selectedMeasurementSourceIndex, 3);
     });
   });
 
@@ -220,7 +226,7 @@ describe('productPickerReducer', () => {
         type: SELECT_LAYER,
         value: 'MODIS_Terra_CorrectedReflectance_TrueColor',
       });
-      expect(result.selectedLayer).toBe('MODIS_Terra_CorrectedReflectance_TrueColor');
+      assert.equal(result.selectedLayer, 'MODIS_Terra_CorrectedReflectance_TrueColor');
     });
   });
 
@@ -231,9 +237,9 @@ describe('productPickerReducer', () => {
         type: SHOW_MEASUREMENTS,
         value: { category, selectedMeasurement: 'aerosol' },
       });
-      expect(result.mode).toBe('measurements');
-      expect(result.category).toBe(category);
-      expect(result.selectedMeasurement).toBe('aerosol');
+      assert.equal(result.mode, 'measurements');
+      assert.equal(result.category, category);
+      assert.equal(result.selectedMeasurement, 'aerosol');
     });
   });
 
@@ -246,12 +252,12 @@ describe('productPickerReducer', () => {
         selectedMeasurementSourceIndex: 2,
       };
       const result = productPickerReducer(state, { type: TOGGLE_SEARCH_MODE });
-      expect(result.mode).toBe('search');
-      expect(result.selectedLayer).toBeNull();
-      expect(result.showMobileFacets).toBe(true);
-      expect(result.category).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
-      expect(result.categoryType).toBe('science');
+      assert.equal(result.mode, 'search');
+      assert.equal(result.selectedLayer, null);
+      assert.equal(result.showMobileFacets, true);
+      assert.equal(result.category, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
+      assert.equal(result.categoryType, 'science');
     });
   });
 
@@ -271,12 +277,12 @@ describe('productPickerReducer', () => {
         type: TOGGLE_FEATURED_TAB,
         config,
       });
-      expect(result.categoryType).toBe('featured');
-      expect(result.category).toBeNull();
-      expect(result.mode).toBe('measurements');
-      expect(result.selectedLayer).toBeNull();
-      expect(result.selectedMeasurement).toBe('aerosol-id');
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.categoryType, 'featured');
+      assert.equal(result.category, null);
+      assert.equal(result.mode, 'measurements');
+      assert.equal(result.selectedLayer, null);
+      assert.equal(result.selectedMeasurement, 'aerosol-id');
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
 
     it('handles missing featured config gracefully', () => {
@@ -284,16 +290,16 @@ describe('productPickerReducer', () => {
         type: TOGGLE_FEATURED_TAB,
         config: {},
       });
-      expect(result.categoryType).toBe('featured');
-      expect(result.selectedMeasurement).toBeUndefined();
+      assert.equal(result.categoryType, 'featured');
+      assert.equal(result.selectedMeasurement, undefined);
     });
   });
 
   describe('TOGGLE_MEASUREMENTS_TAB', () => {
     it('sets mode to "measurements" and categoryType to "measurements"', () => {
       const result = productPickerReducer(baseState, { type: TOGGLE_MEASUREMENTS_TAB });
-      expect(result.mode).toBe('measurements');
-      expect(result.categoryType).toBe('measurements');
+      assert.equal(result.mode, 'measurements');
+      assert.equal(result.categoryType, 'measurements');
     });
   });
 
@@ -304,11 +310,11 @@ describe('productPickerReducer', () => {
         type: TOGGLE_RECENT_LAYERS_TAB,
         recentLayers,
       });
-      expect(result.categoryType).toBe('recent');
-      expect(result.recentLayers).toBe(recentLayers);
-      expect(result.category).toBeNull();
-      expect(result.selectedMeasurement).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.categoryType, 'recent');
+      assert.equal(result.recentLayers, recentLayers);
+      assert.equal(result.category, null);
+      assert.equal(result.selectedMeasurement, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
   });
 
@@ -323,11 +329,11 @@ describe('productPickerReducer', () => {
         selectedMeasurementSourceIndex: 2,
       };
       const result = productPickerReducer(state, { type: TOGGLE_CATEGORY_MODE });
-      expect(result.mode).toBe('category');
-      expect(result.category).toBeNull();
-      expect(result.selectedLayer).toBeNull();
-      expect(result.selectedMeasurement).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.mode, 'category');
+      assert.equal(result.category, null);
+      assert.equal(result.selectedLayer, null);
+      assert.equal(result.selectedMeasurement, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
   });
 
@@ -335,13 +341,13 @@ describe('productPickerReducer', () => {
     it('toggles showMobileFacets from true to false', () => {
       const state = { ...baseState, showMobileFacets: true };
       const result = productPickerReducer(state, { type: TOGGLE_MOBILE_FACETS });
-      expect(result.showMobileFacets).toBe(false);
+      assert.equal(result.showMobileFacets, false);
     });
 
     it('toggles showMobileFacets from false to true', () => {
       const state = { ...baseState, showMobileFacets: false };
       const result = productPickerReducer(state, { type: TOGGLE_MOBILE_FACETS });
-      expect(result.showMobileFacets).toBe(true);
+      assert.equal(result.showMobileFacets, true);
     });
   });
 
@@ -349,7 +355,7 @@ describe('productPickerReducer', () => {
     it('resets recentLayers to empty array', () => {
       const state = { ...baseState, recentLayers: [{ id: 'layer1' }] };
       const result = productPickerReducer(state, { type: CLEAR_RECENT_LAYERS });
-      expect(result.recentLayers).toEqual([]);
+      assert.deepEqual(result.recentLayers, []);
     });
   });
 
@@ -361,7 +367,7 @@ describe('productPickerReducer', () => {
         type: CLEAR_SINGLE_RECENT_LAYER,
         recentLayers,
       });
-      expect(result.recentLayers).toBe(recentLayers);
+      assert.equal(result.recentLayers, recentLayers);
     });
   });
 
@@ -372,14 +378,14 @@ describe('productPickerReducer', () => {
         type: PROJ_SWITCH,
         projection: 'geographic',
       });
-      expect(result.mode).toBe('category');
-      expect(result.categoryType).toBe('science');
-      expect(result.filters).toEqual([]);
-      expect(result.searchTerm).toBe('');
-      expect(result.selectedLayer).toBeNull();
-      expect(result.category).toBeNull();
-      expect(result.selectedMeasurement).toBeNull();
-      expect(result.selectedMeasurementSourceIndex).toBe(0);
+      assert.equal(result.mode, 'category');
+      assert.equal(result.categoryType, 'science');
+      assert.deepEqual(result.filters, []);
+      assert.equal(result.searchTerm, '');
+      assert.equal(result.selectedLayer, null);
+      assert.equal(result.category, null);
+      assert.equal(result.selectedMeasurement, null);
+      assert.equal(result.selectedMeasurementSourceIndex, 0);
     });
 
     it('sets mode to "measurements" for arctic projection', () => {
@@ -388,8 +394,8 @@ describe('productPickerReducer', () => {
         type: PROJ_SWITCH,
         projection: 'arctic',
       });
-      expect(result.mode).toBe('measurements');
-      expect(result.categoryType).toBe('measurements');
+      assert.equal(result.mode, 'measurements');
+      assert.equal(result.categoryType, 'measurements');
     });
 
     it('sets mode to "measurements" for antarctic projection', () => {
@@ -398,8 +404,8 @@ describe('productPickerReducer', () => {
         type: PROJ_SWITCH,
         projection: 'antarctic',
       });
-      expect(result.mode).toBe('measurements');
-      expect(result.categoryType).toBe('measurements');
+      assert.equal(result.mode, 'measurements');
+      assert.equal(result.categoryType, 'measurements');
     });
 
     it('preserves "search" mode when switching projections', () => {
@@ -408,7 +414,7 @@ describe('productPickerReducer', () => {
         type: PROJ_SWITCH,
         projection: 'arctic',
       });
-      expect(result.mode).toBe('search');
+      assert.equal(result.mode, 'search');
     });
   });
 
@@ -422,11 +428,11 @@ describe('productPickerReducer', () => {
         filters: [{ field: 'category' }],
       };
       const result = productPickerReducer(dirtyState, { type: RESET_STATE });
-      expect(result.mode).toBe('category');
-      expect(result.searchTerm).toBe('');
-      expect(result.selectedLayer).toBeUndefined();
-      expect(result.filters).toEqual([]);
-      expect(result.categoryType).toBe('science');
+      assert.equal(result.mode, 'category');
+      assert.equal(result.searchTerm, '');
+      assert.equal(result.selectedLayer, undefined);
+      assert.deepEqual(result.filters, []);
+      assert.equal(result.categoryType, 'science');
     });
   });
 });

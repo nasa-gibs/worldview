@@ -1,10 +1,16 @@
-import setScreenInfo from './actions';
-import { SET_SCREEN_INFO } from './constants';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
 
-jest.mock('react-device-detect', () => ({
-  isMobileOnly: false,
-  isTablet: false,
-}));
+mock.module('react-device-detect', {
+  cache: true,
+  exports: {
+    isMobileOnly: false,
+    isTablet: false,
+  },
+});
+
+const { default: setScreenInfo } = require('./actions');
+const { SET_SCREEN_INFO } = require('./constants');
 
 const reactDeviceDetect = require('react-device-detect');
 
@@ -19,7 +25,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.type).toBe(SET_SCREEN_INFO);
+    assert.equal(result.type, SET_SCREEN_INFO);
   });
 
   it('returns correct screenWidth and screenHeight from window', () => {
@@ -27,8 +33,8 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 800 });
 
     const result = setScreenInfo();
-    expect(result.screenWidth).toBe(1280);
-    expect(result.screenHeight).toBe(800);
+    assert.equal(result.screenWidth, 1280);
+    assert.equal(result.screenHeight, 800);
   });
 
   it('sets isMobileDevice to true when screenWidth < 768', () => {
@@ -36,7 +42,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = setScreenInfo();
-    expect(result.isMobileDevice).toBe(true);
+    assert.equal(result.isMobileDevice, true);
   });
 
   it('sets isMobileDevice to false when screenWidth >= 768 and no mobile flags', () => {
@@ -44,7 +50,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.isMobileDevice).toBe(false);
+    assert.equal(result.isMobileDevice, false);
   });
 
   it('sets isMobileDevice to true when isMobileOnly is true', () => {
@@ -53,7 +59,7 @@ describe('setScreenInfo', () => {
     reactDeviceDetect.isMobileOnly = true;
 
     const result = setScreenInfo();
-    expect(result.isMobileDevice).toBe(true);
+    assert.equal(result.isMobileDevice, true);
   });
 
   it('sets isMobileDevice to true when isTablet is true', () => {
@@ -62,7 +68,7 @@ describe('setScreenInfo', () => {
     reactDeviceDetect.isTablet = true;
 
     const result = setScreenInfo();
-    expect(result.isMobileDevice).toBe(true);
+    assert.equal(result.isMobileDevice, true);
   });
 
   it('sets orientation to portrait when screenHeight > screenWidth', () => {
@@ -70,7 +76,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = setScreenInfo();
-    expect(result.orientation).toBe('portrait');
+    assert.equal(result.orientation, 'portrait');
   });
 
   it('sets orientation to landscape when screenWidth >= screenHeight', () => {
@@ -78,7 +84,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.orientation).toBe('landscape');
+    assert.equal(result.orientation, 'landscape');
   });
 
   it('sets orientation to landscape when screenWidth equals screenHeight', () => {
@@ -86,7 +92,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.orientation).toBe('landscape');
+    assert.equal(result.orientation, 'landscape');
   });
 
   it('sets isMobilePhone from isMobileOnly', () => {
@@ -95,7 +101,7 @@ describe('setScreenInfo', () => {
     reactDeviceDetect.isMobileOnly = true;
 
     const result = setScreenInfo();
-    expect(result.isMobilePhone).toBe(true);
+    assert.equal(result.isMobilePhone, true);
   });
 
   it('sets isMobilePhone to false when isMobileOnly is false', () => {
@@ -103,7 +109,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.isMobilePhone).toBe(false);
+    assert.equal(result.isMobilePhone, false);
   });
 
   it('sets isMobileTablet from isTablet', () => {
@@ -112,7 +118,7 @@ describe('setScreenInfo', () => {
     reactDeviceDetect.isTablet = true;
 
     const result = setScreenInfo();
-    expect(result.isMobileTablet).toBe(true);
+    assert.equal(result.isMobileTablet, true);
   });
 
   it('sets isMobileTablet to false when isTablet is false', () => {
@@ -120,7 +126,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result.isMobileTablet).toBe(false);
+    assert.equal(result.isMobileTablet, false);
   });
 
   it('returns the full action shape', () => {
@@ -128,7 +134,7 @@ describe('setScreenInfo', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = setScreenInfo();
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       type: SET_SCREEN_INFO,
       screenHeight: 768,
       screenWidth: 1024,

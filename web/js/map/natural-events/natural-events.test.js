@@ -1,73 +1,97 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, assertNotContainsEqual, match } from '#test/assert';
+import { clearAllMocks, esModule, mockImplementationOnce, resolves, returns } from '#test/mock';
 import { render, cleanup, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 
-import NaturalEvents from './natural-events';
-import { fly } from '../util';
-import util from '../../util/util';
-import {
+mock.module('ol/extent', {
+  cache: true,
+  exports: {
+    boundingExtent: mock.fn(() => [0, 0, 10, 10]),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn((coords) => coords),
+  },
+});
+mock.module('../../modules/natural-events/util', {
+  cache: true,
+  exports: {
+    getDefaultEventDate: mock.fn(() => '2023-01-01'),
+    validateGeometryCoords: mock.fn(() => true),
+    toEventDateString: mock.fn((date) => date.toISOString().split('T')[0]),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    now: mock.fn(() => new Date('2023-06-15T00:00:00Z')),
+    yesterday: mock.fn(() => new Date('2023-06-14T00:00:00Z')),
+    parseDateUTC: mock.fn((dateStr) => new Date(dateStr)),
+    dateAdd: mock.fn((date, unit, amount) => {
+      const d = new Date(date);
+      d.setDate(d.getDate() + amount);
+      return d;
+    }),
+  },
+});
+mock.module('../../modules/date/actions', {
+  cache: true,
+  exports: {
+    selectDate: mock.fn((date) => ({ type: 'SELECT_DATE', date })),
+  },
+});
+mock.module('../../modules/natural-events/actions', {
+  cache: true,
+  exports: {
+    selected: mock.fn(() => ({ type: 'SELECTED_EVENT' })),
+  },
+});
+mock.module('../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    addLayer: mock.fn((id) => ({ type: 'ADD_LAYER', id })),
+    removeGroup: mock.fn((ids) => ({ type: 'REMOVE_GROUP', ids })),
+    activateLayersForEventCategory: mock.fn((cat) => ({ type: 'ACTIVATE_LAYERS', cat })),
+    toggleVisibility: mock.fn((id, vis) => ({ type: 'TOGGLE_VISIBILITY', id, vis })),
+    toggleGroupVisibility: mock.fn((ids, vis) => ({ type: 'TOGGLE_GROUP_VISIBILITY', ids, vis })),
+  },
+});
+mock.module('../../modules/natural-events/selectors', {
+  cache: true,
+  exports: {
+    getFilteredEvents: mock.fn((state) => state.events.filteredEvents || []),
+  },
+});
+mock.module('../../modules/map/constants', {
+  cache: true,
+  exports: {
+    CRS: { GEOGRAPHIC: 'EPSG:4326' },
+  },
+});
+mock.module('./event-track', { cache: true, exports: { default: () => null } });
+mock.module('./event-markers', { cache: true, exports: esModule({ default: () => null }) });
+mock.module('../util', {
+  cache: true,
+  exports: {
+    fly: mock.fn(() => Promise.resolve()),
+  },
+});
+
+const { default: NaturalEvents } = require('./natural-events');
+const { fly } = require('../util');
+const util = require('../../util/util');
+const {
   getDefaultEventDate,
   validateGeometryCoords,
   toEventDateString,
-} from '../../modules/natural-events/util';
-import * as olExtent from 'ol/extent';
-import * as olProj from 'ol/proj';
-
-jest.mock('ol/extent', () => ({
-  boundingExtent: jest.fn(() => [0, 0, 10, 10]),
-}));
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn((coords) => coords),
-}));
-
-jest.mock('../../modules/natural-events/util', () => ({
-  getDefaultEventDate: jest.fn(() => '2023-01-01'),
-  validateGeometryCoords: jest.fn(() => true),
-  toEventDateString: jest.fn((date) => date.toISOString().split('T')[0]),
-}));
-
-jest.mock('../../util/util', () => ({
-  now: jest.fn(() => new Date('2023-06-15T00:00:00Z')),
-  yesterday: jest.fn(() => new Date('2023-06-14T00:00:00Z')),
-  parseDateUTC: jest.fn((dateStr) => new Date(dateStr)),
-  dateAdd: jest.fn((date, unit, amount) => {
-    const d = new Date(date);
-    d.setDate(d.getDate() + amount);
-    return d;
-  }),
-}));
-
-jest.mock('../../modules/date/actions', () => ({
-  selectDate: jest.fn((date) => ({ type: 'SELECT_DATE', date })),
-}));
-
-jest.mock('../../modules/natural-events/actions', () => ({
-  selected: jest.fn(() => ({ type: 'SELECTED_EVENT' })),
-}));
-
-jest.mock('../../modules/layers/actions', () => ({
-  addLayer: jest.fn((id) => ({ type: 'ADD_LAYER', id })),
-  removeGroup: jest.fn((ids) => ({ type: 'REMOVE_GROUP', ids })),
-  activateLayersForEventCategory: jest.fn((cat) => ({ type: 'ACTIVATE_LAYERS', cat })),
-  toggleVisibility: jest.fn((id, vis) => ({ type: 'TOGGLE_VISIBILITY', id, vis })),
-  toggleGroupVisibility: jest.fn((ids, vis) => ({ type: 'TOGGLE_GROUP_VISIBILITY', ids, vis })),
-}));
-
-jest.mock('../../modules/natural-events/selectors', () => ({
-  getFilteredEvents: jest.fn((state) => state.events.filteredEvents || []),
-}));
-
-jest.mock('../../modules/map/constants', () => ({
-  CRS: { GEOGRAPHIC: 'EPSG:4326' },
-}));
-
-jest.mock('./event-track', () => () => null);
-jest.mock('./event-markers', () => ({ __esModule: true, default: () => null }));
-
-jest.mock('../util', () => ({
-  fly: jest.fn(() => Promise.resolve()),
-}));
+} = require('../../modules/natural-events/util');
+const olExtent = require('ol/extent');
+const olProj = require('ol/proj');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -84,13 +108,13 @@ const zoomLevelReference = { wildfires: 8, volcanoes: 6 };
  */
 const buildMap = () => {
   const view = {
-    getZoom: jest.fn(() => 5),
-    calculateExtent: jest.fn(() => [-180, -90, 180, 90]),
+    getZoom: mock.fn(() => 5),
+    calculateExtent: mock.fn(() => [-180, -90, 180, 90]),
   };
   return {
-    getView: jest.fn(() => view),
-    addOverlay: jest.fn(),
-    removeOverlay: jest.fn(),
+    getView: mock.fn(() => view),
+    addOverlay: mock.fn(),
+    removeOverlay: mock.fn(),
   };
 };
 
@@ -176,21 +200,19 @@ const rerenderWithNewStore = (rerender, overrides = {}) => {
 
 describe('NaturalEvents', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    toEventDateString.mockImplementation(
-      (d) => (d instanceof Date ? d.toISOString().split('T')[0] : d),
-    );
-    util.now.mockReturnValue(new Date('2023-06-15T00:00:00Z'));
-    util.yesterday.mockReturnValue(new Date('2023-06-14T00:00:00Z'));
-    util.parseDateUTC.mockImplementation((s) => new Date(s));
-    util.dateAdd.mockImplementation((date, unit, amt) => {
+    clearAllMocks();
+    toEventDateString.mock.mockImplementation((d) => (d instanceof Date ? d.toISOString().split('T')[0] : d));
+    util.now.mock.mockImplementation(returns(new Date('2023-06-15T00:00:00Z')));
+    util.yesterday.mock.mockImplementation(returns(new Date('2023-06-14T00:00:00Z')));
+    util.parseDateUTC.mock.mockImplementation((s) => new Date(s));
+    util.dateAdd.mock.mockImplementation((date, unit, amt) => {
       const d = new Date(date);
       d.setDate(d.getDate() + amt);
       return d;
     });
-    getDefaultEventDate.mockReturnValue('2023-01-01');
-    validateGeometryCoords.mockReturnValue(true);
-    fly.mockResolvedValue();
+    getDefaultEventDate.mock.mockImplementation(() => '2023-01-01');
+    validateGeometryCoords.mock.mockImplementation(() => true);
+    fly.mock.mockImplementation(resolves());
   });
 
   afterEach(() => {
@@ -202,12 +224,12 @@ describe('NaturalEvents', () => {
   // -------------------------------------------------------------------------
   describe('render', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders EventTrack and EventMarkers as children', () => {
       const { container } = renderComponent();
-      expect(container).toBeDefined();
+      assert.notEqual(container, undefined);
     });
   });
 
@@ -220,7 +242,7 @@ describe('NaturalEvents', () => {
         layers: [{ id: 'some-other-layer', group: 'baselayers' }],
       });
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({
+      assertContainsEqual(actions, match.objectContaining({
         type: 'ADD_LAYER',
         id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor',
       }));
@@ -233,7 +255,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: null, date: null },
       });
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({
+      assertContainsEqual(actions, match.objectContaining({
         type: 'TOGGLE_VISIBILITY',
         id: defaultLayer,
         vis: true,
@@ -253,11 +275,11 @@ describe('NaturalEvents', () => {
       });
       const actions = store.getActions();
       const toggleGroupAction = actions.find((a) => a.type === 'TOGGLE_GROUP_VISIBILITY');
-      expect(toggleGroupAction).toBeDefined();
+      assert.notEqual(toggleGroupAction, undefined);
       const hiddenIds = toggleGroupAction.ids;
-      expect(hiddenIds).toContain('overlay-1');
-      expect(hiddenIds).not.toContain('reference-1');
-      expect(hiddenIds).not.toContain('base-1');
+      assert.ok(hiddenIds.includes('overlay-1'));
+      assert.ok(!hiddenIds.includes('reference-1'));
+      assert.ok(!hiddenIds.includes('base-1'));
     });
 
     it('does NOT dispatch toggleGroupVisibility when selectedEvent has a date', () => {
@@ -266,7 +288,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'TOGGLE_GROUP_VISIBILITY' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'TOGGLE_GROUP_VISIBILITY' }));
     });
 
     it('does NOT dispatch toggleVisibility when default layer is present and selectedEvent has a date', () => {
@@ -276,7 +298,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'TOGGLE_VISIBILITY' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'TOGGLE_VISIBILITY' }));
     });
   });
 
@@ -289,7 +311,7 @@ describe('NaturalEvents', () => {
       store.clearActions();
       unmount();
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({
+      assertContainsEqual(actions, match.objectContaining({
         type: 'TOGGLE_VISIBILITY',
         id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor',
         vis: false,
@@ -304,13 +326,13 @@ describe('NaturalEvents', () => {
     it('returns early when map is null', () => {
       const { store } = renderComponent({ map: null });
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'SELECT_DATE' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'SELECT_DATE' }));
     });
 
     it('returns early when eventsDataIsLoading is true', () => {
       const { store } = renderComponent({ eventsDataIsLoading: true });
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'SELECT_DATE' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'SELECT_DATE' }));
     });
 
     it('calls zoomIfVisible when events finish loading with a selectedEvent', () => {
@@ -331,7 +353,7 @@ describe('NaturalEvents', () => {
         eventsDataIsLoading: false,
       });
       // zoomIfVisible calls zoomToEvent which calls fly
-      expect(fly).toHaveBeenCalled();
+      assert.ok(fly.mock.callCount() > 0);
     });
 
     it('dispatches selectDate when selectedEvent changes to a new event', () => {
@@ -349,7 +371,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
       const actions = store2.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'SELECT_DATE' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'SELECT_DATE' }));
     });
 
     it('does not dispatch selectDate when selectedEvent does not change', () => {
@@ -371,7 +393,7 @@ describe('NaturalEvents', () => {
       // The store2 actions should not have SELECT_DATE
       const actions = store.getActions();
       const selectDateActions = actions.filter((a) => a.type === 'SELECT_DATE');
-      expect(selectDateActions.length).toBe(0);
+      assert.equal(selectDateActions.length, 0);
     });
 
     it('dispatches selectEventFinished after zoom promise resolves', async () => {
@@ -390,7 +412,7 @@ describe('NaturalEvents', () => {
       });
       await Promise.resolve();
       const actions = store2.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'SELECTED_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'SELECTED_EVENT' }));
     });
 
     it('adds one day to wildfire date when the date is not recent', () => {
@@ -399,10 +421,9 @@ describe('NaturalEvents', () => {
       });
       const oldDate = '2022-01-01';
       const map = buildMap();
-      toEventDateString
-        .mockReturnValueOnce('2023-06-15')
-        .mockReturnValueOnce('2023-06-14');
-      util.parseDateUTC.mockReturnValue(new Date(oldDate));
+      mockImplementationOnce(toEventDateString, () => '2023-06-15');
+      mockImplementationOnce(toEventDateString, () => '2023-06-14');
+      util.parseDateUTC.mock.mockImplementation(returns(new Date(oldDate)));
       const { rerender } = renderComponent({
         map,
         eventsData: [event],
@@ -414,7 +435,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: oldDate },
       });
-      expect(util.dateAdd).toHaveBeenCalledWith(expect.any(Date), 'day', 1);
+      assertCalledWith(util.dateAdd, match.any(Date), 'day', 1);
     });
 
     it('does NOT add a day for a wildfire that happened today', () => {
@@ -422,8 +443,8 @@ describe('NaturalEvents', () => {
         categories: [{ id: 'wildfires', title: 'Wildfires' }],
       });
       const todayStr = '2023-06-15';
-      toEventDateString.mockReturnValue(todayStr);
-      util.parseDateUTC.mockReturnValue(new Date(todayStr));
+      toEventDateString.mock.mockImplementation(returns(todayStr));
+      util.parseDateUTC.mock.mockImplementation(returns(new Date(todayStr)));
       const map = buildMap();
       const { rerender } = renderComponent({
         map,
@@ -436,7 +457,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: todayStr },
       });
-      expect(util.dateAdd).not.toHaveBeenCalled();
+      assert.equal(util.dateAdd.mock.callCount(), 0);
     });
 
     it('does NOT add a day for non-wildfire events regardless of date', () => {
@@ -455,7 +476,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: '2022-01-01' },
       });
-      expect(util.dateAdd).not.toHaveBeenCalled();
+      assert.equal(util.dateAdd.mock.callCount(), 0);
     });
 
     it('dispatches removeGroup and activateLayersForEventCategory when category changes', async () => {
@@ -495,8 +516,8 @@ describe('NaturalEvents', () => {
 
       await Promise.resolve();
       const actions = store3.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'REMOVE_GROUP' }));
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'ACTIVATE_LAYERS', cat: 'Wildfires' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'REMOVE_GROUP' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'ACTIVATE_LAYERS', cat: 'Wildfires' }));
     });
 
     it('does NOT dispatch removeGroup when category stays the same', async () => {
@@ -531,12 +552,12 @@ describe('NaturalEvents', () => {
 
       await Promise.resolve();
       const actions = store3.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'REMOVE_GROUP' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'REMOVE_GROUP' }));
     });
 
     it('uses getDefaultEventDate when no date is passed', () => {
       const event = buildPointEvent();
-      getDefaultEventDate.mockReturnValue('2023-01-01');
+      getDefaultEventDate.mock.mockImplementation(() => '2023-01-01');
       const map = buildMap();
       const { rerender } = renderComponent({
         map,
@@ -549,7 +570,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: null },
       });
-      expect(getDefaultEventDate).toHaveBeenCalledWith(event);
+      assertCalledWith(getDefaultEventDate, event);
     });
   });
 
@@ -571,10 +592,11 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
-      expect(fly).toHaveBeenCalledWith(
+      assertCalledWith(
+        fly,
         map,
         geographicProj(),
-        expect.any(Array),
+        match.any(Array),
         false,
         zoomLevelReference.wildfires,
         null,
@@ -595,9 +617,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
-      expect(fly).toHaveBeenCalledWith(
-        map, expect.anything(), expect.anything(), false, undefined, null,
-      );
+      assertCalledWith(fly, map, match.anything(), match.anything(), false, undefined, null);
     });
 
     it('calls olProj.transform on Point coordinates', () => {
@@ -614,7 +634,7 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
       });
-      expect(olProj.transform).toHaveBeenCalledWith([10, 20], 'EPSG:4326', 'EPSG:4326');
+      assertCalledWith(olProj.transform, [10, 20], 'EPSG:4326', 'EPSG:4326');
     });
 
     it('passes isKioskModeActive=true to fly()', () => {
@@ -633,9 +653,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: 'event-1', date: '2023-01-01' },
         isKioskModeActive: true,
       });
-      expect(fly).toHaveBeenCalledWith(
-        map, expect.anything(), expect.anything(), true, expect.anything(), null,
-      );
+      assertCalledWith(fly, map, match.anything(), match.anything(), true, match.anything(), null);
     });
   });
 
@@ -657,8 +675,8 @@ describe('NaturalEvents', () => {
         eventsData: [event],
         selectedEvent: { id: 'event-2', date: '2023-01-01' },
       });
-      expect(olExtent.boundingExtent).toHaveBeenCalled();
-      expect(fly).toHaveBeenCalled();
+      assert.ok(olExtent.boundingExtent.mock.callCount() > 0);
+      assert.ok(fly.mock.callCount() > 0);
     });
 
     it('transforms each coordinate in the polygon ring before passing to boundingExtent', () => {
@@ -676,7 +694,7 @@ describe('NaturalEvents', () => {
         selectedEvent: { id: 'event-2', date: '2023-01-01' },
       });
       // 5 coordinates in the ring → 5 transform calls
-      expect(olProj.transform).toHaveBeenCalledTimes(5);
+      assert.equal(olProj.transform.mock.callCount(), 5);
     });
   });
 
@@ -685,7 +703,7 @@ describe('NaturalEvents', () => {
   // -------------------------------------------------------------------------
   describe('redux store rendering', () => {
     it('renders inside a Provider without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
   });
 });

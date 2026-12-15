@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   locationSearchReducer,
   locationSearchState,
@@ -29,21 +31,17 @@ const coordinatesObject2 = { id: 5678, latitude: 34, longitude: -118, isHidden: 
 
 describe('locationSearch', () => {
   test('locationSearch should return the initial state [locationstate-reducer-initial-state]', () => {
-    expect(locationSearchReducer(undefined, {})).toEqual(
-      locationSearchState,
-    );
+    assert.deepEqual(locationSearchReducer(undefined, {}), locationSearchState);
   });
 
   test(
     `${TOGGLE_SHOW_LOCATION_SEARCH} shows Location Search isExpanded and ` +
       'should return new state [locationsearch-reducer-toggle]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: TOGGLE_SHOW_LOCATION_SEARCH,
-          value: true,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: TOGGLE_SHOW_LOCATION_SEARCH,
+        value: true,
+      }), {
         ...locationSearchState,
         isExpanded: true,
       });
@@ -54,12 +52,10 @@ describe('locationSearch', () => {
     `${TOGGLE_SHOW_LOCATION_SEARCH} sets isExpanded to false and ` +
       'should return new state [locationsearch-reducer-toggle-false]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: TOGGLE_SHOW_LOCATION_SEARCH,
-          value: false,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: TOGGLE_SHOW_LOCATION_SEARCH,
+        value: false,
+      }), {
         ...locationSearchState,
         isExpanded: false,
       });
@@ -70,12 +66,10 @@ describe('locationSearch', () => {
     `${TOGGLE_REVERSE_GEOCODE} toggles isCoordinateSearchActive to true and ` +
       'should return new state [locationsearch-reducer-reverse-geocode]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: TOGGLE_REVERSE_GEOCODE,
-          value: true,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: TOGGLE_REVERSE_GEOCODE,
+        value: true,
+      }), {
         ...locationSearchState,
         isCoordinateSearchActive: true,
       });
@@ -86,12 +80,10 @@ describe('locationSearch', () => {
     `${TOGGLE_REVERSE_GEOCODE} toggles isCoordinateSearchActive to false and ` +
       'should return new state [locationsearch-reducer-reverse-geocode-false]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: TOGGLE_REVERSE_GEOCODE,
-          value: false,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: TOGGLE_REVERSE_GEOCODE,
+        value: false,
+      }), {
         ...locationSearchState,
         isCoordinateSearchActive: false,
       });
@@ -106,12 +98,10 @@ describe('locationSearch', () => {
         ...locationSearchState,
         coordinates: [coordinatesObject],
       };
-      expect(
-        locationSearchReducer(stateWithExistingCoord, {
-          type: TOGGLE_MARKER_HIDDEN,
-          coordinates: coordinatesObject,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithExistingCoord, {
+        type: TOGGLE_MARKER_HIDDEN,
+        coordinates: coordinatesObject,
+      }), {
         ...locationSearchState,
         coordinates: [{
           ...coordinatesObject,
@@ -129,12 +119,10 @@ describe('locationSearch', () => {
         ...locationSearchState,
         coordinates: [coordinatesObject2],
       };
-      expect(
-        locationSearchReducer(stateWithExistingCoord, {
-          type: TOGGLE_MARKER_HIDDEN,
-          coordinates: coordinatesObject2,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithExistingCoord, {
+        type: TOGGLE_MARKER_HIDDEN,
+        coordinates: coordinatesObject2,
+      }), {
         ...locationSearchState,
         coordinates: [{
           ...coordinatesObject2,
@@ -148,12 +136,10 @@ describe('locationSearch', () => {
     `${SET_REVERSE_GEOCODE_RESULTS} updates reverseGeocodeResults and ` +
       'should return new state [locationsearch-reducer-set-reverse-geocode-results]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: SET_REVERSE_GEOCODE_RESULTS,
-          value: reverseGeocodeResults,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: SET_REVERSE_GEOCODE_RESULTS,
+        value: reverseGeocodeResults,
+      }), {
         ...locationSearchState,
         reverseGeocodeResults,
       });
@@ -164,12 +150,10 @@ describe('locationSearch', () => {
     `${SET_REVERSE_GEOCODE_RESULTS} sets reverseGeocodeResults to null and ` +
       'should return new state [locationsearch-reducer-set-reverse-geocode-results-null]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: SET_REVERSE_GEOCODE_RESULTS,
-          value: null,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: SET_REVERSE_GEOCODE_RESULTS,
+        value: null,
+      }), {
         ...locationSearchState,
         reverseGeocodeResults: null,
       });
@@ -180,13 +164,11 @@ describe('locationSearch', () => {
     `${SET_MARKER} updates coordinates, reverseGeocodeResults ` +
       'and sets isCoordinateSearchActive to false and should return new state [locationsearch-reducer-set-marker]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: SET_MARKER,
-          coordinates: coordinatesObject,
-          reverseGeocodeResults,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: SET_MARKER,
+        coordinates: coordinatesObject,
+        reverseGeocodeResults,
+      }), {
         ...locationSearchState,
         isCoordinateSearchActive: false,
         coordinates: [coordinatesObject],
@@ -203,13 +185,11 @@ describe('locationSearch', () => {
         ...locationSearchState,
         coordinates: [coordinatesObject],
       };
-      expect(
-        locationSearchReducer(stateWithExistingCoord, {
-          type: SET_MARKER,
-          coordinates: coordinatesObject2,
-          reverseGeocodeResults,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithExistingCoord, {
+        type: SET_MARKER,
+        coordinates: coordinatesObject2,
+        reverseGeocodeResults,
+      }), {
         ...stateWithExistingCoord,
         isCoordinateSearchActive: false,
         coordinates: [coordinatesObject, coordinatesObject2],
@@ -226,12 +206,10 @@ describe('locationSearch', () => {
         ...locationSearchState,
         coordinates: [coordinatesObject, coordinatesObject2],
       };
-      expect(
-        locationSearchReducer(stateWithCoords, {
-          type: REMOVE_MARKER,
-          coordinates: { id: coordinatesObject.id },
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithCoords, {
+        type: REMOVE_MARKER,
+        coordinates: { id: coordinatesObject.id },
+      }), {
         ...stateWithCoords,
         coordinates: [coordinatesObject2],
       });
@@ -246,12 +224,10 @@ describe('locationSearch', () => {
         ...locationSearchState,
         coordinates: [coordinatesObject],
       };
-      expect(
-        locationSearchReducer(stateWithCoords, {
-          type: REMOVE_MARKER,
-          coordinates: { id: 9999 },
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithCoords, {
+        type: REMOVE_MARKER,
+        coordinates: { id: 9999 },
+      }), {
         ...stateWithCoords,
         coordinates: [coordinatesObject],
       });
@@ -262,12 +238,10 @@ describe('locationSearch', () => {
     `${SET_SUGGESTION} updates suggestions with value and ` +
       'should return new state [locationsearch-reducer-set-suggestion]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: SET_SUGGESTION,
-          value: suggestion,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: SET_SUGGESTION,
+        value: suggestion,
+      }), {
         ...locationSearchState,
         suggestedPlace: suggestion,
       });
@@ -283,12 +257,10 @@ describe('locationSearch', () => {
         { text: 'New Orleans, LA, USA', magicKey: 'def456', isCollection: false },
       ];
       const response = JSON.stringify({ suggestions });
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: REQUEST_SUGGEST_PLACE_SUCCESS,
-          response,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: REQUEST_SUGGEST_PLACE_SUCCESS,
+        response,
+      }), {
         ...locationSearchState,
         suggestions,
       });
@@ -303,11 +275,9 @@ describe('locationSearch', () => {
         ...locationSearchState,
         suggestions: [{ text: 'Some Place', magicKey: 'xyz', isCollection: false }],
       };
-      expect(
-        locationSearchReducer(stateWithSuggestions, {
-          type: REQUEST_SUGGEST_PLACE_FAILURE,
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(stateWithSuggestions, {
+        type: REQUEST_SUGGEST_PLACE_FAILURE,
+      }), {
         ...stateWithSuggestions,
         suggestions: [],
       });
@@ -318,12 +288,10 @@ describe('locationSearch', () => {
     `${CLEAR_SUGGESTIONS} updates suggestions and suggestedPlace with clear value and ` +
       'should return new state [locationsearch-reducer-clear-suggestion]',
     () => {
-      expect(
-        locationSearchReducer(locationSearchState, {
-          type: CLEAR_SUGGESTIONS,
-          value: [],
-        }),
-      ).toEqual({
+      assert.deepEqual(locationSearchReducer(locationSearchState, {
+        type: CLEAR_SUGGESTIONS,
+        value: [],
+      }), {
         ...locationSearchState,
         suggestions: [],
         suggestedPlace: [],
@@ -339,9 +307,7 @@ describe('locationSearch', () => {
         suggestions: suggestion,
         coordinates: [coordinatesObject],
       };
-      expect(
-        locationSearchReducer(currentState, { type: 'UNKNOWN_ACTION' }),
-      ).toEqual(currentState);
+      assert.deepEqual(locationSearchReducer(currentState, { type: 'UNKNOWN_ACTION' }), currentState);
     },
   );
 });

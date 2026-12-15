@@ -1,9 +1,11 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { initialState, getInitialState, screenSizeReducer } from './reducer';
 import { SET_SCREEN_INFO } from './constants';
 
 describe('initialState', () => {
   it('has the correct default shape', () => {
-    expect(initialState).toEqual({
+    assert.deepEqual(initialState, {
       screenHeight: '',
       screenWidth: '',
       isMobileDevice: false,
@@ -27,7 +29,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = getInitialState();
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       breakpoints,
       screenHeight: 768,
       screenWidth: 1024,
@@ -43,7 +45,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = getInitialState();
-    expect(result.isMobileDevice).toBe(true);
+    assert.equal(result.isMobileDevice, true);
   });
 
   it('sets isMobileDevice to false when screenWidth >= 768', () => {
@@ -51,7 +53,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 1024 });
 
     const result = getInitialState();
-    expect(result.isMobileDevice).toBe(false);
+    assert.equal(result.isMobileDevice, false);
   });
 
   it('sets orientation to portrait when screenHeight > screenWidth', () => {
@@ -59,7 +61,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = getInitialState();
-    expect(result.orientation).toBe('portrait');
+    assert.equal(result.orientation, 'portrait');
   });
 
   it('sets orientation to landscape when screenWidth >= screenHeight', () => {
@@ -67,7 +69,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = getInitialState();
-    expect(result.orientation).toBe('landscape');
+    assert.equal(result.orientation, 'landscape');
   });
 
   it('sets orientation to landscape when screenWidth equals screenHeight', () => {
@@ -75,7 +77,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = getInitialState();
-    expect(result.orientation).toBe('landscape');
+    assert.equal(result.orientation, 'landscape');
   });
 
   it('always sets isMobilePhone to false', () => {
@@ -83,7 +85,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = getInitialState();
-    expect(result.isMobilePhone).toBe(false);
+    assert.equal(result.isMobilePhone, false);
   });
 
   it('always sets isMobileTablet to false', () => {
@@ -91,7 +93,7 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 667 });
 
     const result = getInitialState();
-    expect(result.isMobileTablet).toBe(false);
+    assert.equal(result.isMobileTablet, false);
   });
 
   it('returns the correct breakpoints', () => {
@@ -99,20 +101,20 @@ describe('getInitialState', () => {
     Object.defineProperty(window, 'innerHeight', { writable: true, configurable: true, value: 768 });
 
     const result = getInitialState();
-    expect(result.breakpoints).toEqual(breakpoints);
+    assert.deepEqual(result.breakpoints, breakpoints);
   });
 });
 
 describe('screenSizeReducer', () => {
   it('returns the initialState when no state is provided and action is unknown', () => {
     const result = screenSizeReducer(undefined, { type: '@@INIT' });
-    expect(result).toEqual(initialState);
+    assert.deepEqual(result, initialState);
   });
 
   it('returns the existing state for an unknown action type', () => {
     const state = { ...initialState, screenWidth: 1024 };
     const result = screenSizeReducer(state, { type: 'UNKNOWN_ACTION' });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 
   it('handles SET_SCREEN_INFO and returns updated state', () => {
@@ -127,7 +129,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(initialState, action);
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       ...initialState,
       screenHeight: 768,
       screenWidth: 1024,
@@ -150,7 +152,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(initialState, action);
-    expect(result.isMobileDevice).toBe(true);
+    assert.equal(result.isMobileDevice, true);
   });
 
   it('updates orientation to portrait on SET_SCREEN_INFO', () => {
@@ -165,7 +167,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(initialState, action);
-    expect(result.orientation).toBe('portrait');
+    assert.equal(result.orientation, 'portrait');
   });
 
   it('updates isMobilePhone on SET_SCREEN_INFO', () => {
@@ -180,7 +182,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(initialState, action);
-    expect(result.isMobilePhone).toBe(true);
+    assert.equal(result.isMobilePhone, true);
   });
 
   it('updates isMobileTablet on SET_SCREEN_INFO', () => {
@@ -195,7 +197,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(initialState, action);
-    expect(result.isMobileTablet).toBe(true);
+    assert.equal(result.isMobileTablet, true);
   });
 
   it('preserves existing state keys not touched by SET_SCREEN_INFO', () => {
@@ -211,7 +213,7 @@ describe('screenSizeReducer', () => {
     };
 
     const result = screenSizeReducer(stateWithBreakpoints, action);
-    expect(result.breakpoints).toEqual({ small: 768 });
+    assert.deepEqual(result.breakpoints, { small: 768 });
   });
 
   it('does not mutate the original state on SET_SCREEN_INFO', () => {
@@ -227,6 +229,6 @@ describe('screenSizeReducer', () => {
     };
 
     screenSizeReducer(state, action);
-    expect(state).toEqual(initialState);
+    assert.deepEqual(state, initialState);
   });
 });

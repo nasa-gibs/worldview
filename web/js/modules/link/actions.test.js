@@ -1,8 +1,11 @@
+import { describe, test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { TextEncoder, TextDecoder } from 'util';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import * as actions from './actions';
 import * as constants from './constants';
+import { mockFetch } from '#test/fetch';
 
 // jsdom polyfills
 global.TextEncoder = TextEncoder;
@@ -12,9 +15,11 @@ const middlewares = [thunk];
 const mockStore = configureMockStore(middlewares);
 const ERROR_MESSAGE = 'There was an error';
 // throw new Error(ERROR_MESSAGE);
+let fetchMock;
+
 describe('Short Link request action', () => {
   beforeEach(() => {
-    fetch.resetMocks();
+    fetchMock = mockFetch();
   });
 
   test(
@@ -23,7 +28,7 @@ describe('Short Link request action', () => {
     } when short link is complete [link-actions-request-short-link]`,
     () => {
       const loc = 'mock/';
-      fetch.mockResponseOnce(JSON.stringify(constants.MOCK_SHORT_LINK_RESPONSE));
+      fetchMock.mockResponseOnce(JSON.stringify(constants.MOCK_SHORT_LINK_RESPONSE));
       const expectedActions = [
         { type: constants.REQUEST_SHORT_LINK_START },
         {
@@ -35,13 +40,13 @@ describe('Short Link request action', () => {
       return store
         .dispatch(actions.requestShortLink(loc, 'application/json'))
         .then(() => {
-          expect(store.getActions()).toEqual(expectedActions);
+          assert.deepEqual(store.getActions(), expectedActions);
         });
     },
   );
   test(`creates ${constants.REQUEST_SHORT_LINK_FAILURE} Action [link-actions-failure]`, () => {
     const loc = 'mock/';
-    fetch.mockRejectOnce(ERROR_MESSAGE);
+    fetchMock.mockRejectOnce(ERROR_MESSAGE);
     const expectedActions = [
       { type: constants.REQUEST_SHORT_LINK_START },
       {
@@ -53,7 +58,7 @@ describe('Short Link request action', () => {
     return store
       .dispatch(actions.requestShortLink(loc, 'application/json'))
       .catch(() => {
-        expect(store.getActions()).toEqual(expectedActions);
+        assert.deepEqual(store.getActions(), expectedActions);
       });
   });
 });
@@ -66,7 +71,7 @@ describe('updatePermalink action', () => {
         type: constants.UPDATE_PERMALINK,
         queryString: testString,
       };
-      expect(actions.updatePermalink(testString)).toEqual(expectedAction);
+      assert.deepEqual(actions.updatePermalink(testString), expectedAction);
     },
   );
 });

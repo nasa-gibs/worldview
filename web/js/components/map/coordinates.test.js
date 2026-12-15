@@ -1,3 +1,6 @@
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import Coordinates from './coordinates';
@@ -22,7 +25,7 @@ afterEach(() => {
 describe('formats', () => {
   const formats = ['latlon-dd', 'latlon-dm', 'latlon-dms'];
   for (const format of formats) {
-    test(`coordinate in ${format} format`, () => {
+    test(`coordinate in ${format} format`, (t) => {
       act(() => {
         root.render(
           <Coordinates
@@ -30,16 +33,16 @@ describe('formats', () => {
             latitude={0}
             longitude={0}
             crs="EPSG:4326"
-            onFormatChange={jest.fn()}
+            onFormatChange={mock.fn()}
           />);
       });
-      expect(container.innerHTML).toMatchSnapshot();
+      t.assert.snapshot(container.innerHTML);
     });
   }
 });
 
 test('change format from latlon-dd to latlon-dm', () => {
-  const callback = jest.fn();
+  const callback = mock.fn();
   act(() => {
     root.render(
       <Coordinates
@@ -56,11 +59,11 @@ test('change format from latlon-dd to latlon-dm', () => {
   act(() => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
-  expect(callback).toHaveBeenCalledWith('latlon-dm');
+  assertCalledWith(callback, 'latlon-dm');
 });
 
 test('change format from latlon-dm to latlon-dms', () => {
-  const callback = jest.fn();
+  const callback = mock.fn();
   act(() => {
     root.render(
       <Coordinates
@@ -76,11 +79,11 @@ test('change format from latlon-dm to latlon-dms', () => {
   act(() => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
-  expect(callback).toHaveBeenCalledWith('latlon-dms');
+  assertCalledWith(callback, 'latlon-dms');
 });
 
 test('change format from latlon-dms to latlon-dd', () => {
-  const callback = jest.fn();
+  const callback = mock.fn();
   act(() => {
     root.render(
       <Coordinates
@@ -96,7 +99,7 @@ test('change format from latlon-dms to latlon-dd', () => {
   act(() => {
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
-  expect(callback).toHaveBeenCalledWith('latlon-dd');
+  assertCalledWith(callback, 'latlon-dd');
 });
 
 test('returns null when latitude is null', () => {
@@ -107,11 +110,11 @@ test('returns null when latitude is null', () => {
         latitude={null}
         longitude={0}
         crs="EPSG:4326"
-        onFormatChange={jest.fn()}
+        onFormatChange={mock.fn()}
       />,
     );
   });
-  expect(container.querySelector('#coords-panel')).toBeNull();
+  assert.equal(container.querySelector('#coords-panel'), null);
 });
 
 test('returns null when longitude is null', () => {
@@ -122,11 +125,11 @@ test('returns null when longitude is null', () => {
         latitude={0}
         longitude={null}
         crs="EPSG:4326"
-        onFormatChange={jest.fn()}
+        onFormatChange={mock.fn()}
       />,
     );
   });
-  expect(container.querySelector('#coords-panel')).toBeNull();
+  assert.equal(container.querySelector('#coords-panel'), null);
 });
 
 test('renders crs label in the button', () => {
@@ -137,11 +140,11 @@ test('renders crs label in the button', () => {
         latitude={10}
         longitude={20}
         crs="EPSG:3413"
-        onFormatChange={jest.fn()}
+        onFormatChange={mock.fn()}
       />,
     );
   });
-  expect(container.textContent).toContain('EPSG:3413');
+  assert.ok(container.textContent.includes('EPSG:3413'));
 });
 
 test('renders button with correct id and class', () => {
@@ -152,11 +155,11 @@ test('renders button with correct id and class', () => {
         latitude={10}
         longitude={20}
         crs="EPSG:4326"
-        onFormatChange={jest.fn()}
+        onFormatChange={mock.fn()}
       />,
     );
   });
   const button = container.querySelector('#coords-panel');
-  expect(button).not.toBeNull();
-  expect(button.className).toContain('wv-coords-map');
+  assert.notEqual(button, null);
+  assert.ok(button.className.includes('wv-coords-map'));
 });

@@ -1,125 +1,133 @@
-import lodashSize from 'lodash/size';
-import config from './load';
-import brand from '../brand';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, rejects, resolves } from '#test/mock';
 
-jest.mock('../brand', () => ({
-  url: jest.fn((url) => `https://example.com${url}`),
-}));
+mock.module('../brand', {
+  cache: true,
+  exports: {
+    url: mock.fn((url) => `https://example.com${url}`),
+  },
+});
+mock.module('lodash/size', { cache: true, exports: { default: mock.fn() } });
 
-jest.mock('lodash/size', () => jest.fn());
+const lodashSize = require('lodash/size');
+const { default: config } = require('./load');
+const brand = require('../brand');
 
-const mockFetch = jest.fn();
+const mockFetch = mock.fn();
+
 global.fetch = mockFetch;
 
 function mockFetchSuccess(data) {
-  mockFetch.mockResolvedValueOnce({
-    json: jest.fn().mockResolvedValueOnce(data),
-  });
+  mockImplementationOnce(mockFetch, resolves({
+    json: mockImplementationOnce(mock.fn(), resolves(data)),
+  }));
 }
 
 function mockFetchFailure(error) {
-  mockFetch.mockRejectedValueOnce(error);
+  mockImplementationOnce(mockFetch, rejects(error));
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  clearAllMocks();
+  mock.method(console, 'error', () => {});
 });
 
 afterEach(() => {
-  console.error.mockRestore();
+  console.error.mock.restore();
 });
 
 describe('config()', () => {
   describe('when root[attr] already has data', () => {
     it('returns a resolved promise with existing data', async () => {
-      lodashSize.mockReturnValue(2);
+      lodashSize.mock.mockImplementation(() => 2);
       const root = { layers: ['a', 'b'] };
       const result = await config.config(root, 'layers', '/layers.json');
-      expect(result).toEqual(['a', 'b']);
-      expect(mockFetch).not.toHaveBeenCalled();
+      assert.deepEqual(result, ['a', 'b']);
+      assert.equal(mockFetch.mock.callCount(), 0);
     });
 
     it('does not fetch when root[attr] has size > 0', () => {
-      lodashSize.mockReturnValue(1);
+      lodashSize.mock.mockImplementation(() => 1);
       const root = { settings: { key: 'value' } };
       config.config(root, 'settings', '/settings.json');
-      expect(mockFetch).not.toHaveBeenCalled();
+      assert.equal(mockFetch.mock.callCount(), 0);
     });
   });
 
   describe('when root[attr] is empty or missing', () => {
     it('fetches from brand.url(url)', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchSuccess({ data: 'fetched' });
       const root = {};
       await config.config(root, 'data', '/data.json');
-      expect(brand.url).toHaveBeenCalledWith('/data.json');
-      expect(mockFetch).toHaveBeenCalledWith('https://example.com/data.json');
+      assertCalledWith(brand.url, '/data.json');
+      assertCalledWith(mockFetch, 'https://example.com/data.json');
     });
 
     it('stores the fetched result on root[attr]', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       const fetchedData = { key: 'value' };
       mockFetchSuccess(fetchedData);
       const root = {};
       await config.config(root, 'myAttr', '/my.json');
-      expect(root.myAttr).toEqual(fetchedData);
+      assert.deepEqual(root.myAttr, fetchedData);
     });
 
     it('returns the fetched result', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       const fetchedData = [1, 2, 3];
       mockFetchSuccess(fetchedData);
       const root = {};
       const result = await config.config(root, 'items', '/items.json');
-      expect(result).toEqual(fetchedData);
+      assert.deepEqual(result, fetchedData);
     });
 
     it('logs error and does not throw when fetch fails', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       const error = new Error('Network error');
       mockFetchFailure(error);
       const root = {};
       await config.config(root, 'data', '/fail.json');
-      expect(console.error).toHaveBeenCalledWith(error);
+      assertCalledWith(console.error, error);
     });
 
     it('removes the url from configPromises after fetch resolves', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchSuccess({ done: true });
       const root = {};
       await config.config(root, 'data', '/cleanup.json');
 
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchSuccess({ done: true });
       await config.config(root, 'data', '/cleanup.json');
 
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      assert.equal(mockFetch.mock.callCount(), 2);
     });
 
     it('removes the url from configPromises after fetch fails', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchFailure(new Error('fail'));
       const root = {};
       await config.config(root, 'data', '/fail-cleanup.json');
 
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchSuccess({ recovered: true });
       const result = await config.config(root, 'data', '/fail-cleanup.json');
 
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(result).toEqual({ recovered: true });
+      assert.equal(mockFetch.mock.callCount(), 2);
+      assert.deepEqual(result, { recovered: true });
     });
   });
 
   describe('brand.url integration', () => {
     it('calls brand.url with the provided url', async () => {
-      lodashSize.mockReturnValue(0);
+      lodashSize.mock.mockImplementation(() => 0);
       mockFetchSuccess({});
       const root = {};
       await config.config(root, 'attr', '/path/to/resource.json');
-      expect(brand.url).toHaveBeenCalledWith('/path/to/resource.json');
+      assertCalledWith(brand.url, '/path/to/resource.json');
     });
   });
 });

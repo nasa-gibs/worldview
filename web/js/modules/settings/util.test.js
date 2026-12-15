@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   unitConvert,
   convertPaletteValue,
@@ -8,170 +10,170 @@ import {
 
 describe('getTemperatureUnitFromAbbrev', () => {
   test('returns Kelvin for K', () => {
-    expect(getTemperatureUnitFromAbbrev('K')).toBe('Kelvin');
+    assert.equal(getTemperatureUnitFromAbbrev('K'), 'Kelvin');
   });
 
   test('returns Celsius for °C', () => {
-    expect(getTemperatureUnitFromAbbrev('°C')).toBe('Celsius');
+    assert.equal(getTemperatureUnitFromAbbrev('°C'), 'Celsius');
   });
 
   test('returns Fahrenheit for °F', () => {
-    expect(getTemperatureUnitFromAbbrev('°F')).toBe('Fahrenheit');
+    assert.equal(getTemperatureUnitFromAbbrev('°F'), 'Fahrenheit');
   });
 
   test('returns undefined for unknown abbreviation', () => {
-    expect(getTemperatureUnitFromAbbrev('X')).toBeUndefined();
+    assert.equal(getTemperatureUnitFromAbbrev('X'), undefined);
   });
 });
 
 describe('getAbbrevFromTemperatureUnit', () => {
   test('returns K for Kelvin', () => {
-    expect(getAbbrevFromTemperatureUnit('Kelvin')).toBe('K');
+    assert.equal(getAbbrevFromTemperatureUnit('Kelvin'), 'K');
   });
 
   test('returns °C for Celsius', () => {
-    expect(getAbbrevFromTemperatureUnit('Celsius')).toBe('°C');
+    assert.equal(getAbbrevFromTemperatureUnit('Celsius'), '°C');
   });
 
   test('returns °F for Fahrenheit', () => {
-    expect(getAbbrevFromTemperatureUnit('Fahrenheit')).toBe('°F');
+    assert.equal(getAbbrevFromTemperatureUnit('Fahrenheit'), '°F');
   });
 
   test('returns undefined for unknown unit', () => {
-    expect(getAbbrevFromTemperatureUnit('Unknown')).toBeUndefined();
+    assert.equal(getAbbrevFromTemperatureUnit('Unknown'), undefined);
   });
 });
 
 describe('unitConvert', () => {
   test('converts Fahrenheit to Celsius', () => {
-    expect(unitConvert(32, 'Fahrenheit', 'Celsius')).toBe(0);
+    assert.equal(unitConvert(32, 'Fahrenheit', 'Celsius'), 0);
   });
 
   test('converts Celsius to Fahrenheit', () => {
-    expect(unitConvert(0, 'Celsius', 'Fahrenheit')).toBe(32);
+    assert.equal(unitConvert(0, 'Celsius', 'Fahrenheit'), 32);
   });
 
   test('converts Celsius to Kelvin', () => {
-    expect(unitConvert(0, 'Celsius', 'Kelvin')).toBe(273.15);
+    assert.equal(unitConvert(0, 'Celsius', 'Kelvin'), 273.15);
   });
 
   test('converts Fahrenheit to Kelvin', () => {
-    expect(unitConvert(32, 'Fahrenheit', 'Kelvin')).toBeCloseTo(273.15, 1);
+    assert.ok(Math.abs(unitConvert(32, 'Fahrenheit', 'Kelvin') - (273.15)) < 0.05);
   });
 
   test('converts Kelvin to Celsius', () => {
-    expect(unitConvert(273.15, 'Kelvin', 'Celsius')).toBeCloseTo(0, 1);
+    assert.ok(Math.abs(unitConvert(273.15, 'Kelvin', 'Celsius') - (0)) < 0.05);
   });
 
   test('converts Kelvin to Fahrenheit', () => {
-    expect(unitConvert(273.15, 'Kelvin', 'Fahrenheit')).toBeCloseTo(32, 1);
+    assert.ok(Math.abs(unitConvert(273.15, 'Kelvin', 'Fahrenheit') - (32)) < 0.05);
   });
 
   test('returns undefined for unknown initialUnit', () => {
-    expect(unitConvert(100, 'Unknown', 'Celsius')).toBeUndefined();
+    assert.equal(unitConvert(100, 'Unknown', 'Celsius'), undefined);
   });
 
   test('returns undefined when initialUnit is Celsius but targetUnit is unknown', () => {
-    expect(unitConvert(100, 'Celsius', 'Unknown')).toBeUndefined();
+    assert.equal(unitConvert(100, 'Celsius', 'Unknown'), undefined);
   });
 
   test('returns undefined when initialUnit is Fahrenheit but targetUnit is unknown', () => {
-    expect(unitConvert(100, 'Fahrenheit', 'Unknown')).toBeUndefined();
+    assert.equal(unitConvert(100, 'Fahrenheit', 'Unknown'), undefined);
   });
 
   test('returns undefined when initialUnit is Kelvin but targetUnit is unknown', () => {
-    expect(unitConvert(100, 'Kelvin', 'Unknown')).toBeUndefined();
+    assert.equal(unitConvert(100, 'Kelvin', 'Unknown'), undefined);
   });
 });
 
 describe('checkTemperatureUnitConversion', () => {
   test('needsConversion is true when units differ', () => {
     const result = checkTemperatureUnitConversion('°C', 'Fahrenheit');
-    expect(result.needsConversion).toBe(true);
+    assert.equal(result.needsConversion, true);
   });
 
   test('needsConversion is false when units are the same', () => {
     const result = checkTemperatureUnitConversion('°C', 'Celsius');
-    expect(result.needsConversion).toBe(false);
+    assert.equal(result.needsConversion, false);
   });
 
   test('needsConversion is false when legendTempUnit is undefined (unknown abbrev)', () => {
     const result = checkTemperatureUnitConversion('X', 'Celsius');
-    expect(result.needsConversion).toBe(false);
+    assert.equal(result.needsConversion, false);
   });
 
   test('needsConversion is false when globalTemperatureUnit is falsy', () => {
     const result = checkTemperatureUnitConversion('°C', '');
-    expect(result.needsConversion).toBe(false);
+    assert.equal(result.needsConversion, false);
   });
 
   test('needsConversion is false when both units and globalTemperatureUnit are falsy', () => {
     const result = checkTemperatureUnitConversion('', '');
-    expect(result.needsConversion).toBe(false);
+    assert.equal(result.needsConversion, false);
   });
 
   test('returns correct legendTempUnit', () => {
     const result = checkTemperatureUnitConversion('K', 'Celsius');
-    expect(result.legendTempUnit).toBe('Kelvin');
+    assert.equal(result.legendTempUnit, 'Kelvin');
   });
 
   test('returns undefined legendTempUnit for unknown abbreviation', () => {
     const result = checkTemperatureUnitConversion('Z', 'Celsius');
-    expect(result.legendTempUnit).toBeUndefined();
+    assert.equal(result.legendTempUnit, undefined);
   });
 
   test('needsConversion is true when Kelvin abbrev differs from globalTemperatureUnit Fahrenheit', () => {
     const result = checkTemperatureUnitConversion('K', 'Fahrenheit');
-    expect(result.needsConversion).toBe(true);
+    assert.equal(result.needsConversion, true);
   });
 });
 
 describe('convertPaletteValue', () => {
   test('converts a single value from Fahrenheit to Celsius', () => {
-    expect(convertPaletteValue('32', 'Fahrenheit', 'Celsius')).toBe('0.00 °C');
+    assert.equal(convertPaletteValue('32', 'Fahrenheit', 'Celsius'), '0.00 °C');
   });
 
   test('converts a single value from Celsius to Fahrenheit', () => {
-    expect(convertPaletteValue('0', 'Celsius', 'Fahrenheit')).toBe('32.00 °F');
+    assert.equal(convertPaletteValue('0', 'Celsius', 'Fahrenheit'), '32.00 °F');
   });
 
   test('converts a single value from Celsius to Kelvin', () => {
-    expect(convertPaletteValue('0', 'Celsius', 'Kelvin')).toBe('273.15 K');
+    assert.equal(convertPaletteValue('0', 'Celsius', 'Kelvin'), '273.15 K');
   });
 
   test('converts a single value from Kelvin to Celsius', () => {
-    expect(convertPaletteValue('273.15', 'Kelvin', 'Celsius')).toBe('0.00 °C');
+    assert.equal(convertPaletteValue('273.15', 'Kelvin', 'Celsius'), '0.00 °C');
   });
 
   test('converts a range value (double dash) from Celsius to Fahrenheit', () => {
-    expect(convertPaletteValue('0.0 – 100.0', 'Celsius', 'Fahrenheit')).toBe('32.00 – 212.00 °F');
+    assert.equal(convertPaletteValue('0.0 – 100.0', 'Celsius', 'Fahrenheit'), '32.00 – 212.00 °F');
   });
 
   test('converts a range value from Fahrenheit to Celsius', () => {
-    expect(convertPaletteValue('32.0 – 212.0', 'Fahrenheit', 'Celsius')).toBe('0.00 – 100.00 °C');
+    assert.equal(convertPaletteValue('32.0 – 212.0', 'Fahrenheit', 'Celsius'), '0.00 – 100.00 °C');
   });
 
   test('converts a range value from Kelvin to Fahrenheit', () => {
     const result = convertPaletteValue('273.15 – 373.15', 'Kelvin', 'Fahrenheit');
-    expect(result).toMatch(/°F$/);
+    assert.match(result, /°F$/);
   });
 
   test('handles a prefixed single value (e.g. < 180.0)', () => {
     const result = convertPaletteValue('< 32.0', 'Fahrenheit', 'Celsius');
-    expect(result).toBe('< 0.00 °C');
+    assert.equal(result, '< 0.00 °C');
   });
 
   test('handles a prefixed range min value', () => {
     const result = convertPaletteValue('≥ 0.0 – 100.0', 'Celsius', 'Fahrenheit');
-    expect(result).toBe('≥ 32.00 – 212.00 °F');
+    assert.equal(result, '≥ 32.00 – 212.00 °F');
   });
 
   test('converts a single Kelvin value to Celsius', () => {
-    expect(convertPaletteValue('373.15', 'Kelvin', 'Celsius')).toBe('100.00 °C');
+    assert.equal(convertPaletteValue('373.15', 'Kelvin', 'Celsius'), '100.00 °C');
   });
 
   test('converts a range from Celsius to Kelvin', () => {
     const result = convertPaletteValue('0.0 – 100.0', 'Celsius', 'Kelvin');
-    expect(result).toBe('273.15 – 373.15 K');
+    assert.equal(result, '273.15 – 373.15 K');
   });
 });

@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { updateBoundaries, onPanelChange } from './actions';
 
 describe('actions module', () => {
@@ -7,7 +9,7 @@ describe('actions module', () => {
       type: 'IMAGE-DOWNLOAD/UPDATE_BOUNDARIES',
       boundaries,
     };
-    expect(updateBoundaries(boundaries)).toEqual(expectedAction);
+    assert.deepEqual(updateBoundaries(boundaries), expectedAction);
   });
 
   it('should create an action to update file type', () => {
@@ -16,7 +18,7 @@ describe('actions module', () => {
       type: 'IMAGE-DOWNLOAD/UPDATE_FILE_TYPE',
       value,
     };
-    expect(onPanelChange('fileType', value)).toEqual(expectedAction);
+    assert.deepEqual(onPanelChange('fileType', value), expectedAction);
   });
 
   it('should create an action to update resolution', () => {
@@ -25,7 +27,7 @@ describe('actions module', () => {
       type: 'IMAGE-DOWNLOAD/UPDATE_RESOLUTION',
       value,
     };
-    expect(onPanelChange('resolution', value)).toEqual(expectedAction);
+    assert.deepEqual(onPanelChange('resolution', value), expectedAction);
   });
 
   it('should create an action to update worldfile', () => {
@@ -34,6 +36,6 @@ describe('actions module', () => {
       type: 'IMAGE-DOWNLOAD/UPDATE_WORLDFILE',
       value,
     };
-    expect(onPanelChange('worldfile', value)).toEqual(expectedAction);
+    assert.deepEqual(onPanelChange('worldfile', value), expectedAction);
   });
 });

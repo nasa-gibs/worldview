@@ -1,3 +1,6 @@
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertLastCalledWith } from '#test/assert';
 import {
   fetchGranuleDateRanges,
   invalidateGranuleDateRanges,
@@ -11,8 +14,8 @@ const makeMockWorker = () => {
   const instances = [];
   const Ctor = function MockWorker(scriptUrl) {
     this.scriptUrl = scriptUrl;
-    this.postMessage = jest.fn();
-    this.terminate = jest.fn();
+    this.postMessage = mock.fn();
+    this.terminate = mock.fn();
     this.onmessage = null;
     this.onerror = null;
     this.reply = (data) => this.onmessage && this.onmessage({ data });
@@ -29,13 +32,13 @@ let warnSpy;
 beforeEach(() => {
   originalWorker = global.Worker;
   global.Worker = makeMockWorker();
-  warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  warnSpy = mock.method(console, 'warn', () => {});
   resetGranuleDateRangesCacheForTest();
 });
 
 afterEach(() => {
   global.Worker = originalWorker;
-  warnSpy.mockRestore();
+  warnSpy.mock.restore();
 });
 
 describe('granuleDateRangesService', () => {
@@ -43,14 +46,14 @@ describe('granuleDateRangesService', () => {
     test('resolves [] for layers with no availability config', async () => {
       const def = { id: 'plain-wmts-layer' };
       const result = await fetchGranuleDateRanges(def, { crs: 'EPSG:4326' });
-      expect(result).toEqual([]);
-      expect(global.Worker.instances).toHaveLength(0);
+      assert.deepEqual(result, []);
+      assert.equal(global.Worker.instances.length, 0);
     });
 
     test('resolves [] for falsy def or missing id', async () => {
-      expect(await fetchGranuleDateRanges(undefined, {})).toEqual([]);
-      expect(await fetchGranuleDateRanges({}, {})).toEqual([]);
-      expect(global.Worker.instances).toHaveLength(0);
+      assert.deepEqual(await fetchGranuleDateRanges(undefined, {}), []);
+      assert.deepEqual(await fetchGranuleDateRanges({}, {}), []);
+      assert.equal(global.Worker.instances.length, 0);
     });
   });
 
@@ -59,10 +62,10 @@ describe('granuleDateRangesService', () => {
       const def = { id: 'cmr-layer', cmrAvailability: true };
       const promise = fetchGranuleDateRanges(def, { crs: 'EPSG:4326' });
 
-      expect(global.Worker.instances).toHaveLength(1);
+      assert.equal(global.Worker.instances.length, 1);
       const worker = global.Worker.instances[0];
-      expect(worker.scriptUrl).toBe('js/workers/cmr.worker.js');
-      expect(worker.postMessage).toHaveBeenCalledWith({
+      assert.equal(worker.scriptUrl, 'js/workers/cmr.worker.js');
+      assertCalledWith(worker.postMessage, {
         operation: 'getLayerGranuleRanges',
         args: [def],
       });
@@ -70,19 +73,19 @@ describe('granuleDateRangesService', () => {
       const ranges = [['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']];
       worker.reply(ranges);
 
-      await expect(promise).resolves.toEqual(ranges);
-      expect(worker.terminate).toHaveBeenCalled();
+      assert.deepEqual(await promise, ranges);
+      assert.ok(worker.terminate.mock.callCount() > 0);
     });
 
     test('spawns cmr.worker.js for dataAvailability:cmr layers', async () => {
       const def = { id: 'cmr-layer-2', dataAvailability: 'cmr' };
       const promise = fetchGranuleDateRanges(def, { crs: 'EPSG:4326' });
 
-      expect(global.Worker.instances).toHaveLength(1);
-      expect(global.Worker.instances[0].scriptUrl).toBe('js/workers/cmr.worker.js');
+      assert.equal(global.Worker.instances.length, 1);
+      assert.equal(global.Worker.instances[0].scriptUrl, 'js/workers/cmr.worker.js');
 
       global.Worker.instances[0].reply([]);
-      await expect(promise).resolves.toEqual([]);
+      assert.deepEqual(await promise, []);
     });
 
     test('resolves [] when cmr worker errors', async () => {
@@ -92,15 +95,15 @@ describe('granuleDateRangesService', () => {
       const worker = global.Worker.instances[0];
       worker.fireError(new Error('worker boom'));
 
-      await expect(promise).resolves.toEqual([]);
-      expect(worker.terminate).toHaveBeenCalled();
+      assert.deepEqual(await promise, []);
+      assert.ok(worker.terminate.mock.callCount() > 0);
     });
 
     test('resolves [] when cmr worker returns falsy', async () => {
       const def = { id: 'cmr-empty', cmrAvailability: true };
       const promise = fetchGranuleDateRanges(def, { crs: 'EPSG:4326' });
       global.Worker.instances[0].reply(undefined);
-      await expect(promise).resolves.toEqual([]);
+      assert.deepEqual(await promise, []);
     });
   });
 
@@ -119,10 +122,10 @@ describe('granuleDateRangesService', () => {
       };
       const promise = fetchGranuleDateRanges(def, ddOpts);
 
-      expect(global.Worker.instances).toHaveLength(1);
+      assert.equal(global.Worker.instances.length, 1);
       const worker = global.Worker.instances[0];
-      expect(worker.scriptUrl).toBe('js/workers/describe-domains.worker.js');
-      expect(worker.postMessage).toHaveBeenCalledWith({
+      assert.equal(worker.scriptUrl, 'js/workers/describe-domains.worker.js');
+      assertCalledWith(worker.postMessage, {
         operation: 'requestDescribeDomains',
         args: [{
           startDate: new Date(def.startDate).toISOString(),
@@ -135,8 +138,8 @@ describe('granuleDateRangesService', () => {
 
       const ranges = [['2026-01-01T00:00:00Z', '2026-01-10T00:00:00Z']];
       worker.reply(ranges);
-      await expect(promise).resolves.toEqual(ranges);
-      expect(worker.terminate).toHaveBeenCalled();
+      assert.deepEqual(await promise, ranges);
+      assert.ok(worker.terminate.mock.callCount() > 0);
     });
 
     test('handles two-step XML parse + merge protocol', async () => {
@@ -152,7 +155,7 @@ describe('granuleDateRangesService', () => {
       const xml = '<Foo><Domain>2026-01-01T00:00:00Z/2026-01-02T00:00:00Z/PT6M</Domain></Foo>';
       worker.reply(xml);
 
-      expect(worker.postMessage).toHaveBeenLastCalledWith({
+      assertLastCalledWith(worker.postMessage, {
         operation: 'mergeDomains',
         args: ['2026-01-01T00:00:00Z/2026-01-02T00:00:00Z/PT6M', 60000],
       });
@@ -161,8 +164,8 @@ describe('granuleDateRangesService', () => {
       const ranges = [['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']];
       worker.reply(ranges);
 
-      await expect(promise).resolves.toEqual(ranges);
-      expect(worker.terminate).toHaveBeenCalled();
+      assert.deepEqual(await promise, ranges);
+      assert.ok(worker.terminate.mock.callCount() > 0);
     });
 
     test('resolves [] when XML has no <Domain> element', async () => {
@@ -172,25 +175,25 @@ describe('granuleDateRangesService', () => {
 
       worker.reply('<Foo><Bar/></Foo>');
 
-      await expect(promise).resolves.toEqual([]);
-      expect(worker.terminate).toHaveBeenCalled();
+      assert.deepEqual(await promise, []);
+      assert.ok(worker.terminate.mock.callCount() > 0);
     });
 
     test('resolves [] when dd worker errors', async () => {
       const def = { id: 'dd-broken', dataAvailability: 'dd', startDate: '2026-01-01T00:00:00Z' };
       const promise = fetchGranuleDateRanges(def, ddOpts);
       global.Worker.instances[0].fireError(new Error('dd boom'));
-      await expect(promise).resolves.toEqual([]);
+      assert.deepEqual(await promise, []);
     });
 
     test('uses now as endDate when def.endDate is missing', async () => {
       const def = { id: 'dd-rolling', dataAvailability: 'dd', startDate: '2026-01-01T00:00:00Z' };
       fetchGranuleDateRanges(def, ddOpts);
 
-      const args = global.Worker.instances[0].postMessage.mock.calls[0][0].args[0];
-      expect(args.endDate).toBeDefined();
-      expect(typeof args.endDate).toBe('string');
-      expect(new Date(args.endDate).getTime()).toBeGreaterThan(Date.now() - 5000);
+      const args = global.Worker.instances[0].postMessage.mock.calls[0].arguments[0].args[0];
+      assert.notEqual(args.endDate, undefined);
+      assert.equal(typeof args.endDate, 'string');
+      assert.ok(new Date(args.endDate).getTime() > Date.now() - 5000);
     });
   });
 
@@ -202,15 +205,15 @@ describe('granuleDateRangesService', () => {
       const p2 = fetchGranuleDateRanges(def, {});
       const p3 = fetchGranuleDateRanges(def, {});
 
-      expect(global.Worker.instances).toHaveLength(1);
-      expect(p1).toBe(p2);
-      expect(p2).toBe(p3);
+      assert.equal(global.Worker.instances.length, 1);
+      assert.equal(p1, p2);
+      assert.equal(p2, p3);
 
       const ranges = [['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']];
       global.Worker.instances[0].reply(ranges);
 
-      await expect(p1).resolves.toEqual(ranges);
-      await expect(p2).resolves.toEqual(ranges);
+      assert.deepEqual(await p1, ranges);
+      assert.deepEqual(await p2, ranges);
     });
 
     test('subsequent calls after resolve do not spawn a new worker', async () => {
@@ -222,8 +225,8 @@ describe('granuleDateRangesService', () => {
       await p1;
 
       const p2 = fetchGranuleDateRanges(def, {});
-      expect(global.Worker.instances).toHaveLength(1);
-      await expect(p2).resolves.toEqual(ranges);
+      assert.equal(global.Worker.instances.length, 1);
+      assert.deepEqual(await p2, ranges);
     });
 
     test('memoization is keyed per layer id', async () => {
@@ -233,7 +236,7 @@ describe('granuleDateRangesService', () => {
       fetchGranuleDateRanges(defA, {});
       fetchGranuleDateRanges(defB, {});
 
-      expect(global.Worker.instances).toHaveLength(2);
+      assert.equal(global.Worker.instances.length, 2);
     });
 
     test('error result is evicted so the next call can retry', async () => {
@@ -244,9 +247,9 @@ describe('granuleDateRangesService', () => {
       await p1;
 
       const p2 = fetchGranuleDateRanges(def, {});
-      expect(global.Worker.instances).toHaveLength(2);
+      assert.equal(global.Worker.instances.length, 2);
       global.Worker.instances[1].reply([['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']]);
-      await expect(p2).resolves.toEqual([['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']]);
+      assert.deepEqual(await p2, [['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z']]);
     });
   });
 
@@ -261,7 +264,7 @@ describe('granuleDateRangesService', () => {
       invalidateGranuleDateRanges(def.id);
 
       fetchGranuleDateRanges(def, {});
-      expect(global.Worker.instances).toHaveLength(2);
+      assert.equal(global.Worker.instances.length, 2);
     });
   });
 });

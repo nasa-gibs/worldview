@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { assign as lodashAssign } from 'lodash';
 import * as constants from './constants';
 import { modalReducer, modalState, modalAboutReducer } from './reducers';
@@ -5,25 +7,21 @@ import util from '../../util/util';
 
 describe('main modalReducer', () => {
   test('should return the initial state', () => {
-    expect(modalReducer(undefined, {})).toEqual(modalState);
+    assert.deepEqual(modalReducer(undefined, {}), modalState);
   });
 
   test(`${constants.TOGGLE}action type should toggle open value [modal-reducer-toggle]`, () => {
     const modalToggledOpenObj = { isOpen: true };
-    expect(
-      modalReducer([], {
-        type: constants.TOGGLE,
-      }),
-    ).toEqual(modalToggledOpenObj);
+    assert.deepEqual(modalReducer([], {
+      type: constants.TOGGLE,
+    }), modalToggledOpenObj);
   });
 
   test(`${constants.TOGGLE} action type should toggle isOpen from true to false [modal-reducer-toggle-close]`, () => {
     const openState = lodashAssign({}, modalState, { isOpen: true });
-    expect(
-      modalReducer(openState, {
-        type: constants.TOGGLE,
-      }),
-    ).toEqual(lodashAssign({}, openState, { isOpen: false }));
+    assert.deepEqual(modalReducer(openState, {
+      type: constants.TOGGLE,
+    }), lodashAssign({}, openState, { isOpen: false }));
   });
 
   test(
@@ -38,14 +36,12 @@ describe('main modalReducer', () => {
         customProps: {},
         template: null,
       };
-      expect(
-        modalReducer([], {
-          type: constants.OPEN_BASIC,
-          headerText: constants.TEST_HEADER,
-          bodyText: constants.TEST_BODY,
-          key: util.encodeId(`__BASIC_MODAL__${constants.TEST_HEADER}`),
-        }),
-      ).toEqual(basicOpenModalObject);
+      assert.deepEqual(modalReducer([], {
+        type: constants.OPEN_BASIC,
+        headerText: constants.TEST_HEADER,
+        bodyText: constants.TEST_BODY,
+        key: util.encodeId(`__BASIC_MODAL__${constants.TEST_HEADER}`),
+      }), basicOpenModalObject);
     },
   );
 
@@ -57,10 +53,10 @@ describe('main modalReducer', () => {
         type: constants.OPEN_BASIC,
         key,
       });
-      expect(result.headerText).toBe('');
-      expect(result.bodyText).toBe('');
-      expect(result.isOpen).toBe(true);
-      expect(result.isCustom).toBe(false);
+      assert.equal(result.headerText, '');
+      assert.equal(result.bodyText, '');
+      assert.equal(result.isOpen, true);
+      assert.equal(result.isCustom, false);
     },
   );
 
@@ -75,7 +71,7 @@ describe('main modalReducer', () => {
         headerText: constants.TEST_HEADER,
         bodyText: constants.TEST_BODY,
       });
-      expect(result.isOpen).toBe(false);
+      assert.equal(result.isOpen, false);
     },
   );
 
@@ -90,13 +86,11 @@ describe('main modalReducer', () => {
         customProps,
         template: null,
       });
-      expect(
-        modalReducer(modalState, {
-          type: constants.OPEN_CUSTOM,
-          key: constants.TEST_KEY,
-          customProps,
-        }),
-      ).toEqual(modalCustomObject);
+      assert.deepEqual(modalReducer(modalState, {
+        type: constants.OPEN_CUSTOM,
+        key: constants.TEST_KEY,
+        customProps,
+      }), modalCustomObject);
     },
   );
 
@@ -108,8 +102,8 @@ describe('main modalReducer', () => {
         key: constants.TEST_KEY,
         customProps: {},
       });
-      expect(result.headerText).toBe('');
-      expect(result.bodyText).toBe('');
+      assert.equal(result.headerText, '');
+      assert.equal(result.bodyText, '');
     },
   );
 
@@ -122,7 +116,7 @@ describe('main modalReducer', () => {
         key: constants.TEST_KEY,
         customProps: {},
       });
-      expect(result.isOpen).toBe(false);
+      assert.equal(result.isOpen, false);
     },
   );
 
@@ -137,14 +131,12 @@ describe('main modalReducer', () => {
         isOpen: true,
         isCustom: false,
       });
-      expect(
-        modalReducer(modalState, {
-          type: constants.RENDER_TEMPLATE,
-          key: util.encodeId(constants.TEST_KEY),
-          headerText: constants.TEST_HEADER,
-          template,
-        }),
-      ).toEqual(modalCustomObject);
+      assert.deepEqual(modalReducer(modalState, {
+        type: constants.RENDER_TEMPLATE,
+        key: util.encodeId(constants.TEST_KEY),
+        headerText: constants.TEST_HEADER,
+        template,
+      }), modalCustomObject);
     },
   );
 
@@ -157,10 +149,10 @@ describe('main modalReducer', () => {
         key: util.encodeId(constants.TEST_KEY),
         template,
       });
-      expect(result.headerText).toBe('');
-      expect(result.bodyText).toBe('');
-      expect(result.isCustom).toBe(false);
-      expect(result.template).toBe(template);
+      assert.equal(result.headerText, '');
+      assert.equal(result.bodyText, '');
+      assert.equal(result.isCustom, false);
+      assert.equal(result.template, template);
     },
   );
 
@@ -175,7 +167,7 @@ describe('main modalReducer', () => {
         headerText: constants.TEST_HEADER,
         template: '<html>',
       });
-      expect(result.isOpen).toBe(false);
+      assert.equal(result.isOpen, false);
     },
   );
 
@@ -183,42 +175,38 @@ describe('main modalReducer', () => {
     `${constants.CLOSE} action type should set isOpen to false [modal-reducer-close]`,
     () => {
       const openState = lodashAssign({}, modalState, { isOpen: true });
-      expect(
-        modalReducer(openState, {
-          type: constants.CLOSE,
-        }),
-      ).toEqual(lodashAssign({}, openState, { isOpen: false }));
+      assert.deepEqual(modalReducer(openState, {
+        type: constants.CLOSE,
+      }), lodashAssign({}, openState, { isOpen: false }));
     },
   );
 
   test('unknown action type should return current state [modal-reducer-default]', () => {
-    expect(
-      modalReducer(modalState, { type: 'UNKNOWN_ACTION' }),
-    ).toEqual(modalState);
+    assert.deepEqual(modalReducer(modalState, { type: 'UNKNOWN_ACTION' }), modalState);
   });
 });
 
 describe('modalAboutReducer', () => {
   test('should return the initial state [modal-about-reducer-initial]', () => {
-    expect(modalAboutReducer(undefined, {})).toEqual({ isOpen: false });
+    assert.deepEqual(modalAboutReducer(undefined, {}), { isOpen: false });
   });
 
   test(`${constants.OPEN_ABOUT} action type should set isOpen to true [modal-about-reducer-open]`, () => {
-    expect(
+    assert.deepEqual(
       modalAboutReducer({ isOpen: false }, { type: constants.OPEN_ABOUT }),
-    ).toEqual({ isOpen: true });
+      { isOpen: true },
+    );
   });
 
   test(`${constants.CLOSE_ABOUT} action type should set isOpen to false [modal-about-reducer-close]`, () => {
-    expect(
+    assert.deepEqual(
       modalAboutReducer({ isOpen: true }, { type: constants.CLOSE_ABOUT }),
-    ).toEqual({ isOpen: false });
+      { isOpen: false },
+    );
   });
 
   test('unknown action type should return current state [modal-about-reducer-default]', () => {
     const currentState = { isOpen: true };
-    expect(
-      modalAboutReducer(currentState, { type: 'UNKNOWN_ACTION' }),
-    ).toEqual(currentState);
+    assert.deepEqual(modalAboutReducer(currentState, { type: 'UNKNOWN_ACTION' }), currentState);
   });
 });

@@ -3,85 +3,10 @@
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
-
-jest.mock('react-dom/client', () => {
-  const actual = jest.requireActual('react-dom/client');
-  return {
-    ...actual,
-    createRoot: jest.fn((container) => {
-      // Use the real createRoot for @testing-library/react containers,
-      // mock it for EventIcon pin overlays created via document.createElement
-      if (container?.parentNode) {
-        return actual.createRoot(container);
-      }
-      return { render: jest.fn(), unmount: jest.fn() };
-    }),
-  };
-});
-
-jest.mock('ol/Overlay', () =>
-  jest.fn().mockImplementation((opts) => ({
-    element: null,
-    setPosition: jest.fn(),
-    setMap: jest.fn(),
-    ...opts,
-  })),
-);
-
-jest.mock('ol/Feature', () => jest.fn().mockImplementation(() => ({})));
-
-jest.mock('ol/style/Style', () => jest.fn().mockImplementation(() => ({})));
-
-jest.mock('ol/style/Stroke', () => jest.fn().mockImplementation(() => ({})));
-
-jest.mock('ol/layer/Vector', () =>
-  jest.fn().mockImplementation(() => ({
-    setMap: jest.fn(),
-  })),
-);
-
-jest.mock('ol/source/Vector', () => jest.fn().mockImplementation(() => ({})));
-
-jest.mock('ol/geom/Polygon', () =>
-  jest.fn().mockImplementation(() => ({
-    transform: jest.fn().mockReturnThis(),
-  })),
-);
-
-jest.mock('ol/extent', () => ({
-  boundingExtent: jest.fn(() => [0, 0, 10, 10]),
-  getCenter: jest.fn(() => [5, 5]),
-}));
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn((coords) => coords),
-}));
-
-jest.mock('googleTagManager', () => ({ pushEvent: jest.fn() }));
-
-jest.mock('../../components/sidebar/event-icon', () => () => null);
-
-jest.mock('../../modules/natural-events/actions', () => ({
-  selectEvent: jest.fn((id, date) => ({ type: 'SELECT_EVENT', id, date })),
-  highlightEvent: jest.fn((id, date) => ({ type: 'HIGHLIGHT_EVENT', id, date })),
-  unHighlightEvent: jest.fn(() => ({ type: 'UNHIGHLIGHT_EVENT' })),
-}));
-
-jest.mock('../../modules/natural-events/util', () => ({
-  getDefaultEventDate: jest.fn(() => '2023-01-01'),
-}));
-
-jest.mock('../../modules/natural-events/selectors', () => ({
-  getFilteredEvents: jest.fn((state) => state.filteredEvents || []),
-}));
-
-jest.mock('../../modules/map/constants', () => ({
-  CRS: {
-    GEOGRAPHIC: 'EPSG:4326',
-    ARCTIC: 'EPSG:3413',
-    ANTARCTIC: 'EPSG:3031',
-  },
-}));
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, assertNotContainsEqual, match } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 
 // ---------------------------------------------------------------------------
 // Imports
@@ -89,12 +14,111 @@ jest.mock('../../modules/map/constants', () => ({
 import { render, cleanup, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import googleTagManager from 'googleTagManager';
-import { getDefaultEventDate } from '../../modules/natural-events/util';
-import * as olExtent from 'ol/extent';
-import * as olProj from 'ol/proj';
 
-import EventMarkers from './event-markers';
+mock.module('ol/Overlay', {
+  cache: true,
+  exports: {
+    default: mock.fn((opts) => ({
+      element: null,
+      setPosition: mock.fn(),
+      setMap: mock.fn(),
+      ...opts,
+    })),
+  },
+});
+mock.module('ol/Feature', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/style/Style', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/style/Stroke', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/layer/Vector', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      setMap: mock.fn(),
+    })),
+  },
+});
+mock.module('ol/source/Vector', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/geom/Polygon', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      transform: mock.fn(function () { return this; }),
+    })),
+  },
+});
+mock.module('ol/extent', {
+  cache: true,
+  exports: {
+    boundingExtent: mock.fn(() => [0, 0, 10, 10]),
+    getCenter: mock.fn(() => [5, 5]),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn((coords) => coords),
+  },
+});
+mock.module('googleTagManager', { cache: true, exports: { pushEvent: mock.fn() } });
+mock.module('../../components/sidebar/event-icon', {
+  cache: true,
+  exports: { default: () => null },
+});
+mock.module('../../modules/natural-events/actions', {
+  cache: true,
+  exports: {
+    selectEvent: mock.fn((id, date) => ({ type: 'SELECT_EVENT', id, date })),
+    highlightEvent: mock.fn((id, date) => ({ type: 'HIGHLIGHT_EVENT', id, date })),
+    unHighlightEvent: mock.fn(() => ({ type: 'UNHIGHLIGHT_EVENT' })),
+  },
+});
+mock.module('../../modules/natural-events/util', {
+  cache: true,
+  exports: {
+    getDefaultEventDate: mock.fn(() => '2023-01-01'),
+  },
+});
+mock.module('../../modules/natural-events/selectors', {
+  cache: true,
+  exports: {
+    getFilteredEvents: mock.fn((state) => state.filteredEvents || []),
+  },
+});
+mock.module('../../modules/map/constants', {
+  cache: true,
+  exports: {
+    CRS: {
+      GEOGRAPHIC: 'EPSG:4326',
+      ARCTIC: 'EPSG:3413',
+      ANTARCTIC: 'EPSG:3031',
+    },
+  },
+});
+mock.module('react-dom/client', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-dom/client');
+      return {
+        ...actual,
+        createRoot: mock.fn((container) => {
+          // Use the real createRoot for @testing-library/react containers,
+          // mock it for EventIcon pin overlays created via document.createElement
+          if (container?.parentNode) {
+            return actual.createRoot(container);
+          }
+          return { render: mock.fn(), unmount: mock.fn() };
+        }),
+      };
+    })(),
+  },
+});
+
+const googleTagManager = require('googleTagManager');
+const { getDefaultEventDate } = require('../../modules/natural-events/util');
+const olExtent = require('ol/extent');
+const olProj = require('ol/proj');
+const { default: EventMarkers } = require('./event-markers');
 
 const mockStoreCreator = configureMockStore([]);
 
@@ -103,17 +127,18 @@ const mockStoreCreator = configureMockStore([]);
 // ---------------------------------------------------------------------------
 
 const buildMap = () => ({
-  addOverlay: jest.fn(),
-  removeOverlay: jest.fn(),
-  addLayer: jest.fn(),
-  removeLayer: jest.fn(),
-  getView: jest.fn(() => ({ changed: jest.fn() })),
-  renderSync: jest.fn(),
+  addOverlay: mock.fn(),
+  removeOverlay: mock.fn(),
+  addLayer: mock.fn(),
+  removeLayer: mock.fn(),
+  getView: mock.fn(() => ({ changed: mock.fn() })),
+  renderSync: mock.fn(),
 });
 
 const buildMapUi = (supportsPassive = false) => ({ supportsPassive });
 
 const geographicProj = () => ({ selected: { id: 'geographic', crs: 'EPSG:4326' } });
+
 const polarProj = () => ({ selected: { id: 'arctic', crs: 'EPSG:3413' } });
 
 const buildPointEvent = (overrides = {}) => ({
@@ -189,8 +214,8 @@ const rerenderWithNewStore = (rerender, storeOverrides = {}) => {
 
 describe('EventMarkers', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getDefaultEventDate.mockReturnValue('2023-01-01');
+    clearAllMocks();
+    getDefaultEventDate.mock.mockImplementation(() => '2023-01-01');
   });
 
   afterEach(() => {
@@ -208,7 +233,7 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalledTimes(1);
+      assert.equal(map.addOverlay.mock.callCount(), 1);
     });
 
     it('does NOT call draw when eventsDataIsLoading is true', () => {
@@ -219,7 +244,7 @@ describe('EventMarkers', () => {
         eventsDataIsLoading: true,
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
   });
 
@@ -235,7 +260,7 @@ describe('EventMarkers', () => {
         eventsDataIsLoading: true,
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
 
       rerenderWithNewStore(rerender, {
         map,
@@ -243,7 +268,7 @@ describe('EventMarkers', () => {
         eventsDataIsLoading: false,
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('redraws when the projection changes', () => {
@@ -254,8 +279,8 @@ describe('EventMarkers', () => {
         proj: geographicProj(),
         selectedEvent: { id: 'other-event' },
       });
-      map.addOverlay.mockClear();
-      map.removeOverlay.mockClear();
+      map.addOverlay.mock.resetCalls();
+      map.removeOverlay.mock.resetCalls();
 
       rerenderWithNewStore(rerender, {
         map,
@@ -263,7 +288,7 @@ describe('EventMarkers', () => {
         proj: polarProj(),
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('redraws when animation finishes (true → false)', () => {
@@ -282,7 +307,7 @@ describe('EventMarkers', () => {
         selectedEvent: { id: 'other-event' },
       });
       // Should have drawn at least once after animation finished
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('redraws when selectedEvent changes', () => {
@@ -292,14 +317,14 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'event-old' },
       });
-      map.addOverlay.mockClear();
+      map.addOverlay.mock.resetCalls();
 
       rerenderWithNewStore(rerender, {
         map,
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'event-new' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('does NOT redraw when nothing relevant changes', () => {
@@ -312,7 +337,7 @@ describe('EventMarkers', () => {
         proj: sharedProj,
         selectedEvent: sharedSelected,
       });
-      map.addOverlay.mockClear();
+      map.addOverlay.mock.resetCalls();
 
       // Re-render with same references
       rerenderWithNewStore(rerender, {
@@ -321,7 +346,7 @@ describe('EventMarkers', () => {
         proj: sharedProj,
         selectedEvent: sharedSelected,
       });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
   });
 
@@ -336,9 +361,9 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
       unmount();
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -348,7 +373,7 @@ describe('EventMarkers', () => {
   describe('render', () => {
     it('returns null', () => {
       const { container } = renderComponent();
-      expect(container.innerHTML).toBe('');
+      assert.equal(container.innerHTML, '');
     });
   });
 
@@ -359,13 +384,13 @@ describe('EventMarkers', () => {
     it('does not add overlays when eventsData is null', () => {
       const map = buildMap();
       renderComponent({ map, eventsData: null });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
 
     it('does not add overlays when eventsData is an empty array', () => {
       const map = buildMap();
       renderComponent({ map, eventsData: [] });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
   });
 
@@ -380,7 +405,7 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('sets the correct pin position from Point coordinates', () => {
@@ -390,18 +415,18 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      const overlay = map.addOverlay.mock.calls[0][0];
-      expect(overlay.setPosition).toHaveBeenCalledWith([10, 20]);
+      const overlay = map.addOverlay.mock.calls[0].arguments[0];
+      assertCalledWith(overlay.setPosition, [10, 20]);
     });
 
     it('falls back to a default category when the category id is not in the icons list', () => {
       const map = buildMap();
-      expect(() => renderComponent({
+      assert.doesNotThrow(() => renderComponent({
         map,
         eventsData: [buildPointEvent({ categories: [{ id: 'unknown', title: 'Unknown' }] })],
         selectedEvent: { id: 'other-event' },
-      })).not.toThrow();
-      expect(map.addOverlay).toHaveBeenCalled();
+      }));
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('uses selectedEvent.date for geometry lookup when the event is selected', () => {
@@ -411,43 +436,43 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'event-1', date: '2023-02-15' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('calls map.getView().changed() and map.renderSync() after drawing', () => {
-      const mockChanged = jest.fn();
+      const mockChanged = mock.fn();
       const map = {
         ...buildMap(),
-        getView: jest.fn(() => ({ changed: mockChanged })),
+        getView: mock.fn(() => ({ changed: mockChanged })),
       };
       renderComponent({
         map,
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(mockChanged).toHaveBeenCalled();
-      expect(map.renderSync).toHaveBeenCalled();
+      assert.ok(mockChanged.mock.callCount() > 0);
+      assert.ok(map.renderSync.mock.callCount() > 0);
     });
 
     it('hides tooltips when isMobile is true', () => {
       const map = buildMap();
-      expect(() => renderComponent({
+      assert.doesNotThrow(() => renderComponent({
         map,
         isMobile: true,
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
-      })).not.toThrow();
+      }));
     });
 
     it('hides tooltips when isAnimatingToEvent is true', () => {
       const map = buildMap();
-      expect(() => renderComponent({
+      assert.doesNotThrow(() => renderComponent({
         map,
         isAnimatingToEvent: true,
         eventsData: [buildPointEvent()],
         eventsDataIsLoading: false,
         selectedEvent: { id: 'other-event' },
-      })).not.toThrow();
+      }));
     });
   });
 
@@ -462,9 +487,9 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(olExtent.boundingExtent).toHaveBeenCalled();
-      expect(olExtent.getCenter).toHaveBeenCalled();
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(olExtent.boundingExtent.mock.callCount() > 0);
+      assert.ok(olExtent.getCenter.mock.callCount() > 0);
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('adds a bounding-box layer when the Polygon event IS selected', () => {
@@ -474,7 +499,7 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'event-2' },
       });
-      expect(map.addLayer).toHaveBeenCalled();
+      assert.ok(map.addLayer.mock.callCount() > 0);
     });
 
     it('does NOT add a bounding-box layer when the Polygon event is NOT selected', () => {
@@ -484,7 +509,7 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addLayer).not.toHaveBeenCalled();
+      assert.equal(map.addLayer.mock.callCount(), 0);
     });
   });
 
@@ -500,8 +525,8 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(olProj.transform).toHaveBeenCalled();
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(olProj.transform.mock.callCount() > 0);
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('handles a Polygon in polar projection and adds bounding-box when selected', () => {
@@ -512,8 +537,8 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'event-2' },
       });
-      expect(map.addLayer).toHaveBeenCalled();
-      expect(olExtent.getCenter).toHaveBeenCalled();
+      assert.ok(map.addLayer.mock.callCount() > 0);
+      assert.ok(olExtent.getCenter.mock.callCount() > 0);
     });
 
     it('handles a Polygon in polar projection WITHOUT bounding-box when not selected', () => {
@@ -524,8 +549,8 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addLayer).not.toHaveBeenCalled();
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.equal(map.addLayer.mock.callCount(), 0);
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
   });
 
@@ -540,7 +565,7 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent({ geometry: [] })],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
 
     it('falls back to geometry[0] when no geometry matches the resolved date', () => {
@@ -552,7 +577,7 @@ describe('EventMarkers', () => {
         })],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('creates a marker overlay for each event in eventsData', () => {
@@ -566,7 +591,7 @@ describe('EventMarkers', () => {
         ],
         selectedEvent: { id: 'event-1' },
       });
-      expect(map.addOverlay).toHaveBeenCalledTimes(3);
+      assert.equal(map.addOverlay.mock.callCount(), 3);
     });
   });
 
@@ -578,8 +603,8 @@ describe('EventMarkers', () => {
       const map = buildMap();
       const { unmount } = renderComponent({ map });
       unmount();
-      expect(map.removeOverlay).not.toHaveBeenCalled();
-      expect(map.removeLayer).not.toHaveBeenCalled();
+      assert.equal(map.removeOverlay.mock.callCount(), 0);
+      assert.equal(map.removeLayer.mock.callCount(), 0);
     });
 
     it('calls setMap(null) and removeOverlay for a marker pin on unmount', () => {
@@ -589,11 +614,11 @@ describe('EventMarkers', () => {
         eventsData: [buildPointEvent()],
         selectedEvent: { id: 'other-event' },
       });
-      expect(map.addOverlay).toHaveBeenCalled();
-      const pin = map.addOverlay.mock.calls[0][0];
+      assert.ok(map.addOverlay.mock.callCount() > 0);
+      const pin = map.addOverlay.mock.calls[0].arguments[0];
       unmount();
-      expect(pin.setMap).toHaveBeenCalledWith(null);
-      expect(map.removeOverlay).toHaveBeenCalledWith(pin);
+      assertCalledWith(pin.setMap, null);
+      assertCalledWith(map.removeOverlay, pin);
     });
 
     it('calls setMap(null) and removeLayer for a marker boundingBox on unmount', () => {
@@ -603,11 +628,11 @@ describe('EventMarkers', () => {
         eventsData: [buildPolygonEvent()],
         selectedEvent: { id: 'event-2' },
       });
-      expect(map.addLayer).toHaveBeenCalled();
-      const boundingBox = map.addLayer.mock.calls[0][0];
+      assert.ok(map.addLayer.mock.callCount() > 0);
+      const boundingBox = map.addLayer.mock.calls[0].arguments[0];
       unmount();
-      expect(boundingBox.setMap).toHaveBeenCalledWith(null);
-      expect(map.removeLayer).toHaveBeenCalledWith(boundingBox);
+      assertCalledWith(boundingBox.setMap, null);
+      assertCalledWith(map.removeLayer, boundingBox);
     });
 
     it('removes tooltip DOM elements with class event-icon-tooltip', () => {
@@ -615,7 +640,7 @@ describe('EventMarkers', () => {
       const tooltip = document.createElement('div');
       tooltip.className = 'event-icon-tooltip';
       document.body.appendChild(tooltip);
-      const tooltipRemoveSpy = jest.spyOn(tooltip, 'remove');
+      const tooltipRemoveSpy = mock.method(tooltip, 'remove');
 
       const { unmount } = renderComponent({
         map,
@@ -624,7 +649,7 @@ describe('EventMarkers', () => {
       });
       unmount();
 
-      expect(tooltipRemoveSpy).toHaveBeenCalled();
+      assert.ok(tooltipRemoveSpy.mock.callCount() > 0);
       tooltip.parentNode?.removeChild(tooltip);
     });
   });
@@ -641,7 +666,7 @@ describe('EventMarkers', () => {
         selectedEvent: overrides.isSelected ? { id: 'event-1' } : { id: 'other-event' },
         mapUi: buildMapUi(overrides.supportsPassive || false),
       });
-      const overlay = map.addOverlay.mock.calls[0]?.[0];
+      const overlay = map.addOverlay.mock.calls[0].arguments?.[0];
       const pinEl = overlay?.element;
       return { pinEl, store };
     };
@@ -654,14 +679,14 @@ describe('EventMarkers', () => {
       const { pinEl, store } = setup();
       pinEl.dispatchEvent(new MouseEvent('mouseenter'));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'HIGHLIGHT_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'HIGHLIGHT_EVENT' }));
     });
 
     it('dispatches unHighlightEvent on mouseleave', () => {
       const { pinEl, store } = setup();
       pinEl.dispatchEvent(new MouseEvent('mouseleave'));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'UNHIGHLIGHT_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'UNHIGHLIGHT_EVENT' }));
     });
 
     it('dispatches selectEvent on click when not selected and not dragged', () => {
@@ -669,7 +694,7 @@ describe('EventMarkers', () => {
       pinEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       pinEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'SELECT_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'SELECT_EVENT' }));
     });
 
     it('does NOT dispatch selectEvent when the event is already selected', () => {
@@ -677,7 +702,7 @@ describe('EventMarkers', () => {
       pinEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       pinEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'SELECT_EVENT' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'SELECT_EVENT' }));
     });
 
     it('does NOT dispatch selectEvent after more than 2 mousemove events (drag)', () => {
@@ -688,16 +713,14 @@ describe('EventMarkers', () => {
       pinEl.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
       pinEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const actions = store.getActions();
-      expect(actions).not.toContainEqual(expect.objectContaining({ type: 'SELECT_EVENT' }));
+      assertNotContainsEqual(actions, match.objectContaining({ type: 'SELECT_EVENT' }));
     });
 
     it('pushes a Google Tag Manager event on successful selection', () => {
       const { pinEl } = setup();
       pinEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       pinEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(googleTagManager.pushEvent).toHaveBeenCalledWith(
-        expect.objectContaining({ event: 'natural_event_selected' }),
-      );
+      assertCalledWith(googleTagManager.pushEvent, match.objectContaining({ event: 'natural_event_selected' }));
     });
 
     it('resets willSelect and moveCount on a new mousedown after a drag', () => {
@@ -710,7 +733,7 @@ describe('EventMarkers', () => {
       pinEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
       pinEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'SELECT_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'SELECT_EVENT' }));
     });
 
     it('fires selectEvent on touchend when not selected and not dragged', () => {
@@ -718,23 +741,27 @@ describe('EventMarkers', () => {
       pinEl.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
       pinEl.dispatchEvent(new TouchEvent('touchend', { bubbles: true }));
       const actions = store.getActions();
-      expect(actions).toContainEqual(expect.objectContaining({ type: 'SELECT_EVENT' }));
+      assertContainsEqual(actions, match.objectContaining({ type: 'SELECT_EVENT' }));
     });
 
     it('uses { passive: true } listener option when supportsPassive is true', () => {
-      const spy = jest.spyOn(HTMLElement.prototype, 'addEventListener');
+      const spy = mock.method(HTMLElement.prototype, 'addEventListener');
       setup({ supportsPassive: true });
-      const passiveCalls = spy.mock.calls.filter(([, , opts]) => opts?.passive === true);
-      expect(passiveCalls.length).toBeGreaterThan(0);
-      spy.mockRestore();
+      const passiveCalls = spy.mock.calls.map((call) => call.arguments).filter(
+        ([, , opts]) => opts?.passive === true,
+      );
+      assert.ok(passiveCalls.length > 0);
+      spy.mock.restore();
     });
 
     it('uses false as the listener option when supportsPassive is false', () => {
-      const spy = jest.spyOn(HTMLElement.prototype, 'addEventListener');
+      const spy = mock.method(HTMLElement.prototype, 'addEventListener');
       setup({ supportsPassive: false });
-      const falseCalls = spy.mock.calls.filter(([, , opts]) => opts === false);
-      expect(falseCalls.length).toBeGreaterThan(0);
-      spy.mockRestore();
+      const falseCalls = spy.mock.calls.map((call) => call.arguments).filter(
+        ([, , opts]) => opts === false,
+      );
+      assert.ok(falseCalls.length > 0);
+      spy.mock.restore();
     });
   });
 });

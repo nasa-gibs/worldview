@@ -1,29 +1,35 @@
-import { initialState, loadingReducer } from './reducers';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
 
-jest.mock('./constants', () => ({
-  LOADING_START: 'LOADING_START',
-  LOADING_STOP: 'LOADING_STOP',
-}));
+mock.module('./constants', {
+  cache: true,
+  exports: {
+    LOADING_START: 'LOADING_START',
+    LOADING_STOP: 'LOADING_STOP',
+  },
+});
+
+const { initialState, loadingReducer } = require('./reducers');
 
 describe('initialState', () => {
   it('has an empty msg', () => {
-    expect(initialState.msg).toBe('');
+    assert.equal(initialState.msg, '');
   });
 
   it('has isLoading set to false', () => {
-    expect(initialState.isLoading).toBe(false);
+    assert.equal(initialState.isLoading, false);
   });
 });
 
 describe('loadingReducer', () => {
   it('returns initial state when no state is provided', () => {
     const state = loadingReducer(undefined, {});
-    expect(state).toEqual(initialState);
+    assert.deepEqual(state, initialState);
   });
 
   it('returns current state for unknown action type', () => {
     const state = loadingReducer(initialState, { type: 'UNKNOWN' });
-    expect(state).toEqual(initialState);
+    assert.deepEqual(state, initialState);
   });
 
   describe('LOADING_START', () => {
@@ -33,7 +39,7 @@ describe('loadingReducer', () => {
         key: 'testKey',
         msg: 'loading...',
       });
-      expect(state.isLoading).toBe(true);
+      assert.equal(state.isLoading, true);
     });
 
     it('sets msg from action', () => {
@@ -42,7 +48,7 @@ describe('loadingReducer', () => {
         key: 'testKey',
         msg: 'loading...',
       });
-      expect(state.msg).toBe('loading...');
+      assert.equal(state.msg, 'loading...');
     });
 
     it('sets the key to true in loadingMap', () => {
@@ -51,7 +57,7 @@ describe('loadingReducer', () => {
         key: 'testKey',
         msg: 'loading...',
       });
-      expect(state.loadingMap.testKey).toBe(true);
+      assert.equal(state.loadingMap.testKey, true);
     });
 
     it('merges new key into existing loadingMap', () => {
@@ -64,7 +70,7 @@ describe('loadingReducer', () => {
         key: 'newKey',
         msg: 'loading...',
       });
-      expect(state.loadingMap).toEqual({ existingKey: true, newKey: true });
+      assert.deepEqual(state.loadingMap, { existingKey: true, newKey: true });
     });
   });
 
@@ -79,7 +85,7 @@ describe('loadingReducer', () => {
         type: 'LOADING_STOP',
         key: 'testKey',
       });
-      expect(state.loadingMap.testKey).toBe(false);
+      assert.equal(state.loadingMap.testKey, false);
     });
 
     it('sets isLoading to false when no keys remain true', () => {
@@ -92,7 +98,7 @@ describe('loadingReducer', () => {
         type: 'LOADING_STOP',
         key: 'testKey',
       });
-      expect(state.isLoading).toBe(false);
+      assert.equal(state.isLoading, false);
     });
 
     it('keeps isLoading true when other keys are still true', () => {
@@ -105,7 +111,7 @@ describe('loadingReducer', () => {
         type: 'LOADING_STOP',
         key: 'keyOne',
       });
-      expect(state.isLoading).toBe(true);
+      assert.equal(state.isLoading, true);
     });
 
     it('merges updated key into existing loadingMap', () => {
@@ -118,7 +124,7 @@ describe('loadingReducer', () => {
         type: 'LOADING_STOP',
         key: 'keyOne',
       });
-      expect(state.loadingMap).toEqual({ keyOne: false, keyTwo: true });
+      assert.deepEqual(state.loadingMap, { keyOne: false, keyTwo: true });
     });
   });
 });

@@ -1,19 +1,27 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../components/kiosk/util', () => ({
-  formatKioskDate: jest.fn((date, hasSubdailyLayers) => (
-    hasSubdailyLayers
-      ? `subdaily:${date.toISOString()}`
-      : `daily:${date.toISOString()}`
-  )),
-}));
+mock.module('../../components/kiosk/util', {
+  cache: true,
+  exports: {
+    formatKioskDate: mock.fn((date, hasSubdailyLayers) => (
+      hasSubdailyLayers
+        ? `subdaily:${date.toISOString()}`
+        : `daily:${date.toISOString()}`
+    )),
+  },
+});
 
-import { formatKioskDate } from '../../components/kiosk/util';
-import KioskAnimationWidget from './kiosk-animation-widget';
+const { formatKioskDate } = require('../../components/kiosk/util');
+const { default: KioskAnimationWidget } = require('./kiosk-animation-widget');
 
 const startDate = new Date('2023-01-01T00:00:00.000Z');
+
 const endDate = new Date('2023-01-10T00:00:00.000Z');
 
 const defaultProps = {
@@ -27,77 +35,77 @@ const renderWidget = (overrides = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('KioskAnimationWidget rendering', () => {
   test('renders wrapper and widget divs', () => {
     const { container } = renderWidget();
-    expect(container.querySelector('.wv-kiosk-animation-wrapper')).toBeInTheDocument();
-    expect(container.querySelector('.wv-kiosk-animation-widget')).toBeInTheDocument();
-    expect(container.querySelector('.kiosk-animation-widget-row')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.wv-kiosk-animation-wrapper'));
+    assertInDocument(container.querySelector('.wv-kiosk-animation-widget'));
+    assertInDocument(container.querySelector('.kiosk-animation-widget-row'));
   });
 
   test('renders " to " middle label', () => {
     const { container } = renderWidget();
     const middle = container.querySelector('#kiosk-animation-widget-middle-label');
-    expect(middle).toBeInTheDocument();
-    expect(middle.textContent).toBe(' to ');
+    assertInDocument(middle);
+    assert.equal(middle.textContent, ' to ');
   });
 
   test('renders two label spans', () => {
     const { container } = renderWidget();
     const labels = container.querySelectorAll('.kiosk-animation-widget-label');
-    expect(labels).toHaveLength(2);
+    assert.equal(labels.length, 2);
   });
 
   test('renders formatted start date in first label', () => {
     renderWidget({ hasSubdailyLayers: false });
     const labels = document.querySelectorAll('.kiosk-animation-widget-label');
-    expect(labels[0].textContent).toBe(`daily:${startDate.toISOString()}`);
+    assert.equal(labels[0].textContent, `daily:${startDate.toISOString()}`);
   });
 
   test('renders formatted end date in second label', () => {
     renderWidget({ hasSubdailyLayers: false });
     const labels = document.querySelectorAll('.kiosk-animation-widget-label');
-    expect(labels[1].textContent).toBe(`daily:${endDate.toISOString()}`);
+    assert.equal(labels[1].textContent, `daily:${endDate.toISOString()}`);
   });
 
   test('renders subdaily formatted dates when hasSubdailyLayers is true', () => {
     renderWidget({ hasSubdailyLayers: true });
     const labels = document.querySelectorAll('.kiosk-animation-widget-label');
-    expect(labels[0].textContent).toBe(`subdaily:${startDate.toISOString()}`);
-    expect(labels[1].textContent).toBe(`subdaily:${endDate.toISOString()}`);
+    assert.equal(labels[0].textContent, `subdaily:${startDate.toISOString()}`);
+    assert.equal(labels[1].textContent, `subdaily:${endDate.toISOString()}`);
   });
 });
 
 describe('KioskAnimationWidget formatKioskDate calls', () => {
   test('calls formatKioskDate with startDate and hasSubdailyLayers', () => {
     renderWidget({ hasSubdailyLayers: false });
-    expect(formatKioskDate).toHaveBeenCalledWith(startDate, false);
+    assertCalledWith(formatKioskDate, startDate, false);
   });
 
   test('calls formatKioskDate with endDate and hasSubdailyLayers', () => {
     renderWidget({ hasSubdailyLayers: false });
-    expect(formatKioskDate).toHaveBeenCalledWith(endDate, false);
+    assertCalledWith(formatKioskDate, endDate, false);
   });
 
   test('calls formatKioskDate twice per render', () => {
     renderWidget();
-    expect(formatKioskDate).toHaveBeenCalledTimes(2);
+    assert.equal(formatKioskDate.mock.callCount(), 2);
   });
 
   test('passes hasSubdailyLayers true to formatKioskDate', () => {
     renderWidget({ hasSubdailyLayers: true });
-    expect(formatKioskDate).toHaveBeenCalledWith(startDate, true);
-    expect(formatKioskDate).toHaveBeenCalledWith(endDate, true);
+    assertCalledWith(formatKioskDate, startDate, true);
+    assertCalledWith(formatKioskDate, endDate, true);
   });
 
   test('uses return value of formatKioskDate for display', () => {
-    formatKioskDate.mockReturnValue('Mocked Date');
+    formatKioskDate.mock.mockImplementation(() => 'Mocked Date');
     renderWidget();
     const labels = document.querySelectorAll('.kiosk-animation-widget-label');
-    expect(labels[0].textContent).toBe('Mocked Date');
-    expect(labels[1].textContent).toBe('Mocked Date');
+    assert.equal(labels[0].textContent, 'Mocked Date');
+    assert.equal(labels[1].textContent, 'Mocked Date');
   });
 });

@@ -1,33 +1,45 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks, rejects, resolves, returns } from '#test/mock';
 import { render, screen, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import LayerInfo from './info';
-import { dateOverlap } from '../../../modules/layers/util';
-import { coverageDateFormatter } from '../../../modules/date/util';
 
-jest.mock('../../../modules/layers/util', () => ({
-  dateOverlap: jest.fn(),
-}));
+mock.module('../../../modules/layers/util', {
+  cache: true,
+  exports: {
+    dateOverlap: mock.fn(),
+  },
+});
+mock.module('./date-ranges', {
+  cache: true,
+  exports: { default: () => <div data-testid="date-ranges-mock" /> },
+});
+mock.module('../../../modules/date/util', {
+  cache: true,
+  exports: {
+    coverageDateFormatter: mock.fn((type, date) => `${type}:${date}`),
+  },
+});
 
-jest.mock('./date-ranges', () => () => <div data-testid="date-ranges-mock" />);
+const { default: LayerInfo } = require('./info');
+const { dateOverlap } = require('../../../modules/layers/util');
+const { coverageDateFormatter } = require('../../../modules/date/util');
 
-jest.mock('../../../modules/date/util', () => ({
-  coverageDateFormatter: jest.fn((type, date) => `${type}:${date}`),
-}));
-
-global.fetch = jest.fn();
+global.fetch = mock.fn();
 
 describe('LayerInfo Component', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'error', () => {});
 
-    global.fetch.mockResolvedValue({
-      text: jest.fn().mockResolvedValue('<div>Mock HTML Content</div>'),
-    });
+    global.fetch.mock.mockImplementation(resolves({
+      text: mock.fn(resolves('<div>Mock HTML Content</div>')),
+    }));
   });
 
   afterEach(() => {
-    console.error.mockRestore();
+    console.error.mock.restore();
   });
 
   const baseLayer = {
@@ -39,11 +51,11 @@ describe('LayerInfo Component', () => {
   it('renders loading state initially and fetches layer metadata', async () => {
     render(<LayerInfo layer={baseLayer} />);
 
-    expect(screen.getByText('Loading Layer Description...')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Loading Layer Description...'));
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('config/metadata/layers/layer-desc-path.html', expect.any(Object));
-      expect(screen.getByText('Mock HTML Content')).toBeInTheDocument();
+      assertCalledWith(global.fetch, 'config/metadata/layers/layer-desc-path.html', match.any(Object));
+      assertInDocument(screen.getByText('Mock HTML Content'));
     });
   });
 
@@ -56,13 +68,13 @@ describe('LayerInfo Component', () => {
 
     render(<LayerInfo layer={layer} />);
 
-    expect(screen.getByText(/Temporal Coverage:/)).toBeInTheDocument();
-    expect(coverageDateFormatter).toHaveBeenCalledWith('START-DATE', '2020-01-01', 'daily');
-    expect(coverageDateFormatter).toHaveBeenCalledWith('END-DATE', '2020-12-31', 'daily');
+    assertInDocument(screen.getByText(/Temporal Coverage:/));
+    assertCalledWith(coverageDateFormatter, 'START-DATE', '2020-01-01', 'daily');
+    assertCalledWith(coverageDateFormatter, 'END-DATE', '2020-12-31', 'daily');
 
     await waitFor(() => {
-      expect(screen.getByText(/START-DATE:2020-01-01/)).toBeInTheDocument();
-      expect(screen.getByText(/END-DATE:2020-12-31/)).toBeInTheDocument();
+      assertInDocument(screen.getByText(/START-DATE:2020-01-01/));
+      assertInDocument(screen.getByText(/END-DATE:2020-12-31/));
     });
   });
 
@@ -75,12 +87,12 @@ describe('LayerInfo Component', () => {
     render(<LayerInfo layer={layer} />);
 
     await waitFor(() => {
-      expect(screen.getByText('- Present')).toBeInTheDocument();
+      assertInDocument(screen.getByText('- Present'));
     });
   });
 
   it('renders DateRanges component when getDateOverlapDateRanges is true', () => {
-    dateOverlap.mockReturnValue({ overlap: false });
+    dateOverlap.mock.mockImplementation(returns({ overlap: false }));
 
     const layer = {
       ...baseLayer,
@@ -91,8 +103,8 @@ describe('LayerInfo Component', () => {
 
     render(<LayerInfo layer={layer} describeDomainsUrl="http://test.url" />);
 
-    expect(dateOverlap).toHaveBeenCalledWith('daily', ['range1', 'range2']);
-    expect(screen.getByTestId('date-ranges-mock')).toBeInTheDocument();
+    assertCalledWith(dateOverlap, 'daily', ['range1', 'range2']);
+    assertInDocument(screen.getByTestId('date-ranges-mock'));
   });
 
   it('fetches measurement metadata when measurementDescriptionPath is provided', async () => {
@@ -104,29 +116,29 @@ describe('LayerInfo Component', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('config/metadata/layers/measurement-desc-path.html', expect.any(Object));
+      assertCalledWith(global.fetch, 'config/metadata/layers/measurement-desc-path.html', match.any(Object));
       const mockElements = screen.getAllByText('Mock HTML Content');
-      expect(mockElements).toHaveLength(2); // One for layer, one for measurement
+      assert.equal(mockElements.length, 2); // One for layer, one for measurement
     });
   });
 
   it('handles fetch errors gracefully and logs to console', async () => {
-    global.fetch.mockRejectedValue(new Error('Fetch failed'));
+    global.fetch.mock.mockImplementation(rejects(new Error('Fetch failed')));
 
     render(<LayerInfo layer={baseLayer} />);
 
     await waitFor(() => {
-      expect(console.error).toHaveBeenCalledWith(expect.any(Error));
-      expect(screen.getByText('Loading Layer Description...')).toBeInTheDocument(); // Stays in loading state since it rejected
+      assertCalledWith(console.error, match.any(Error));
+      assertInDocument(screen.getByText('Loading Layer Description...')); // Stays in loading state since it rejected
     });
   });
 
   it('aborts fetch on unmount', async () => {
     const { unmount } = render(<LayerInfo layer={baseLayer} />);
 
-    const abortSpy = jest.spyOn(AbortController.prototype, 'abort');
+    const abortSpy = mock.method(AbortController.prototype, 'abort');
     unmount();
 
-    expect(abortSpy).toHaveBeenCalled();
+    assert.ok(abortSpy.mock.callCount() > 0);
   });
 });

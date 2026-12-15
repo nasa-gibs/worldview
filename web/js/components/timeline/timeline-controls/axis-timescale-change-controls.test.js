@@ -1,47 +1,59 @@
 /* eslint-disable react/jsx-props-no-spreading */
-/* eslint-disable react/prop-types */
+
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasClass, assertInDocument } from '#test/dom';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('./axis-timescale-change-tooltip', () => function MockTooltip({
-  timeScale, toolTipHovered, changeTimeScale, hasSubdailyLayers,
-}) {
-  return (
-    <div
-      data-testid="tooltip"
-      data-timescale={timeScale}
-      data-tooltip-hovered={String(toolTipHovered)}
-      data-has-subdaily={String(hasSubdailyLayers)}
-    >
-      <button type="button" data-testid="change-timescale-btn" onClick={() => changeTimeScale('day')}>
-        change
-      </button>
-    </div>
-  );
+mock.module('./axis-timescale-change-tooltip', {
+  cache: true,
+  exports: {
+    default: function MockTooltip({
+      timeScale, toolTipHovered, changeTimeScale, hasSubdailyLayers,
+    }) {
+      return (
+        <div
+          data-testid="tooltip"
+          data-timescale={timeScale}
+          data-tooltip-hovered={String(toolTipHovered)}
+          data-has-subdaily={String(hasSubdailyLayers)}
+        >
+          <button type="button" data-testid="change-timescale-btn" onClick={() => changeTimeScale('day')}>
+            change
+          </button>
+        </div>
+      );
+    },
+  },
+});
+mock.module('../../util/arrow', {
+  cache: true,
+  exports: {
+    default: function MockArrow({ direction, onClick, type }) {
+      return (
+        <button
+          type="button"
+          data-testid={`arrow-${direction}`}
+          data-type={type}
+          onClick={onClick}
+        >
+          {direction}
+        </button>
+      );
+    },
+  },
 });
 
-jest.mock('../../util/arrow', () => function MockArrow({ direction, onClick, type }) {
-  return (
-    <button
-      type="button"
-      data-testid={`arrow-${direction}`}
-      data-type={type}
-      onClick={onClick}
-    >
-      {direction}
-    </button>
-  );
-});
-
-import AxisTimeScaleChangeControls from './axis-timescale-change-controls';
+const { default: AxisTimeScaleChangeControls } = require('./axis-timescale-change-controls');
 
 const defaultProps = {
   timeScale: 'day',
   toolTipHovered: false,
-  changeTimeScale: jest.fn(),
+  changeTimeScale: mock.fn(),
   hasSubdailyLayers: false,
-  decrementTimeScale: jest.fn(),
-  incrementTimeScale: jest.fn(),
+  decrementTimeScale: mock.fn(),
+  incrementTimeScale: mock.fn(),
 };
 
 const renderControls = (props = {}) => render(
@@ -50,106 +62,106 @@ const renderControls = (props = {}) => render(
 
 describe('AxisTimeScaleChangeControls', () => {
   beforeEach(() => {
-    defaultProps.changeTimeScale.mockClear();
-    defaultProps.decrementTimeScale.mockClear();
-    defaultProps.incrementTimeScale.mockClear();
+    defaultProps.changeTimeScale.mock.resetCalls();
+    defaultProps.decrementTimeScale.mock.resetCalls();
+    defaultProps.incrementTimeScale.mock.resetCalls();
   });
 
   describe('rendering', () => {
     it('renders the outer container with correct class', () => {
       const { container } = renderControls();
-      expect(container.firstChild).toHaveClass('zoom-level-change-arrows');
+      assertHasClass(container.firstChild, 'zoom-level-change-arrows');
     });
 
     it('renders the tooltip child', () => {
       const { getByTestId } = renderControls();
-      expect(getByTestId('tooltip')).toBeInTheDocument();
+      assertInDocument(getByTestId('tooltip'));
     });
 
     it('renders an up arrow', () => {
       const { getByTestId } = renderControls();
-      expect(getByTestId('arrow-up')).toBeInTheDocument();
+      assertInDocument(getByTestId('arrow-up'));
     });
 
     it('renders a down arrow', () => {
       const { getByTestId } = renderControls();
-      expect(getByTestId('arrow-down')).toBeInTheDocument();
+      assertInDocument(getByTestId('arrow-down'));
     });
 
     it('up arrow has zoom-level-up type', () => {
       const { getByTestId } = renderControls();
-      expect(getByTestId('arrow-up').dataset.type).toBe('zoom-level-up');
+      assert.equal(getByTestId('arrow-up').dataset.type, 'zoom-level-up');
     });
 
     it('down arrow has zoom-level-down type', () => {
       const { getByTestId } = renderControls();
-      expect(getByTestId('arrow-down').dataset.type).toBe('zoom-level-down');
+      assert.equal(getByTestId('arrow-down').dataset.type, 'zoom-level-down');
     });
   });
 
   describe('prop forwarding to tooltip', () => {
     it('passes timeScale to tooltip', () => {
       const { getByTestId } = renderControls({ timeScale: 'month' });
-      expect(getByTestId('tooltip').dataset.timescale).toBe('month');
+      assert.equal(getByTestId('tooltip').dataset.timescale, 'month');
     });
 
     it('passes toolTipHovered=true to tooltip', () => {
       const { getByTestId } = renderControls({ toolTipHovered: true });
-      expect(getByTestId('tooltip').dataset.tooltipHovered).toBe('true');
+      assert.equal(getByTestId('tooltip').dataset.tooltipHovered, 'true');
     });
 
     it('passes toolTipHovered=false to tooltip', () => {
       const { getByTestId } = renderControls({ toolTipHovered: false });
-      expect(getByTestId('tooltip').dataset.tooltipHovered).toBe('false');
+      assert.equal(getByTestId('tooltip').dataset.tooltipHovered, 'false');
     });
 
     it('passes hasSubdailyLayers=true to tooltip', () => {
       const { getByTestId } = renderControls({ hasSubdailyLayers: true });
-      expect(getByTestId('tooltip').dataset.hasSubdaily).toBe('true');
+      assert.equal(getByTestId('tooltip').dataset.hasSubdaily, 'true');
     });
 
     it('passes hasSubdailyLayers=false to tooltip', () => {
       const { getByTestId } = renderControls({ hasSubdailyLayers: false });
-      expect(getByTestId('tooltip').dataset.hasSubdaily).toBe('false');
+      assert.equal(getByTestId('tooltip').dataset.hasSubdaily, 'false');
     });
 
     it('passes changeTimeScale through to tooltip and it is callable', () => {
-      const changeTimeScale = jest.fn();
+      const changeTimeScale = mock.fn();
       const { getByTestId } = renderControls({ changeTimeScale });
       fireEvent.click(getByTestId('change-timescale-btn'));
-      expect(changeTimeScale).toHaveBeenCalledWith('day');
+      assertCalledWith(changeTimeScale, 'day');
     });
   });
 
   describe('onClickUp', () => {
     it('calls decrementTimeScale when up arrow is clicked', () => {
-      const decrementTimeScale = jest.fn();
+      const decrementTimeScale = mock.fn();
       const { getByTestId } = renderControls({ decrementTimeScale });
       fireEvent.click(getByTestId('arrow-up'));
-      expect(decrementTimeScale).toHaveBeenCalledTimes(1);
+      assert.equal(decrementTimeScale.mock.callCount(), 1);
     });
 
     it('does not call incrementTimeScale when up arrow is clicked', () => {
-      const incrementTimeScale = jest.fn();
+      const incrementTimeScale = mock.fn();
       const { getByTestId } = renderControls({ incrementTimeScale });
       fireEvent.click(getByTestId('arrow-up'));
-      expect(incrementTimeScale).not.toHaveBeenCalled();
+      assert.equal(incrementTimeScale.mock.callCount(), 0);
     });
   });
 
   describe('onClickDown', () => {
     it('calls incrementTimeScale when down arrow is clicked', () => {
-      const incrementTimeScale = jest.fn();
+      const incrementTimeScale = mock.fn();
       const { getByTestId } = renderControls({ incrementTimeScale });
       fireEvent.click(getByTestId('arrow-down'));
-      expect(incrementTimeScale).toHaveBeenCalledTimes(1);
+      assert.equal(incrementTimeScale.mock.callCount(), 1);
     });
 
     it('does not call decrementTimeScale when down arrow is clicked', () => {
-      const decrementTimeScale = jest.fn();
+      const decrementTimeScale = mock.fn();
       const { getByTestId } = renderControls({ decrementTimeScale });
       fireEvent.click(getByTestId('arrow-down'));
-      expect(decrementTimeScale).not.toHaveBeenCalled();
+      assert.equal(decrementTimeScale.mock.callCount(), 0);
     });
   });
 });

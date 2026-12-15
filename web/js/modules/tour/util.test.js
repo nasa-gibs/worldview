@@ -1,17 +1,27 @@
-import { checkTourBuildTimestamp, mapLocationToTourState } from './util';
-import googleTagManager from 'googleTagManager';
-import safeLocalStorage from '../../util/local-storage';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+mock.module('../../util/local-storage', {
+  cache: true,
+  exports: {
+    keys: { HIDE_TOUR: 'hideTour' },
+    enabled: true,
+    getItem: mock.fn(),
+    removeItem: mock.fn(),
+  },
+});
 
-jest.mock('../../util/local-storage', () => ({
-  keys: { HIDE_TOUR: 'hideTour' },
-  enabled: true,
-  getItem: jest.fn(),
-  removeItem: jest.fn(),
-}));
+const { checkTourBuildTimestamp, mapLocationToTourState } = require('./util');
+const googleTagManager = require('googleTagManager');
+const safeLocalStorage = require('../../util/local-storage');
 
 describe('checkTourBuildTimestamp', () => {
   const baseConfig = {
@@ -20,7 +30,7 @@ describe('checkTourBuildTimestamp', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     delete window.location;
     window.location = { search: '' };
   });
@@ -28,55 +38,51 @@ describe('checkTourBuildTimestamp', () => {
   it('returns false when safeLocalStorage is not enabled', () => {
     safeLocalStorage.enabled = false;
     const result = checkTourBuildTimestamp(baseConfig);
-    expect(result).toBe(false);
+    assert.equal(result, false);
     safeLocalStorage.enabled = true;
   });
 
   it('does not return false for permalink when config.parameters.tour is set', () => {
     window.location = { search: '?tour=true' };
-    safeLocalStorage.getItem.mockReturnValue(null);
+    safeLocalStorage.getItem.mock.mockImplementation(() => null);
     const result = checkTourBuildTimestamp({ parameters: { tour: true }, buildDate: null });
-    expect(result).toBe(true);
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'tour_start' });
+    assert.equal(result, true);
+    assertCalledWith(googleTagManager.pushEvent, { event: 'tour_start' });
   });
 
   it('returns false when hideTour is set but no buildDate in config', () => {
-    safeLocalStorage.getItem.mockReturnValue('2023-01-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2023-01-01');
     const result = checkTourBuildTimestamp({ parameters: {}, buildDate: null });
-    expect(result).toBe(false);
+    assert.equal(result, false);
   });
 
   it('returns true and removes HIDE_TOUR when buildDate is newer than tourDate', () => {
-    safeLocalStorage.getItem.mockReturnValue('2023-01-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2023-01-01');
     const result = checkTourBuildTimestamp({ parameters: {}, buildDate: '2024-01-01' });
-    expect(result).toBe(true);
-    expect(safeLocalStorage.removeItem).toHaveBeenCalledWith('hideTour');
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'tour_start_hidden' }),
-    );
+    assert.equal(result, true);
+    assertCalledWith(safeLocalStorage.removeItem, 'hideTour');
+    assertCalledWith(googleTagManager.pushEvent, match.objectContaining({ event: 'tour_start_hidden' }));
   });
 
   it('returns false when buildDate is older than tourDate', () => {
-    safeLocalStorage.getItem.mockReturnValue('2025-01-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2025-01-01');
     const result = checkTourBuildTimestamp({ parameters: {}, buildDate: '2024-01-01' });
-    expect(result).toBe(false);
-    expect(safeLocalStorage.removeItem).not.toHaveBeenCalled();
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ event: 'tour_start_hidden' }),
-    );
+    assert.equal(result, false);
+    assert.equal(safeLocalStorage.removeItem.mock.callCount(), 0);
+    assertCalledWith(googleTagManager.pushEvent, match.objectContaining({ event: 'tour_start_hidden' }));
   });
 
   it('returns false when buildDate equals tourDate', () => {
-    safeLocalStorage.getItem.mockReturnValue('2024-06-01');
+    safeLocalStorage.getItem.mock.mockImplementation(() => '2024-06-01');
     const result = checkTourBuildTimestamp({ parameters: {}, buildDate: '2024-06-01' });
-    expect(result).toBe(false);
+    assert.equal(result, false);
   });
 
   it('returns true and fires tour_start event when no hideTour is set', () => {
-    safeLocalStorage.getItem.mockReturnValue(null);
+    safeLocalStorage.getItem.mock.mockImplementation(() => null);
     const result = checkTourBuildTimestamp({ parameters: {}, buildDate: null });
-    expect(result).toBe(true);
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'tour_start' });
+    assert.equal(result, true);
+    assertCalledWith(googleTagManager.pushEvent, { event: 'tour_start' });
   });
 });
 
@@ -91,41 +97,41 @@ describe('mapLocationToTourState', () => {
   it('sets tour.active to true and embed.isEmbedModeActive to true when tr and em are set', () => {
     const parameters = { tr: 'true', em: 'true' };
     const result = mapLocationToTourState(parameters, baseStateFromLocation, baseState, baseConfig);
-    expect(result.tour.active).toBe(true);
-    expect(result.embed.isEmbedModeActive).toBe(true);
+    assert.equal(result.tour.active, true);
+    assert.equal(result.embed.isEmbedModeActive, true);
   });
 
   it('sets tour.active to true but does not change embed when tr is set and em is not true', () => {
     const parameters = { tr: 'true', em: 'false' };
     const result = mapLocationToTourState(parameters, baseStateFromLocation, baseState, baseConfig);
-    expect(result.tour.active).toBe(true);
-    expect(result.embed.isEmbedModeActive).toBe(false);
+    assert.equal(result.tour.active, true);
+    assert.equal(result.embed.isEmbedModeActive, false);
   });
 
   it('sets tour.active to true but does not change embed when tr is set and em is absent', () => {
     const parameters = { tr: 'true' };
     const result = mapLocationToTourState(parameters, baseStateFromLocation, baseState, baseConfig);
-    expect(result.tour.active).toBe(true);
-    expect(result.embed.isEmbedModeActive).toBe(false);
+    assert.equal(result.tour.active, true);
+    assert.equal(result.embed.isEmbedModeActive, false);
   });
 
   it('sets tour.active to false when tr is not set', () => {
     const parameters = {};
     const result = mapLocationToTourState(parameters, baseStateFromLocation, baseState, baseConfig);
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('sets tour.active to false when tr is not set even if em is true', () => {
     const parameters = { em: 'true' };
     const result = mapLocationToTourState(parameters, baseStateFromLocation, baseState, baseConfig);
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('does not mutate the original stateFromLocation object', () => {
     const parameters = { tr: 'true', em: 'true' };
     const original = { tour: { active: false }, embed: { isEmbedModeActive: false } };
     mapLocationToTourState(parameters, original, baseState, baseConfig);
-    expect(original.tour.active).toBe(false);
-    expect(original.embed.isEmbedModeActive).toBe(false);
+    assert.equal(original.tour.active, false);
+    assert.equal(original.embed.isEmbedModeActive, false);
   });
 });

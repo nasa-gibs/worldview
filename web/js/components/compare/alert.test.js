@@ -1,32 +1,34 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render, screen } from '@testing-library/react';
 import CompareAlertModalBody from './alert';
 
 describe('CompareAlertModalBody', () => {
   it('renders the modal header correctly', () => {
     render(<CompareAlertModalBody />);
-    expect(screen.getByRole('heading', { level: 1 })).toBeDefined();
-    expect(screen.getByText('How to get started?')).toBeDefined();
+    assert.notEqual(screen.getByRole('heading', { level: 1 }), undefined);
+    assert.notEqual(screen.getByText('How to get started?'), undefined);
   });
 
   it('renders the correct number of list items and images', () => {
     render(<CompareAlertModalBody />);
 
     const listItems = screen.getAllByRole('listitem');
-    expect(listItems).toHaveLength(3);
+    assert.equal(listItems.length, 3);
 
     const images = screen.getAllByRole('img');
-    expect(images).toHaveLength(3);
+    assert.equal(images.length, 3);
 
-    expect(images[0].getAttribute('src')).toBe('images/ab-tabs.png');
-    expect(images[1].getAttribute('src')).toBe('images/ab-picks.png');
-    expect(images[2].getAttribute('src')).toBe('images/ab-modes.png');
+    assert.equal(images[0].getAttribute('src'), 'images/ab-tabs.png');
+    assert.equal(images[1].getAttribute('src'), 'images/ab-picks.png');
+    assert.equal(images[2].getAttribute('src'), 'images/ab-modes.png');
   });
 
   it('renders the descriptive text for each step', () => {
     render(<CompareAlertModalBody />);
 
-    expect(screen.getByText(/Select the respective tab \(A or B\) in order to update the layers/i)).toBeDefined();
-    expect(screen.getByText(/There are now two time sliders on the timeline/i)).toBeDefined();
-    expect(screen.getByText(/There are three compare modes/i)).toBeDefined();
+    assert.notEqual(screen.getByText(/Select the respective tab \(A or B\) in order to update the layers/i), undefined);
+    assert.notEqual(screen.getByText(/There are now two time sliders on the timeline/i), undefined);
+    assert.notEqual(screen.getByText(/There are three compare modes/i), undefined);
   });
 });

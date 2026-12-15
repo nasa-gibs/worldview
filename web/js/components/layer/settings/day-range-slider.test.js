@@ -1,23 +1,36 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../../modules/layers/constants', () => ({
-  MIN_DAY_COUNT: 1,
-}));
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <span data-testid="fa-icon" />,
-}));
-jest.mock('../../util/hover-tooltip', () => function MockHoverTooltip() { return null; });
+mock.module('../../../modules/layers/constants', {
+  cache: true,
+  exports: {
+    MIN_DAY_COUNT: 1,
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <span data-testid="fa-icon" />,
+  },
+});
+mock.module('../../util/hover-tooltip', {
+  cache: true,
+  exports: { default: function MockHoverTooltip() { return null; } },
+});
 
-import DayRangeSlider from './day-range-slider';
+const { default: DayRangeSlider } = require('./day-range-slider');
 
 const defaultProps = {
   layer: { id: 'OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1' },
   dayCount: 1,
   maxDayRange: 12,
   isMobile: false,
-  updateDayCount: jest.fn(),
+  updateDayCount: mock.fn(),
 };
 
 const renderSlider = (overrides = {}) => {
@@ -26,57 +39,57 @@ const renderSlider = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  jest.useFakeTimers();
+  clearAllMocks();
+  useFakeTimers();
 });
 
 afterEach(() => {
-  jest.runOnlyPendingTimers();
-  jest.useRealTimers();
+  mock.timers.runAll();
+  mock.timers.reset();
 });
 
 describe('DayRangeSlider', () => {
   describe('layout', () => {
     it('renders the Days to Aggregate heading', () => {
       renderSlider();
-      expect(screen.getByText('Days to Aggregate')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Days to Aggregate'));
     });
 
     it('renders the info icon', () => {
       renderSlider();
-      expect(screen.getByTestId('fa-icon')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('fa-icon'));
     });
 
     it('renders the range input', () => {
       renderSlider();
-      expect(screen.getByRole('slider')).toBeInTheDocument();
+      assertInDocument(screen.getByRole('slider'));
     });
 
     it('displays "1 day" (singular) when dayCount is 1', () => {
       renderSlider({ dayCount: 1 });
-      expect(screen.getByText('1 day')).toBeInTheDocument();
+      assertInDocument(screen.getByText('1 day'));
     });
 
     it('displays "N days" (plural) when dayCount is greater than 1', () => {
       renderSlider({ dayCount: 5 });
-      expect(screen.getByText('5 days')).toBeInTheDocument();
+      assertInDocument(screen.getByText('5 days'));
     });
   });
 
   describe('range input attributes', () => {
     it('sets min to MIN_DAY_COUNT (1)', () => {
       renderSlider();
-      expect(screen.getByRole('slider')).toHaveAttribute('min', '1');
+      assertHasAttribute(screen.getByRole('slider'), 'min', '1');
     });
 
     it('sets max to the maxDayRange prop', () => {
       renderSlider({ maxDayRange: 12 });
-      expect(screen.getByRole('slider')).toHaveAttribute('max', '12');
+      assertHasAttribute(screen.getByRole('slider'), 'max', '12');
     });
 
     it('sets value to the dayCount prop', () => {
       renderSlider({ dayCount: 7 });
-      expect(screen.getByRole('slider')).toHaveAttribute('value', '7');
+      assertHasAttribute(screen.getByRole('slider'), 'value', '7');
     });
   });
 
@@ -84,20 +97,20 @@ describe('DayRangeSlider', () => {
     it('updates the displayed label immediately on slide', () => {
       renderSlider({ dayCount: 1 });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '8' } });
-      expect(screen.getByText('8 days')).toBeInTheDocument();
+      assertInDocument(screen.getByText('8 days'));
     });
 
     it('debounces the call to updateDayCount', () => {
-      const updateDayCount = jest.fn();
+      const updateDayCount = mock.fn();
       renderSlider({ updateDayCount });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } });
       fireEvent.change(screen.getByRole('slider'), { target: { value: '9' } });
-      expect(updateDayCount).not.toHaveBeenCalled();
+      assert.equal(updateDayCount.mock.callCount(), 0);
       act(() => {
-        jest.runAllTimers();
+        mock.timers.runAll();
       });
-      expect(updateDayCount).toHaveBeenCalledTimes(1);
-      expect(updateDayCount).toHaveBeenCalledWith(defaultProps.layer.id, 9);
+      assert.equal(updateDayCount.mock.callCount(), 1);
+      assertCalledWith(updateDayCount, defaultProps.layer.id, 9);
     });
   });
 });

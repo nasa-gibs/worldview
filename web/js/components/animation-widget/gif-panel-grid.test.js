@@ -1,19 +1,36 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, mock } from 'node:test';
+import {
+  assertHasClass,
+  assertHasTextContent,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
 import { render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import GifPanelGrid from './gif-panel-grid'; // adjust the import path if necessary
+
+// adjust the import path if necessary
 
 // Mock the child components to isolate the testing to GifPanelGrid
-jest.mock('../util/monospace-date', () => {
-  return function MockMonospaceDate({ date }) {
-    return <span data-testid="monospace-date">{date}</span>;
-  };
+mock.module('../util/monospace-date', {
+  cache: true,
+  exports: {
+    default: (() => {
+      return function MockMonospaceDate({ date }) {
+        return <span data-testid="monospace-date">{date}</span>;
+      };
+    })(),
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
+  },
 });
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
-}));
+const { default: GifPanelGrid } = require('./gif-panel-grid');
 
 describe('GifPanelGrid Component', () => {
   const defaultProps = {
@@ -33,28 +50,28 @@ describe('GifPanelGrid Component', () => {
     render(<GifPanelGrid {...defaultProps} />);
 
     // Check basic text rendering
-    expect(screen.getByText('Start Date:')).toBeInTheDocument();
-    expect(screen.getByText('End Date:')).toBeInTheDocument();
-    expect(screen.getByText('10 Frames Per Second')).toBeInTheDocument();
-    expect(screen.getByText('1 Day')).toBeInTheDocument();
-    expect(screen.getByText('4096px')).toBeInTheDocument();
-    expect(screen.getByText('1920px x 1080px')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Start Date:'));
+    assertInDocument(screen.getByText('End Date:'));
+    assertInDocument(screen.getByText('10 Frames Per Second'));
+    assertInDocument(screen.getByText('1 Day'));
+    assertInDocument(screen.getByText('4096px'));
+    assertInDocument(screen.getByText('1920px x 1080px'));
 
     // Check mocked MonospaceDate components
     const dates = screen.getAllByTestId('monospace-date');
-    expect(dates[0]).toHaveTextContent('2026-05-01');
-    expect(dates[1]).toHaveTextContent('2026-05-20');
+    assertHasTextContent(dates[0], '2026-05-01');
+    assertHasTextContent(dates[1], '2026-05-20');
 
     // Check renderImageSize output for valid state
-    expect(screen.getByText('250 MB / ~125.56 MB')).toBeInTheDocument();
+    assertInDocument(screen.getByText('250 MB / ~125.56 MB'));
 
     // Ensure the invalid icon is NOT rendered
-    expect(screen.queryByTestId('fa-icon')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('fa-icon'));
 
     // Ensure the dimension container does NOT have the invalid class
     const dimensionContainer = screen.getByText('4096px').parentElement;
-    expect(dimensionContainer).toHaveClass('grid-child gif-max-size');
-    expect(dimensionContainer).not.toHaveClass('gif-size-invalid');
+    assertHasClass(dimensionContainer, 'grid-child gif-max-size');
+    assertNotHasClass(dimensionContainer, 'gif-size-invalid');
   });
 
   it('renders correctly with invalid props (exceeds size/dimensions)', () => {
@@ -68,17 +85,17 @@ describe('GifPanelGrid Component', () => {
 
     // Check renderImageSize output for invalid state
     // Note the tilde string differences: "~300.12 MB" vs "/ ~125.56 MB"
-    expect(screen.getByText('250 MB ~300.12 MB')).toBeInTheDocument();
+    assertInDocument(screen.getByText('250 MB ~300.12 MB'));
 
     // The 'times' icon should now be rendered
-    expect(screen.getByTestId('fa-icon')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('fa-icon'));
 
     // The size container should have the invalid class
     const sizeContainer = screen.getByText('250 MB ~300.12 MB').parentElement;
-    expect(sizeContainer).toHaveClass('gif-size-invalid');
+    assertHasClass(sizeContainer, 'gif-size-invalid');
 
     // Ensure the max dimension container has the invalid class
     const dimensionContainer = screen.getByText('4096px').parentElement;
-    expect(dimensionContainer).toHaveClass('gif-size-invalid');
+    assertHasClass(dimensionContainer, 'gif-size-invalid');
   });
 });

@@ -1,3 +1,5 @@
+import { describe, test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { TextEncoder, TextDecoder } from 'util';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
@@ -27,6 +29,7 @@ import {
   LOADED_CUSTOM_PALETTES,
 } from './constants';
 import fixtures from '../../fixtures';
+import { mockFetch } from '#test/fetch';
 
 // jsdom polyfills
 global.TextEncoder = TextEncoder;
@@ -38,6 +41,8 @@ const state = fixtures.getState();
 const config = fixtures.config();
 const ERROR_MESSAGE = 'There was an error';
 
+let fetchMock;
+
 describe('requestPalette action [palettes-actions-request]', () => {
   const mockStore = configureMockStore(middlewares);
   let layers = addLayer('terra-aod', [], config.layers, {}, 0);
@@ -47,27 +52,27 @@ describe('requestPalette action [palettes-actions-request]', () => {
   });
 
   beforeEach(() => {
-    fetch.resetMocks();
+    fetchMock = mockFetch();
   });
 
   test(`test ${requestPalette} action success [palettes-actions-request-success]`, async () => {
-    fetch.mockResponse(JSON.stringify({}));
+    fetchMock.mockResponse(JSON.stringify({}));
     const store = mockStore(stateWithLayers);
     await store.dispatch(requestPalette('terra-aod'));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(REQUEST_PALETTE_START);
-    expect(types).toContain(REQUEST_PALETTE_SUCCESS);
+    assert.ok(types.includes(REQUEST_PALETTE_START));
+    assert.ok(types.includes(REQUEST_PALETTE_SUCCESS));
   });
 
   test(`test ${requestPalette} action failure [palettes-actions-request-failure]`, async () => {
-    fetch.mockReject(new Error(ERROR_MESSAGE));
+    fetchMock.mockReject(new Error(ERROR_MESSAGE));
     const store = mockStore(stateWithLayers);
     await store.dispatch(requestPalette('terra-aod'));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(REQUEST_PALETTE_START);
-    expect(types).toContain(REQUEST_PALETTE_FAILURE);
+    assert.ok(types.includes(REQUEST_PALETTE_START));
+    assert.ok(types.includes(REQUEST_PALETTE_FAILURE));
   });
 });
 
@@ -80,30 +85,28 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
   });
 
   beforeEach(() => {
-    fetch.resetMocks();
+    fetchMock = mockFetch();
   });
 
   test(`test ${setThresholdRangeSquashAndNoClip} action with min equal to 1`, () => {
     const store = mockStore(stateWithLayers);
     store.dispatch(setThresholdRangeSquashAndNoClip('terra-aod', { min: 1 }, 0, 'active'));
     const response = store.getActions()[0];
-    expect(response.type).toEqual(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
-    expect(response.props).toEqual({ min: 1 });
-    expect(response.groupName).toEqual('active');
-    expect(response.layerId).toEqual('terra-aod');
-    expect(response.activeString).toEqual('active');
-    expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual([
+    assert.deepEqual(response.type, SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.deepEqual(response.props, { min: 1 });
+    assert.deepEqual(response.groupName, 'active');
+    assert.deepEqual(response.layerId, 'terra-aod');
+    assert.deepEqual(response.activeString, 'active');
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, [
       '00000000',
       fixtures.yellow,
       fixtures.red,
     ]);
-    expect(response.palettes['terra-aod'].maps[0].min).toEqual(1);
-    expect(response.palettes['terra-aod'].maps[0].max).toEqual(undefined);
-    expect(response.palettes['terra-aod'].maps[0].squash).toEqual(undefined);
-    expect(response.palettes['terra-aod'].maps[0].noclip).toEqual(undefined);
-    expect(response.palettes['terra-aod'].lookup).toEqual(
-      config.palettes.lookups['terra-aod']['min-1'],
-    );
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].min, 1);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].max, undefined);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].squash, undefined);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].noclip, undefined);
+    assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['min-1']);
   });
 
   test(`test ${setThresholdRangeSquashAndNoClip} action with squash and max [palettes-actions-threshold-1]`, () => {
@@ -112,21 +115,19 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
       setThresholdRangeSquashAndNoClip('terra-aod', { max: 1, squash: true }, 0, 'active'),
     );
     const response = store.getActions()[0];
-    expect(response.type).toEqual(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
-    expect(response.props).toEqual({ max: 1, squash: true });
-    expect(response.groupName).toEqual('active');
-    expect(response.layerId).toEqual('terra-aod');
-    expect(response.activeString).toEqual('active');
-    expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual([
+    assert.deepEqual(response.type, SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.deepEqual(response.props, { max: 1, squash: true });
+    assert.deepEqual(response.groupName, 'active');
+    assert.deepEqual(response.layerId, 'terra-aod');
+    assert.deepEqual(response.activeString, 'active');
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, [
       '00ff00ff',
       'ff0000ff',
       '00000000',
     ]);
-    expect(response.palettes['terra-aod'].maps[0].max).toEqual(1);
-    expect(response.palettes['terra-aod'].maps[0].squash).toEqual(true);
-    expect(response.palettes['terra-aod'].lookup).toEqual(
-      config.palettes.lookups['terra-aod']['max-1-squashed'],
-    );
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].max, 1);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].squash, true);
+    assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['max-1-squashed']);
   });
 
   test(`test ${setThresholdRangeSquashAndNoClip} action with noclip and max [palettes-actions-threshold-2]`, () => {
@@ -135,21 +136,19 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
       setThresholdRangeSquashAndNoClip('terra-aod', { max: 1, noclip: true }, 0, 'active'),
     );
     const response = store.getActions()[0];
-    expect(response.type).toEqual(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
-    expect(response.props).toEqual({ max: 1, noclip: true });
-    expect(response.groupName).toEqual('active');
-    expect(response.layerId).toEqual('terra-aod');
-    expect(response.activeString).toEqual('active');
-    expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual([
+    assert.deepEqual(response.type, SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.deepEqual(response.props, { max: 1, noclip: true });
+    assert.deepEqual(response.groupName, 'active');
+    assert.deepEqual(response.layerId, 'terra-aod');
+    assert.deepEqual(response.activeString, 'active');
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, [
       '00ff00ff',
       'ffff00ff',
       'ff0000ff',
     ]);
-    expect(response.palettes['terra-aod'].maps[0].max).toEqual(1);
-    expect(response.palettes['terra-aod'].maps[0].noclip).toEqual(true);
-    expect(response.palettes['terra-aod'].lookup).toEqual(
-      config.palettes.lookups['terra-aod']['max-1-noclipped'],
-    );
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].max, 1);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].noclip, true);
+    assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['max-1-noclipped']);
   });
 
   test(`test ${setCustomPalette} action with red-1 fixture palette [palettes-actions-set-custom]`, () => {
@@ -157,18 +156,14 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
     const store = mockStore(stateWithLayers);
     store.dispatch(setCustomPalette('terra-aod', 'red-1', 0, 'active'));
     const response = store.getActions()[0];
-    expect(response.type).toEqual(SET_CUSTOM);
-    expect(response.paletteId).toEqual('red-1');
-    expect(response.groupName).toEqual('active');
-    expect(response.layerId).toEqual('terra-aod');
-    expect(response.activeString).toEqual('active');
-    expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual(
-      expectedLegendColors,
-    );
-    expect(response.palettes['terra-aod'].maps[0].custom).toEqual('red-1');
-    expect(response.palettes['terra-aod'].lookup).toEqual(
-      config.palettes.lookups['terra-aod']['red-1'],
-    );
+    assert.deepEqual(response.type, SET_CUSTOM);
+    assert.deepEqual(response.paletteId, 'red-1');
+    assert.deepEqual(response.groupName, 'active');
+    assert.deepEqual(response.layerId, 'terra-aod');
+    assert.deepEqual(response.activeString, 'active');
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, expectedLegendColors);
+    assert.deepEqual(response.palettes['terra-aod'].maps[0].custom, 'red-1');
+    assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['red-1']);
   });
 
   test(`test ${clearCustomPalette} action when no threshold applied [palettes-actions-clear-custom]`, () => {
@@ -202,12 +197,12 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
     const store = mockStore(customPalatteState);
     store.dispatch(clearCustomPalette('terra-aod', 0, 'active'));
     const response = store.getActions()[0];
-    expect(response.type).toEqual(CLEAR_CUSTOM);
-    expect(previousPaletteObject.maps[0].custom).toEqual('red-1');
-    expect(response.palettes['terra-aod']).toEqual(undefined);
-    expect(response.groupName).toEqual('active');
-    expect(response.layerId).toEqual('terra-aod');
-    expect(response.activeString).toEqual('active');
+    assert.deepEqual(response.type, CLEAR_CUSTOM);
+    assert.deepEqual(previousPaletteObject.maps[0].custom, 'red-1');
+    assert.deepEqual(response.palettes['terra-aod'], undefined);
+    assert.deepEqual(response.groupName, 'active');
+    assert.deepEqual(response.layerId, 'terra-aod');
+    assert.deepEqual(response.activeString, 'active');
   });
 
   test(
@@ -258,22 +253,20 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
       const store = mockStore(customPalatteState);
       store.dispatch(clearCustomPalette('terra-aod', 0, 'active'));
       const response = store.getActions()[0];
-      expect(response.type).toEqual(CLEAR_CUSTOM);
-      expect(previousPaletteObject.lookup).toBeDefined();
-      expect(response.groupName).toEqual('active');
-      expect(response.layerId).toEqual('terra-aod');
-      expect(response.activeString).toEqual('active');
+      assert.deepEqual(response.type, CLEAR_CUSTOM);
+      assert.notEqual(previousPaletteObject.lookup, undefined);
+      assert.deepEqual(response.groupName, 'active');
+      assert.deepEqual(response.layerId, 'terra-aod');
+      assert.deepEqual(response.activeString, 'active');
 
-      expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual([
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, [
         '00ff00ff',
         'ff0000ff',
         '00000000',
       ]);
-      expect(response.palettes['terra-aod'].maps[0].max).toEqual(1);
-      expect(response.palettes['terra-aod'].maps[0].squash).toEqual(true);
-      expect(response.palettes['terra-aod'].lookup).toEqual(
-        config.palettes.lookups['terra-aod']['max-1-squashed'],
-      );
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].max, 1);
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].squash, true);
+      assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['max-1-squashed']);
     },
   );
 
@@ -325,22 +318,20 @@ describe('palette threshold/custom/clear actions [palettes-actions-main]', () =>
       const store = mockStore(customPalatteState);
       store.dispatch(clearCustomPalette('terra-aod', 0, 'active'));
       const response = store.getActions()[0];
-      expect(response.type).toEqual(CLEAR_CUSTOM);
-      expect(previousPaletteObject.lookup).toBeDefined();
-      expect(response.groupName).toEqual('active');
-      expect(response.layerId).toEqual('terra-aod');
-      expect(response.activeString).toEqual('active');
+      assert.deepEqual(response.type, CLEAR_CUSTOM);
+      assert.notEqual(previousPaletteObject.lookup, undefined);
+      assert.deepEqual(response.groupName, 'active');
+      assert.deepEqual(response.layerId, 'terra-aod');
+      assert.deepEqual(response.activeString, 'active');
 
-      expect(response.palettes['terra-aod'].maps[0].legend.colors).toEqual([
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].legend.colors, [
         '00ff00ff',
         'ffff00ff',
         'ff0000ff',
       ]);
-      expect(response.palettes['terra-aod'].maps[0].max).toEqual(1);
-      expect(response.palettes['terra-aod'].maps[0].noclip).toEqual(true);
-      expect(response.palettes['terra-aod'].lookup).toEqual(
-        config.palettes.lookups['terra-aod']['max-1-noclipped'],
-      );
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].max, 1);
+      assert.deepEqual(response.palettes['terra-aod'].maps[0].noclip, true);
+      assert.deepEqual(response.palettes['terra-aod'].lookup, config.palettes.lookups['terra-aod']['max-1-noclipped']);
     },
   );
 });
@@ -349,14 +340,14 @@ describe('loadedCustomPalettes action [palettes-actions-loaded-custom]', () => {
   test('returns correct type and custom payload', () => {
     const customs = { 'red-1': { colors: ['ff0000ff'] } };
     const result = loadedCustomPalettes(customs);
-    expect(result.type).toEqual(LOADED_CUSTOM_PALETTES);
-    expect(result.custom).toEqual(customs);
+    assert.deepEqual(result.type, LOADED_CUSTOM_PALETTES);
+    assert.deepEqual(result.custom, customs);
   });
 
   test('returns correct type with empty object', () => {
     const result = loadedCustomPalettes({});
-    expect(result.type).toEqual(LOADED_CUSTOM_PALETTES);
-    expect(result.custom).toEqual({});
+    assert.deepEqual(result.type, LOADED_CUSTOM_PALETTES);
+    assert.deepEqual(result.custom, {});
   });
 });
 
@@ -377,7 +368,7 @@ describe('setToggledClassification action [palettes-actions-set-toggled-classifi
     const store = mockStore(customState);
     store.dispatch(setToggledClassification('terra-aod', 0, 0, 'active'));
     const actions = store.getActions();
-    expect(actions.length).toEqual(0);
+    assert.deepEqual(actions.length, 0);
   });
 
   test('dispatches SET_DISABLED_CLASSIFICATION when layer is present in active layers', () => {
@@ -390,11 +381,11 @@ describe('setToggledClassification action [palettes-actions-set-toggled-classifi
     const store = mockStore(customState);
     store.dispatch(setToggledClassification('terra-aod', 0, 0, 'active'));
     const actions = store.getActions();
-    expect(actions[0].type).toEqual(SET_DISABLED_CLASSIFICATION);
-    expect(actions[0].layerId).toEqual('terra-aod');
-    expect(actions[0].groupName).toEqual('active');
-    expect(actions[0].activeString).toEqual('active');
-    expect(actions[0].props).toBeDefined();
+    assert.deepEqual(actions[0].type, SET_DISABLED_CLASSIFICATION);
+    assert.deepEqual(actions[0].layerId, 'terra-aod');
+    assert.deepEqual(actions[0].groupName, 'active');
+    assert.deepEqual(actions[0].activeString, 'active');
+    assert.notEqual(actions[0].props, undefined);
   });
 });
 
@@ -410,7 +401,7 @@ describe('refreshDisabledClassification action [palettes-actions-refresh-disable
     const store = mockStore(stateWithLayers);
     store.dispatch(refreshDisabledClassification('terra-aod', [], 0, 'active'));
     const actions = store.getActions();
-    expect(actions.length).toEqual(0);
+    assert.deepEqual(actions.length, 0);
   });
 });
 
@@ -437,7 +428,7 @@ describe('clearCustoms action [palettes-actions-clear-customs]', () => {
     store.dispatch(clearCustoms());
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(CLEAR_CUSTOM);
+    assert.ok(types.includes(CLEAR_CUSTOM));
   });
 
   test('dispatches SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP for a layer with max threshold', () => {
@@ -452,7 +443,7 @@ describe('clearCustoms action [palettes-actions-clear-customs]', () => {
     store.dispatch(clearCustoms());
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.ok(types.includes(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP));
   });
 
   test('dispatches SET_DISABLED_CLASSIFICATION for a layer with disabled colormaps when layer is in active layers', () => {
@@ -469,7 +460,7 @@ describe('clearCustoms action [palettes-actions-clear-customs]', () => {
     store.dispatch(clearCustoms());
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(SET_DISABLED_CLASSIFICATION);
+    assert.ok(types.includes(SET_DISABLED_CLASSIFICATION));
   });
 
   test('does not dispatch SET_DISABLED_CLASSIFICATION when keepDisabledClassification is true', () => {
@@ -486,7 +477,7 @@ describe('clearCustoms action [palettes-actions-clear-customs]', () => {
     store.dispatch(clearCustoms(true));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).not.toContain(SET_DISABLED_CLASSIFICATION);
+    assert.ok(!types.includes(SET_DISABLED_CLASSIFICATION));
   });
 });
 
@@ -512,7 +503,7 @@ describe('clearCustomsSnapshot action [palettes-actions-clear-customs-snapshot]'
     store.dispatch(clearCustomsSnapshot());
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).not.toContain(SET_DISABLED_CLASSIFICATION);
+    assert.ok(!types.includes(SET_DISABLED_CLASSIFICATION));
   });
 
   test('dispatches CLEAR_CUSTOM for a layer with a custom palette', () => {
@@ -530,7 +521,7 @@ describe('clearCustomsSnapshot action [palettes-actions-clear-customs-snapshot]'
     store.dispatch(clearCustomsSnapshot());
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(CLEAR_CUSTOM);
+    assert.ok(types.includes(CLEAR_CUSTOM));
   });
 });
 
@@ -552,7 +543,7 @@ describe('refreshPalettes action [palettes-actions-refresh-palettes]', () => {
     store.dispatch(refreshPalettes(activePalettes));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(SET_CUSTOM);
+    assert.ok(types.includes(SET_CUSTOM));
   });
 
   test('dispatches SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP for palette with max', () => {
@@ -565,7 +556,7 @@ describe('refreshPalettes action [palettes-actions-refresh-palettes]', () => {
     store.dispatch(refreshPalettes(activePalettes));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.ok(types.includes(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP));
   });
 
   test('dispatches SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP for palette with squash', () => {
@@ -578,7 +569,7 @@ describe('refreshPalettes action [palettes-actions-refresh-palettes]', () => {
     store.dispatch(refreshPalettes(activePalettes));
     const actions = store.getActions();
     const types = actions.map((a) => a.type);
-    expect(types).toContain(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP);
+    assert.ok(types.includes(SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP));
   });
 
   test('dispatches no actions for a palette with no custom, threshold, or disabled colormaps', () => {
@@ -587,6 +578,6 @@ describe('refreshPalettes action [palettes-actions-refresh-palettes]', () => {
     const store = mockStore(stateWithLayers);
     store.dispatch(refreshPalettes(activePalettes));
     const actions = store.getActions();
-    expect(actions.length).toEqual(0);
+    assert.deepEqual(actions.length, 0);
   });
 });

@@ -1,24 +1,34 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import connectMenu from './connectMenu';
-import listener from './globalEventListener';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('./globalEventListener', () => ({
-  register: jest.fn(() => 'mock-listen-id'),
-  unregister: jest.fn(),
-}));
-
-jest.mock('./ContextMenuTrigger', () => ({
-  propTypes: {
-    id: () => {},
-    children: () => {},
-    collect: () => {},
+mock.module('./globalEventListener', {
+  cache: true,
+  exports: {
+    register: mock.fn(() => 'mock-listen-id'),
+    unregister: mock.fn(),
   },
-}));
+});
+mock.module('./ContextMenuTrigger', {
+  cache: true,
+  exports: {
+    propTypes: {
+      id: () => {},
+      children: () => {},
+      collect: () => {},
+    },
+  },
+});
+
+const { default: connectMenu } = require('./connectMenu');
+const listener = require('./globalEventListener');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -48,19 +58,19 @@ function createConnectedMenu(menuId = MENU_ID) {
 describe('connectMenu factory', () => {
   it('returns a function (connect) when called with a menuId', () => {
     const connect = connectMenu(MENU_ID);
-    expect(typeof connect).toBe('function');
+    assert.equal(typeof connect, 'function');
   });
 
   it('renders the Child component', () => {
     const Connected = createConnectedMenu();
     const { getByTestId } = render(<Connected />);
-    expect(getByTestId('child')).toBeTruthy();
+    assert.ok(getByTestId('child'));
   });
 
   it('forwards menuId as the id prop to Child', () => {
     const Connected = createConnectedMenu();
     const { getByTestId } = render(<Connected />);
-    expect(getByTestId('id').textContent).toBe(MENU_ID);
+    assert.equal(getByTestId('id').textContent, MENU_ID);
   });
 
   it('forwards additional props to Child', () => {
@@ -69,13 +79,13 @@ describe('connectMenu factory', () => {
     }
     const ConnectedExtra = connectMenu(MENU_ID)(ChildWithExtra);
     const { getByTestId } = render(<ConnectedExtra extra="hello" />);
-    expect(getByTestId('extra').textContent).toBe('hello');
+    assert.equal(getByTestId('extra').textContent, 'hello');
   });
 
   it('initialises trigger state as null', () => {
     const Connected = createConnectedMenu();
     const { getByTestId } = render(<Connected />);
-    expect(getByTestId('trigger').textContent).toBe('null');
+    assert.equal(getByTestId('trigger').textContent, 'null');
   });
 });
 
@@ -84,35 +94,35 @@ describe('connectMenu factory', () => {
 // ---------------------------------------------------------------------------
 
 describe('ConnectMenu lifecycle', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('registers with the global listener on mount', () => {
     const Connected = createConnectedMenu();
     render(<Connected />);
-    expect(listener.register).toHaveBeenCalledTimes(1);
+    assert.equal(listener.register.mock.callCount(), 1);
   });
 
   it('passes handleShow and handleHide to listener.register', () => {
     const Connected = createConnectedMenu();
     render(<Connected />);
-    const [showArg, hideArg] = listener.register.mock.calls[0];
-    expect(typeof showArg).toBe('function');
-    expect(typeof hideArg).toBe('function');
+    const [showArg, hideArg] = listener.register.mock.calls[0].arguments;
+    assert.equal(typeof showArg, 'function');
+    assert.equal(typeof hideArg, 'function');
   });
 
   it('unregisters the listener on unmount', () => {
     const Connected = createConnectedMenu();
     const { unmount } = render(<Connected />);
     unmount();
-    expect(listener.unregister).toHaveBeenCalledWith('mock-listen-id');
+    assertCalledWith(listener.unregister, 'mock-listen-id');
   });
 
   it('does not call unregister if listenId was never set', () => {
-    listener.register.mockReturnValueOnce(null);
+    mockImplementationOnce(listener.register, () => null);
     const Connected = createConnectedMenu();
     const { unmount } = render(<Connected />);
     unmount();
-    expect(listener.unregister).not.toHaveBeenCalled();
+    assert.equal(listener.unregister.mock.callCount(), 0);
   });
 });
 
@@ -121,13 +131,13 @@ describe('ConnectMenu lifecycle', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleShow()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('updates trigger state when event id matches menuId', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow] = listener.register.mock.calls[0];
+    const [handleShow] = listener.register.mock.calls[0].arguments;
 
     act(() => {
       handleShow({
@@ -139,14 +149,14 @@ describe('handleShow()', () => {
     });
 
     const trigger = JSON.parse(getByTestId('trigger').textContent);
-    expect(trigger.customProp).toBe('value');
+    assert.equal(trigger.customProp, 'value');
   });
 
   it('does not update state when event id does not match menuId', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow] = listener.register.mock.calls[0];
+    const [handleShow] = listener.register.mock.calls[0].arguments;
 
     act(() => {
       handleShow({
@@ -157,14 +167,14 @@ describe('handleShow()', () => {
       });
     });
 
-    expect(getByTestId('trigger').textContent).toBe('null');
+    assert.equal(getByTestId('trigger').textContent, 'null');
   });
 
   it('filters out ContextMenuTrigger propTypes keys from trigger data', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow] = listener.register.mock.calls[0];
+    const [handleShow] = listener.register.mock.calls[0].arguments;
 
     act(() => {
       handleShow({
@@ -182,16 +192,16 @@ describe('handleShow()', () => {
     });
 
     const trigger = JSON.parse(getByTestId('trigger').textContent);
-    expect(trigger.myCustomData).toBe('keep-me');
-    expect(trigger.id).toBeUndefined();
-    expect(trigger.collect).toBeUndefined();
+    assert.equal(trigger.myCustomData, 'keep-me');
+    assert.equal(trigger.id, undefined);
+    assert.equal(trigger.collect, undefined);
   });
 
   it('filters out children key from trigger data', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow] = listener.register.mock.calls[0];
+    const [handleShow] = listener.register.mock.calls[0].arguments;
 
     act(() => {
       handleShow({
@@ -206,15 +216,15 @@ describe('handleShow()', () => {
     });
 
     const trigger = JSON.parse(getByTestId('trigger').textContent);
-    expect(trigger.children).toBeUndefined();
-    expect(trigger.myData).toBe('keep-me');
+    assert.equal(trigger.children, undefined);
+    assert.equal(trigger.myData, 'keep-me');
   });
 
   it('sets trigger to empty object when all data keys are filtered', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow] = listener.register.mock.calls[0];
+    const [handleShow] = listener.register.mock.calls[0].arguments;
 
     act(() => {
       handleShow({
@@ -227,7 +237,7 @@ describe('handleShow()', () => {
     });
 
     const trigger = JSON.parse(getByTestId('trigger').textContent);
-    expect(trigger).toEqual({});
+    assert.deepEqual(trigger, {});
   });
 });
 
@@ -236,13 +246,13 @@ describe('handleShow()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleHide()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('resets trigger state to null', () => {
     const Connected = createConnectedMenu(MENU_ID);
     const { getByTestId } = render(<Connected />);
 
-    const [handleShow, handleHide] = listener.register.mock.calls[0];
+    const [handleShow, handleHide] = listener.register.mock.calls[0].arguments;
 
     // First show the menu
     act(() => {
@@ -251,22 +261,22 @@ describe('handleHide()', () => {
       });
     });
 
-    expect(getByTestId('trigger').textContent).not.toBe('null');
+    assert.notEqual(getByTestId('trigger').textContent, 'null');
 
     // Then hide it
     act(() => {
       handleHide();
     });
 
-    expect(getByTestId('trigger').textContent).toBe('null');
+    assert.equal(getByTestId('trigger').textContent, 'null');
   });
 
   it('does not throw when called before handleShow', () => {
     const Connected = createConnectedMenu(MENU_ID);
     render(<Connected />);
 
-    const [, handleHide] = listener.register.mock.calls[0];
+    const [, handleHide] = listener.register.mock.calls[0].arguments;
 
-    expect(() => act(() => handleHide())).not.toThrow();
+    assert.doesNotThrow(() => act(() => handleHide()));
   });
 });

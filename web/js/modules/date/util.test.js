@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   mapLocationToDateState,
   tryCatchDate,
@@ -34,21 +36,21 @@ test('parses date 1.1 [date-parse-1.1]', () => {
   const param = { time: '2013-01-05' };
   let stateFromLocation = { date: {} };
   stateFromLocation = mapLocationToDateState(param, stateFromLocation, state);
-  expect(stateFromLocation.date.selected).toMatchObject(d);
+  assert.partialDeepStrictEqual(stateFromLocation.date.selected, d);
 });
 
 test('parses valid date: 1.2 [date-parse-1.2]', () => {
   const d = new Date(Date.UTC(2013, 0, 5));
   const param = { t: '2013-01-05' };
   const date = tryCatchDate(param.t, state.date.appNow);
-  expect(date).toEqual(d);
+  assert.deepEqual(date, d);
 });
 
 test('If date is invalid, uses Initial Time [date-invalid]', () => {
   const param = { time: 'X' };
   let stateFromLocation = { date: state.date };
   stateFromLocation = mapLocationToDateState(param, stateFromLocation, state);
-  expect(stateFromLocation.date.selected).toBe(state.date.selected);
+  assert.equal(stateFromLocation.date.selected, state.date.selected);
 });
 
 describe('rollDate', () => {
@@ -185,87 +187,87 @@ describe('rollDate', () => {
 
   tests.forEach(({ name, d, period, answer, minDate, maxDate }) => {
     test(name, () => {
-      expect(rollDate(d, period.unit, period.value, minDate, maxDate)).toEqual(answer);
+      assert.deepEqual(rollDate(d, period.unit, period.value, minDate, maxDate), answer);
     });
   });
 
   test('rollDate minute up [date-minute-up]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 12, 30, 0));
-    expect(rollDate(d, 'minute', 1)).toEqual(new Date(Date.UTC(2014, 0, 1, 12, 31, 0)));
+    assert.deepEqual(rollDate(d, 'minute', 1), new Date(Date.UTC(2014, 0, 1, 12, 31, 0)));
   });
 
   test('rollDate minute down [date-minute-down]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 12, 30, 0));
-    expect(rollDate(d, 'minute', -1)).toEqual(new Date(Date.UTC(2014, 0, 1, 12, 29, 0)));
+    assert.deepEqual(rollDate(d, 'minute', -1), new Date(Date.UTC(2014, 0, 1, 12, 29, 0)));
   });
 
   test('rollDate minute roll over max [date-minute-roll-max]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 12, 59, 0));
-    expect(rollDate(d, 'minute', 1)).toEqual(new Date(Date.UTC(2014, 0, 1, 12, 0, 0)));
+    assert.deepEqual(rollDate(d, 'minute', 1), new Date(Date.UTC(2014, 0, 1, 12, 0, 0)));
   });
 
   test('rollDate minute roll over min [date-minute-roll-min]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 12, 0, 0));
-    expect(rollDate(d, 'minute', -1)).toEqual(new Date(Date.UTC(2014, 0, 1, 12, 59, 0)));
+    assert.deepEqual(rollDate(d, 'minute', -1), new Date(Date.UTC(2014, 0, 1, 12, 59, 0)));
   });
 
   test('rollDate hour up [date-hour-up]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 12, 0, 0));
-    expect(rollDate(d, 'hour', 1)).toEqual(new Date(Date.UTC(2014, 0, 1, 13, 0, 0)));
+    assert.deepEqual(rollDate(d, 'hour', 1), new Date(Date.UTC(2014, 0, 1, 13, 0, 0)));
   });
 
   test('rollDate hour roll over max [date-hour-roll-max]', () => {
     const d = new Date(Date.UTC(2014, 0, 1, 23, 0, 0));
-    expect(rollDate(d, 'hour', 1)).toEqual(new Date(Date.UTC(2014, 0, 1, 0, 0, 0)));
+    assert.deepEqual(rollDate(d, 'hour', 1), new Date(Date.UTC(2014, 0, 1, 0, 0, 0)));
   });
 
   test('rollDate throws on invalid interval [date-invalid-interval]', () => {
     const d = new Date(Date.UTC(2014, 0, 1));
-    expect(() => rollDate(d, 'invalid', 1)).toThrow('[rollDate] Invalid interval: invalid');
+    assert.throws(() => rollDate(d, 'invalid', 1), /\[rollDate\] Invalid interval: invalid/);
   });
 });
 
 describe('roll', () => {
   test('returns value when within range [roll-in-range]', () => {
-    expect(roll(5, 1, 10)).toBe(5);
+    assert.equal(roll(5, 1, 10), 5);
   });
 
   test('wraps from below min [roll-below-min]', () => {
-    expect(roll(0, 1, 10)).toBe(10);
+    assert.equal(roll(0, 1, 10), 10);
   });
 
   test('wraps from above max [roll-above-max]', () => {
-    expect(roll(11, 1, 10)).toBe(1);
+    assert.equal(roll(11, 1, 10), 1);
   });
 
   test('returns min when equal to min [roll-at-min]', () => {
-    expect(roll(1, 1, 10)).toBe(1);
+    assert.equal(roll(1, 1, 10), 1);
   });
 
   test('returns max when equal to max [roll-at-max]', () => {
-    expect(roll(10, 1, 10)).toBe(10);
+    assert.equal(roll(10, 1, 10), 10);
   });
 });
 
 describe('getDaysInMonth', () => {
   test('returns 28 for February in a non-leap year [days-in-month-feb]', () => {
-    expect(getDaysInMonth(new Date(Date.UTC(2014, 1, 1)))).toBe(28);
+    assert.equal(getDaysInMonth(new Date(Date.UTC(2014, 1, 1))), 28);
   });
 
   test('returns 29 for February in a leap year [days-in-month-feb-leap]', () => {
-    expect(getDaysInMonth(new Date(Date.UTC(2016, 1, 1)))).toBe(29);
+    assert.equal(getDaysInMonth(new Date(Date.UTC(2016, 1, 1))), 29);
   });
 
   test('returns 31 for January [days-in-month-jan]', () => {
-    expect(getDaysInMonth(new Date(Date.UTC(2014, 0, 1)))).toBe(31);
+    assert.equal(getDaysInMonth(new Date(Date.UTC(2014, 0, 1))), 31);
   });
 
   test('returns 30 for April [days-in-month-apr]', () => {
-    expect(getDaysInMonth(new Date(Date.UTC(2014, 3, 1)))).toBe(30);
+    assert.equal(getDaysInMonth(new Date(Date.UTC(2014, 3, 1))), 30);
   });
 
   test('accepts plain object with year and month [days-in-month-object]', () => {
-    expect(getDaysInMonth({ year: 2014, month: 1 })).toBe(28);
+    assert.equal(getDaysInMonth({ year: 2014, month: 1 }), 28);
   });
 });
 
@@ -275,109 +277,103 @@ describe('getNextTimeSelection', () => {
 
   test('increments year [next-time-year]', () => {
     const d = new Date(Date.UTC(2014, 5, 15));
-    expect(getNextTimeSelection(1, 'year', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2015, 5, 15)));
+    assert.deepEqual(getNextTimeSelection(1, 'year', d, minDate, maxDate), new Date(Date.UTC(2015, 5, 15)));
   });
 
   test('decrements year [next-time-year-down]', () => {
     const d = new Date(Date.UTC(2014, 5, 15));
-    expect(getNextTimeSelection(-1, 'year', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2013, 5, 15)));
+    assert.deepEqual(getNextTimeSelection(-1, 'year', d, minDate, maxDate), new Date(Date.UTC(2013, 5, 15)));
   });
 
   test('increments month [next-time-month]', () => {
     const d = new Date(Date.UTC(2014, 5, 15));
-    expect(getNextTimeSelection(1, 'month', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2014, 6, 15)));
+    assert.deepEqual(getNextTimeSelection(1, 'month', d, minDate, maxDate), new Date(Date.UTC(2014, 6, 15)));
   });
 
   test('increments day [next-time-day]', () => {
     const d = new Date(Date.UTC(2014, 5, 15));
-    expect(getNextTimeSelection(1, 'day', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2014, 5, 16)));
+    assert.deepEqual(getNextTimeSelection(1, 'day', d, minDate, maxDate), new Date(Date.UTC(2014, 5, 16)));
   });
 
   test('increments hour [next-time-hour]', () => {
     const d = new Date(Date.UTC(2014, 5, 15, 10, 0));
-    expect(getNextTimeSelection(1, 'hour', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2014, 5, 15, 11, 0)));
+    assert.deepEqual(getNextTimeSelection(1, 'hour', d, minDate, maxDate), new Date(Date.UTC(2014, 5, 15, 11, 0)));
   });
 
   test('increments minute [next-time-minute]', () => {
     const d = new Date(Date.UTC(2014, 5, 15, 10, 30));
-    expect(getNextTimeSelection(1, 'minute', d, minDate, maxDate))
-      .toEqual(new Date(Date.UTC(2014, 5, 15, 10, 31)));
+    assert.deepEqual(getNextTimeSelection(1, 'minute', d, minDate, maxDate), new Date(Date.UTC(2014, 5, 15, 10, 31)));
   });
 
   test('clamps to minDate when result is before min [next-time-clamp-min]', () => {
     const d = new Date(Date.UTC(2000, 0, 2));
-    expect(getNextTimeSelection(-10, 'day', d, minDate, maxDate)).toEqual(minDate);
+    assert.deepEqual(getNextTimeSelection(-10, 'day', d, minDate, maxDate), minDate);
   });
 
   test('clamps to maxDate when result is after max [next-time-clamp-max]', () => {
     const d = new Date(Date.UTC(2030, 11, 30));
-    expect(getNextTimeSelection(10, 'day', d, minDate, maxDate)).toEqual(maxDate);
+    assert.deepEqual(getNextTimeSelection(10, 'day', d, minDate, maxDate), maxDate);
   });
 });
 
 describe('tryCatchDate', () => {
   test('returns parsed date for valid string [trycatch-valid]', () => {
     const result = tryCatchDate('2022-01-15', new Date());
-    expect(result).toEqual(new Date(Date.UTC(2022, 0, 15)));
+    assert.deepEqual(result, new Date(Date.UTC(2022, 0, 15)));
   });
 
   test('returns initialState for invalid string [trycatch-invalid]', () => {
     const fallback = new Date('2020-01-01');
     const result = tryCatchDate('not-a-date', fallback);
-    expect(result).toEqual(fallback);
+    assert.deepEqual(result, fallback);
   });
 });
 
 describe('formatDisplayDate', () => {
   test('formats daily date as YYYY MMM DD [format-display-date-daily]', () => {
     const d = new Date(Date.UTC(2022, 0, 15));
-    expect(formatDisplayDate(d, false)).toBe('2022 JAN 15');
+    assert.equal(formatDisplayDate(d, false), '2022 JAN 15');
   });
 
   test('formats subdaily date with time and Z suffix [format-display-date-subdaily]', () => {
     const d = new Date(Date.UTC(2022, 0, 15, 13, 45));
-    expect(formatDisplayDate(d, true)).toBe('2022 JAN 15 13:45Z');
+    assert.equal(formatDisplayDate(d, true), '2022 JAN 15 13:45Z');
   });
 
   test('returns undefined when date is null [format-display-date-null]', () => {
-    expect(formatDisplayDate(null)).toBeUndefined();
+    assert.equal(formatDisplayDate(null), undefined);
   });
 
   test('returns undefined when date is undefined [format-display-date-undefined]', () => {
-    expect(formatDisplayDate(undefined)).toBeUndefined();
+    assert.equal(formatDisplayDate(undefined), undefined);
   });
 });
 
 describe('parseDate', () => {
   test('parses a full ISO date+time string [parse-date-full]', () => {
     const result = parseDate('2022-01-15T13:45:30Z');
-    expect(result.getFullYear()).toBe(2022);
-    expect(result.getMonth()).toBe(0);
-    expect(result.getDate()).toBe(15);
-    expect(result.getHours()).toBe(13);
-    expect(result.getMinutes()).toBe(45);
-    expect(result.getSeconds()).toBe(30);
+    assert.equal(result.getFullYear(), 2022);
+    assert.equal(result.getMonth(), 0);
+    assert.equal(result.getDate(), 15);
+    assert.equal(result.getHours(), 13);
+    assert.equal(result.getMinutes(), 45);
+    assert.equal(result.getSeconds(), 30);
   });
 
   test('parses date string without time component [parse-date-no-time]', () => {
     const result = parseDate('2022-06-20T00:00:00Z');
-    expect(result.getFullYear()).toBe(2022);
-    expect(result.getMonth()).toBe(5);
-    expect(result.getDate()).toBe(20);
+    assert.equal(result.getFullYear(), 2022);
+    assert.equal(result.getMonth(), 5);
+    assert.equal(result.getDate(), 20);
   });
 
   test('throws on completely invalid date string [parse-date-invalid]', () => {
-    expect(() => parseDate('not-a-date')).toThrow();
+    assert.throws(() => parseDate('not-a-date'));
   });
 
   test('parses date with milliseconds [parse-date-milliseconds]', () => {
     const result = parseDate('2022-01-15T10:30:00.500Z');
-    expect(result.getFullYear()).toBe(2022);
+    assert.equal(result.getFullYear(), 2022);
   });
 });
 
@@ -385,12 +381,12 @@ describe('serializeDate', () => {
   test('serializes a UTC date to the expected format [serialize-date]', () => {
     const d = new Date(Date.UTC(2022, 0, 15, 13, 45, 0));
     const result = serializeDate(d);
-    expect(result).toBe('2022-01-15-T13:45:00Z');
+    assert.equal(result, '2022-01-15-T13:45:00Z');
   });
 
   test('serializes midnight correctly [serialize-date-midnight]', () => {
     const d = new Date(Date.UTC(2020, 5, 1, 0, 0, 0));
-    expect(serializeDate(d)).toBe('2020-06-01-T00:00:00Z');
+    assert.equal(serializeDate(d), '2020-06-01-T00:00:00Z');
   });
 });
 
@@ -401,21 +397,21 @@ describe('filterProjLayersWithStartDate', () => {
       { startDate: '2020-01-01', projections: { arctic: {} } },
       { projections: { geographic: {} } },
     ];
-    expect(filterProjLayersWithStartDate(layers, 'geographic')).toHaveLength(1);
+    assert.equal(filterProjLayersWithStartDate(layers, 'geographic').length, 1);
   });
 
   test('returns empty array when no layers match [filter-proj-layers-empty]', () => {
-    expect(filterProjLayersWithStartDate([], 'geographic')).toEqual([]);
+    assert.deepEqual(filterProjLayersWithStartDate([], 'geographic'), []);
   });
 
   test('excludes layers without startDate [filter-proj-layers-no-startdate]', () => {
     const layers = [{ projections: { geographic: {} } }];
-    expect(filterProjLayersWithStartDate(layers, 'geographic')).toHaveLength(0);
+    assert.equal(filterProjLayersWithStartDate(layers, 'geographic').length, 0);
   });
 
   test('excludes layers without matching projection [filter-proj-layers-no-proj]', () => {
     const layers = [{ startDate: '2020-01-01', projections: { arctic: {} } }];
-    expect(filterProjLayersWithStartDate(layers, 'geographic')).toHaveLength(0);
+    assert.equal(filterProjLayersWithStartDate(layers, 'geographic').length, 0);
   });
 });
 
@@ -424,18 +420,18 @@ describe('getMaxLayerEndDates', () => {
     const appNow = new Date('2022-01-01');
     const layers = [{ endDate: '2021-06-01' }, { endDate: '2021-12-01' }];
     const result = getMaxLayerEndDates(layers, appNow);
-    expect(result).toHaveLength(2);
-    expect(result[0]).toEqual(new Date('2021-06-01'));
+    assert.equal(result.length, 2);
+    assert.deepEqual(result[0], new Date('2021-06-01'));
   });
 
   test('uses appNow when layer has no endDate [max-layer-end-dates-fallback]', () => {
     const appNow = new Date('2022-01-01');
     const result = getMaxLayerEndDates([{ endDate: null }], appNow);
-    expect(result[0]).toEqual(appNow);
+    assert.deepEqual(result[0], appNow);
   });
 
   test('returns empty array for no layers [max-layer-end-dates-empty]', () => {
-    expect(getMaxLayerEndDates([], new Date())).toEqual([]);
+    assert.deepEqual(getMaxLayerEndDates([], new Date()), []);
   });
 });
 
@@ -443,26 +439,26 @@ describe('getLayersActiveAtDate', () => {
   test('returns empty array when no layers are visible [layers-active-empty]', () => {
     const date = new Date('2022-01-01');
     const layers = [{ visible: false, startDate: '2020-01-01' }, { visible: true }];
-    expect(getLayersActiveAtDate(layers, date)).toEqual([]);
+    assert.deepEqual(getLayersActiveAtDate(layers, date), []);
   });
 
   test('returns matching visible layer with startDate [layers-active-match]', () => {
     const date = new Date('2022-01-01');
     const layers = [{ visible: true, startDate: '2023-01-01' }];
     const result = getLayersActiveAtDate(layers, date);
-    expect(Array.isArray(result)).toBe(true);
+    assert.equal(Array.isArray(result), true);
   });
 });
 
 describe('formatISODate', () => {
   test('formats a date to YYYY-MM-DD [format-iso-date]', () => {
     const d = new Date(2022, 0, 15);
-    expect(formatISODate(d)).toBe('2022-01-15');
+    assert.equal(formatISODate(d), '2022-01-15');
   });
 
   test('formats June correctly [format-iso-date-june]', () => {
     const d = new Date(2020, 5, 1);
-    expect(formatISODate(d)).toBe('2020-06-01');
+    assert.equal(formatISODate(d), '2020-06-01');
   });
 });
 
@@ -470,14 +466,14 @@ describe('mapLocationToDateState', () => {
   test('returns unchanged state when no time or t param [date-parse-no-param]', () => {
     let stateFromLocation = { date: { selected: state.date.selected } };
     stateFromLocation = mapLocationToDateState({}, stateFromLocation, state);
-    expect(stateFromLocation.date.selected).toEqual(state.date.selected);
+    assert.deepEqual(stateFromLocation.date.selected, state.date.selected);
   });
 
   test('handles rt parameter for relative time [date-parse-rt]', () => {
     const param = { rt: '-PT60M' };
     let stateFromLocation = { date: {} };
     stateFromLocation = mapLocationToDateState(param, stateFromLocation, state);
-    expect(stateFromLocation.date.selected).toBeDefined();
+    assert.notEqual(stateFromLocation.date.selected, undefined);
   });
 
   test('handles time param when t is not present [date-parse-time-legacy]', () => {
@@ -485,14 +481,14 @@ describe('mapLocationToDateState', () => {
     const param = { time: '2013-01-05' };
     let stateFromLocation = { date: {} };
     stateFromLocation = mapLocationToDateState(param, stateFromLocation, state);
-    expect(stateFromLocation.date.selected).toMatchObject(d);
+    assert.partialDeepStrictEqual(stateFromLocation.date.selected, d);
   });
 
   test('ignores time param when t is also present [date-parse-time-ignored-with-t]', () => {
     const param = { time: '2013-01-05', t: '2014-06-01' };
     let stateFromLocation = { date: { selected: state.date.selected } };
     stateFromLocation = mapLocationToDateState(param, stateFromLocation, state);
-    expect(stateFromLocation.date.selected).toEqual(state.date.selected);
+    assert.deepEqual(stateFromLocation.date.selected, state.date.selected);
   });
 });
 
@@ -504,17 +500,17 @@ describe('outOfStepChange', () => {
 
   test('returns false when newDate is the next step [out-of-step-false]', () => {
     const nextDate = getNextDateTime(testState, 1);
-    expect(outOfStepChange(testState, nextDate)).toBe(false);
+    assert.equal(outOfStepChange(testState, nextDate), false);
   });
 
   test('returns false when newDate is the previous step [out-of-step-prev-false]', () => {
     const prevDate = getNextDateTime(testState, -1);
-    expect(outOfStepChange(testState, prevDate)).toBe(false);
+    assert.equal(outOfStepChange(testState, prevDate), false);
   });
 
   test('returns true when newDate is out of step [out-of-step-true]', () => {
     const randomDate = new Date(Date.UTC(2000, 5, 17, 0, 0, 0));
-    expect(outOfStepChange(testState, randomDate)).toBe(true);
+    assert.equal(outOfStepChange(testState, randomDate), true);
   });
 });
 
@@ -527,53 +523,53 @@ describe('getNumberStepsBetween', () => {
   test('returns a number [steps-between-type]', () => {
     const start = new Date(Date.UTC(2022, 0, 10));
     const end = new Date(Date.UTC(2022, 0, 1));
-    expect(typeof getNumberStepsBetween(testState, start, end)).toBe('number');
+    assert.equal(typeof getNumberStepsBetween(testState, start, end), 'number');
   });
 
   test('returns positive when start is after end [steps-between-positive]', () => {
     const start = new Date(Date.UTC(2022, 0, 10));
     const end = new Date(Date.UTC(2022, 0, 1));
-    expect(getNumberStepsBetween(testState, start, end)).toBeGreaterThan(0);
+    assert.ok(getNumberStepsBetween(testState, start, end) > 0);
   });
 
   test('returns negative when start is before end [steps-between-negative]', () => {
     const start = new Date(Date.UTC(2022, 0, 1));
     const end = new Date(Date.UTC(2022, 0, 10));
-    expect(getNumberStepsBetween(testState, start, end)).toBeLessThan(0);
+    assert.ok(getNumberStepsBetween(testState, start, end) < 0);
   });
 });
 
 describe('coverageDateFormatter', () => {
   test('returns undefined when date is null [coverage-date-formatter-null]', () => {
-    expect(coverageDateFormatter('START-DATE', null, 'daily')).toBeUndefined();
+    assert.equal(coverageDateFormatter('START-DATE', null, 'daily'), undefined);
   });
 
   test('returns undefined when date is undefined [coverage-date-formatter-undefined]', () => {
-    expect(coverageDateFormatter('START-DATE', undefined, 'subdaily')).toBeUndefined();
+    assert.equal(coverageDateFormatter('START-DATE', undefined, 'subdaily'), undefined);
   });
 
   test('formats subdaily date [coverage-date-formatter-subdaily]', () => {
-    expect(coverageDateFormatter('START-DATE', '2022-01-15T13:45:00Z', 'subdaily')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('START-DATE', '2022-01-15T13:45:00Z', 'subdaily'), undefined);
   });
 
   test('formats yearly START-DATE [coverage-date-formatter-yearly-start]', () => {
-    expect(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'yearly')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'yearly'), undefined);
   });
 
   test('formats yearly END-DATE [coverage-date-formatter-yearly-end]', () => {
-    expect(coverageDateFormatter('END-DATE', '2022-01-15T00:00:00Z', 'yearly')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('END-DATE', '2022-01-15T00:00:00Z', 'yearly'), undefined);
   });
 
   test('formats monthly START-DATE [coverage-date-formatter-monthly-start]', () => {
-    expect(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'monthly')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'monthly'), undefined);
   });
 
   test('formats monthly END-DATE [coverage-date-formatter-monthly-end]', () => {
-    expect(coverageDateFormatter('END-DATE', '2022-01-15T00:00:00Z', 'monthly')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('END-DATE', '2022-01-15T00:00:00Z', 'monthly'), undefined);
   });
 
   test('formats default period [coverage-date-formatter-default]', () => {
-    expect(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'daily')).toBeDefined();
+    assert.notEqual(coverageDateFormatter('START-DATE', '2022-01-15T00:00:00Z', 'daily'), undefined);
   });
 });
 
@@ -583,25 +579,25 @@ describe('parsePermalinkDate', () => {
   test('returns startDate when parsed time is before startDate [permalink-before-start]', () => {
     const cfg = { ...config, startDate: '2010-01-01' };
     const result = parsePermalinkDate(defaultDate, '2000-01-01', null, cfg);
-    expect(result).toEqual(new Date(cfg.startDate));
+    assert.deepEqual(result, new Date(cfg.startDate));
   });
 
   test('returns parsed date when time is within valid range [permalink-in-range]', () => {
     const cfg = { ...config, startDate: '2000-01-01' };
     const result = parsePermalinkDate(defaultDate, '2015-06-15', null, cfg);
-    expect(result).toEqual(new Date(Date.UTC(2015, 5, 15)));
+    assert.deepEqual(result, new Date(Date.UTC(2015, 5, 15)));
   });
 
   test('returns a Date when time is in future and no layer date range [permalink-future-no-range]', () => {
     const cfg = { ...config, startDate: '2000-01-01' };
     const result = parsePermalinkDate(defaultDate, '2099-01-01', null, cfg);
-    expect(result instanceof Date).toBe(true);
+    assert.equal(result instanceof Date, true);
   });
 
   test('returns initialState when str is invalid [permalink-invalid-str]', () => {
     const cfg = { ...config, startDate: '2000-01-01' };
     const result = parsePermalinkDate(defaultDate, 'bad-date', null, cfg);
-    expect(result).toEqual(defaultDate);
+    assert.deepEqual(result, defaultDate);
   });
 });
 
@@ -616,7 +612,7 @@ describe('serializeDateWrapper', () => {
       compare: { active: false, isCompareA: true },
       date: { ...state.date, selected: initialDate },
     };
-    expect(serializeDateWrapper(initialDate, s, {})).toBeUndefined();
+    assert.equal(serializeDateWrapper(initialDate, s, {}), undefined);
   });
 
   test('returns undefined when no prev params and date is default [serialize-wrapper-default]', () => {
@@ -627,7 +623,7 @@ describe('serializeDateWrapper', () => {
       compare: { active: false, isCompareA: true },
       date: { ...state.date, selected: initialDate },
     };
-    expect(serializeDateWrapper(initialDate, s, {})).toBeUndefined();
+    assert.equal(serializeDateWrapper(initialDate, s, {}), undefined);
   });
 
   test('returns serialized date when date differs from initial [serialize-wrapper-non-default]', () => {
@@ -640,7 +636,7 @@ describe('serializeDateWrapper', () => {
       date: { ...state.date, selected },
     };
     const result = serializeDateWrapper(selected, s, {});
-    expect(typeof result).toBe('string');
+    assert.equal(typeof result, 'string');
   });
 
   test('returns serialized dateB when compare exited with B selected [serialize-wrapper-dateb-selected]', () => {
@@ -653,7 +649,7 @@ describe('serializeDateWrapper', () => {
       date: { ...state.date, selectedB: dateB },
     };
     const result = serializeDateWrapper(dateB, s, { someParam: true });
-    expect(typeof result).toBe('string');
+    assert.equal(typeof result, 'string');
   });
 });
 
@@ -668,7 +664,7 @@ describe('serializeDateBWrapper', () => {
       compare: { active: false },
       date: { ...state.date },
     };
-    expect(serializeDateBWrapper(initialDate, s, {})).toBeUndefined();
+    assert.equal(serializeDateBWrapper(initialDate, s, {}), undefined);
   });
 
   test('returns serialized date when compare is active and date differs from default [serialize-b-wrapper-active]', () => {
@@ -681,7 +677,7 @@ describe('serializeDateBWrapper', () => {
       date: { ...state.date, selectedB: dateB },
     };
     const result = serializeDateBWrapper(dateB, s, { someParam: true });
-    expect(typeof result).toBe('string');
+    assert.equal(typeof result, 'string');
   });
 
   test('returns undefined when compare active but date is default minus 7 days with no prev params [serialize-b-wrapper-default]', () => {
@@ -693,32 +689,32 @@ describe('serializeDateBWrapper', () => {
       date: { ...state.date },
     };
     const defaultB = new Date(Date.UTC(2021, 11, 25));
-    expect(serializeDateBWrapper(defaultB, s, {})).toBeUndefined();
+    assert.equal(serializeDateBWrapper(defaultB, s, {}), undefined);
   });
 });
 
 describe('serializeDateChartingWrapper', () => {
   test('returns undefined when charting is not active [serialize-charting-inactive]', () => {
     const s = { ...state, charting: { active: false, timeSpanStartDate: null } };
-    expect(serializeDateChartingWrapper(new Date(), s)).toBeUndefined();
+    assert.equal(serializeDateChartingWrapper(new Date(), s), undefined);
   });
 
   test('returns undefined when timeSpanStartDate is falsy [serialize-charting-no-start]', () => {
     const s = { ...state, charting: { active: true, timeSpanStartDate: null } };
-    expect(serializeDateChartingWrapper(new Date(), s)).toBeUndefined();
+    assert.equal(serializeDateChartingWrapper(new Date(), s), undefined);
   });
 
   test('returns serialized date when charting is active with timeSpanStartDate [serialize-charting-active]', () => {
     const d = new Date(Date.UTC(2022, 0, 15));
     const s = { ...state, charting: { active: true, timeSpanStartDate: d } };
     const result = serializeDateChartingWrapper(d, s);
-    expect(typeof result).toBe('string');
+    assert.equal(typeof result, 'string');
   });
 });
 
 describe('checkHasFutureLayers', () => {
   test('returns false when no future layers in non-compare mode [has-future-layers-false]', () => {
-    expect(checkHasFutureLayers(state)).toBe(false);
+    assert.equal(checkHasFutureLayers(state), false);
   });
 
   test('returns false when compare active and no future layers [has-future-layers-compare-false]', () => {
@@ -731,18 +727,18 @@ describe('checkHasFutureLayers', () => {
         activeB: { layers: [] },
       },
     };
-    expect(checkHasFutureLayers(s)).toBe(false);
+    assert.equal(checkHasFutureLayers(s), false);
   });
 });
 
 describe('getNextImageryDelta', () => {
   test('returns 1 when all layers are invalid (no dateRanges) [imagery-delta-invalid]', () => {
     const layers = [{ visible: true }, { visible: false }];
-    expect(getNextImageryDelta(layers, '2022-01-01T00:00:00Z', 1)).toBe(1);
+    assert.equal(getNextImageryDelta(layers, '2022-01-01T00:00:00Z', 1), 1);
   });
 
   test('returns 1 when layers array is empty [imagery-delta-empty]', () => {
-    expect(getNextImageryDelta([], '2022-01-01T00:00:00Z', 1)).toBe(1);
+    assert.equal(getNextImageryDelta([], '2022-01-01T00:00:00Z', 1), 1);
   });
 
   test('returns delta from tempoDateRanges when present [imagery-delta-tempo]', () => {
@@ -755,7 +751,7 @@ describe('getNextImageryDelta', () => {
       }],
     }];
     const result = getNextImageryDelta(layers, '2021-12-31T00:00:00Z', 1);
-    expect(typeof result).toBe('number');
+    assert.equal(typeof result, 'number');
   });
 
   test('returns delta from dateRanges when present [imagery-delta-dateranges]', () => {
@@ -768,7 +764,7 @@ describe('getNextImageryDelta', () => {
       }],
     }];
     const result = getNextImageryDelta(layers, '2021-12-31T00:00:00Z', 1);
-    expect(typeof result).toBe('number');
+    assert.equal(typeof result, 'number');
   });
 
   test('handles granuleDateRanges with explicit interval [imagery-delta-granule-with-interval]', () => {
@@ -779,7 +775,7 @@ describe('getNextImageryDelta', () => {
       ],
     }];
     const result = getNextImageryDelta(layers, '2021-12-31T00:00:00Z', 1);
-    expect(typeof result).toBe('number');
+    assert.equal(typeof result, 'number');
   });
 
   test('handles granuleDateRanges without explicit interval (CMR derived) [imagery-delta-granule-no-interval]', () => {
@@ -790,7 +786,7 @@ describe('getNextImageryDelta', () => {
       ],
     }];
     const result = getNextImageryDelta(layers, '2021-12-31T00:00:00Z', 1);
-    expect(typeof result).toBe('number');
+    assert.equal(typeof result, 'number');
   });
 
   test('handles backward direction (signConstant < 0) [imagery-delta-backward]', () => {
@@ -803,12 +799,12 @@ describe('getNextImageryDelta', () => {
       }],
     }];
     const result = getNextImageryDelta(layers, '2022-01-01T00:00:00Z', -1);
-    expect(typeof result).toBe('number');
+    assert.equal(typeof result, 'number');
   });
 
   test('skips layer with no dateRanges and counts as invalid [imagery-delta-no-ranges-visible]', () => {
     const result = getNextImageryDelta([{ visible: true }], '2022-01-01T00:00:00Z', 1);
-    expect(result).toBe(1);
+    assert.equal(result, 1);
   });
 });
 
@@ -835,7 +831,7 @@ describe('getValidDateRanges', () => {
       },
     ];
     const result = getValidDateRanges(layers, new Date('2026-11-13T12:00:00Z'), new Date('2026-11-13T15:00:00Z'));
-    expect(result).toHaveLength(3);
+    assert.equal(result.length, 3);
   });
 
   test('falls back to the first visible layer when no subdaily layer is active [valid-date-ranges-no-subdaily-fallback]', () => {
@@ -852,6 +848,6 @@ describe('getValidDateRanges', () => {
       },
     ];
     const result = getValidDateRanges(layers, new Date('2026-11-13T12:00:00Z'), new Date('2026-11-13T15:00:00Z'));
-    expect(result).toEqual(layers[0].dateRanges);
+    assert.deepEqual(result, layers[0].dateRanges);
   });
 });

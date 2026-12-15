@@ -1,47 +1,66 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import Facets from './facets';
-import {
-  toggleMobileFacets as toggleMobileFacetsAction,
-  collapseFacet as collapseFacetAction,
-} from '../../../../modules/product-picker/actions';
-import facetConfig from '../../../../modules/product-picker/facet-config';
 
-jest.mock('@elastic/react-search-ui', () => ({
-  withSearch: () => (Component) => Component,
-}));
+mock.module('@elastic/react-search-ui', {
+  cache: true,
+  exports: {
+    withSearch: () => (Component) => Component,
+  },
+});
+mock.module('./filter-chips', {
+  cache: true,
+  exports: {
+    default: ({ filters, facetConfig: fc }) => (
+      <div
+        data-testid="filter-chips"
+        data-filter-count={filters ? filters.length : 0}
+        data-facet-config-length={fc ? fc.length : 0}
+      />
+    ),
+  },
+});
+mock.module('./product-facet', {
+  cache: true,
+  exports: {
+    default: ({ config, data, collapsed, toggleCollapse }) => (
+      <div data-testid={`product-facet-${config.field}`} data-collapsed={String(!!collapsed)}>
+        <button
+          data-testid={`collapse-btn-${config.field}`}
+          onClick={() => toggleCollapse(config.field)}
+        >
+          toggle
+        </button>
+        <span data-testid={`data-count-${config.field}`}>{data.length}</span>
+      </div>
+    ),
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    toggleMobileFacets: mock.fn(() => ({ type: 'TOGGLE_MOBILE_FACETS' })),
+    collapseFacet: mock.fn(() => ({ type: 'COLLAPSE_FACET' })),
+  },
+});
+mock.module('../../../../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => '2023-05-01'),
+  },
+});
 
-jest.mock('./filter-chips', () => ({ filters, facetConfig: fc }) => (
-  <div
-    data-testid="filter-chips"
-    data-filter-count={filters ? filters.length : 0}
-    data-facet-config-length={fc ? fc.length : 0}
-  />
-));
-
-jest.mock('./product-facet', () => ({ config, data, collapsed, toggleCollapse }) => (
-  <div data-testid={`product-facet-${config.field}`} data-collapsed={String(!!collapsed)}>
-    <button
-      data-testid={`collapse-btn-${config.field}`}
-      onClick={() => toggleCollapse(config.field)}
-    >
-      toggle
-    </button>
-    <span data-testid={`data-count-${config.field}`}>{data.length}</span>
-  </div>
-));
-
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  toggleMobileFacets: jest.fn(() => ({ type: 'TOGGLE_MOBILE_FACETS' })),
-  collapseFacet: jest.fn(() => ({ type: 'COLLAPSE_FACET' })),
-}));
-
-jest.mock('../../../../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => '2023-05-01'),
-}));
+const { default: Facets } = require('./facets');
+const {
+  toggleMobileFacets: toggleMobileFacetsAction,
+  collapseFacet: collapseFacetAction,
+} = require('../../../../modules/product-picker/actions');
+const { default: facetConfig } = require('../../../../modules/product-picker/facet-config');
 
 const mockConfigureStore = configureStore([]);
 
@@ -60,7 +79,7 @@ const baseState = {
 const baseSearchProps = {
   facets: {},
   filters: [],
-  removeFilter: jest.fn(),
+  removeFilter: mock.fn(),
   results: [{ id: 'layer1' }],
 };
 
@@ -72,7 +91,7 @@ const renderFacets = (searchProps = {}, stateOverrides = {}) => {
     productPicker: { ...baseState.productPicker, ...(stateOverrides.productPicker || {}) },
   };
   const store = mockConfigureStore(state);
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
 
   const result = render(
     <Provider store={store}>
@@ -84,13 +103,13 @@ const renderFacets = (searchProps = {}, stateOverrides = {}) => {
 
 describe('Facets', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('showFacets visibility', () => {
     it('renders null when desktop, no results, and showMobileFacets is false', () => {
       const { container } = renderFacets({ results: [] });
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('renders null when mobile with results but showMobileFacets is false', () => {
@@ -101,12 +120,12 @@ describe('Facets', () => {
           productPicker: { showMobileFacets: false, collapsedFacets: {} },
         },
       );
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('renders content when desktop with results', () => {
       const { getByTestId } = renderFacets({ results: [{ id: 'layer1' }] });
-      expect(getByTestId('filter-chips')).toBeTruthy();
+      assert.ok(getByTestId('filter-chips'));
     });
 
     it('renders content when mobile and showMobileFacets is true even with no results', () => {
@@ -117,14 +136,14 @@ describe('Facets', () => {
           productPicker: { showMobileFacets: true, collapsedFacets: {} },
         },
       );
-      expect(getByTestId('filter-chips')).toBeTruthy();
+      assert.ok(getByTestId('filter-chips'));
     });
   });
 
   describe('CSS class names', () => {
     it('uses facet-container class on desktop', () => {
       const { container } = renderFacets();
-      expect(container.firstChild.className).toBe('facet-container');
+      assert.equal(container.firstChild.className, 'facet-container');
     });
 
     it('uses mobile class when isMobile is true', () => {
@@ -135,7 +154,7 @@ describe('Facets', () => {
           productPicker: { showMobileFacets: true, collapsedFacets: {} },
         },
       );
-      expect(container.firstChild.className).toBe('facet-container-mobile facet-container');
+      assert.equal(container.firstChild.className, 'facet-container-mobile facet-container');
     });
 
     it('uses mobile class when screenWidth is less than breakpoints.small', () => {
@@ -145,7 +164,7 @@ describe('Facets', () => {
           screenSize: { isMobileDevice: false, screenWidth: 500, breakpoints: { small: 768 } },
         },
       );
-      expect(container.firstChild.className).toBe('facet-container-mobile facet-container');
+      assert.equal(container.firstChild.className, 'facet-container-mobile facet-container');
     });
   });
 
@@ -153,12 +172,12 @@ describe('Facets', () => {
     it('renders FilterChips with the filters prop', () => {
       const filters = [{ field: 'categories', values: ['Fires'] }];
       const { getByTestId } = renderFacets({ filters });
-      expect(getByTestId('filter-chips').dataset.filterCount).toBe('1');
+      assert.equal(getByTestId('filter-chips').dataset.filterCount, '1');
     });
 
     it('passes facetConfig to FilterChips', () => {
       const { getByTestId } = renderFacets();
-      expect(getByTestId('filter-chips').dataset.facetConfigLength).toBe(String(facetConfig.length));
+      assert.equal(getByTestId('filter-chips').dataset.facetConfigLength, String(facetConfig.length));
     });
   });
 
@@ -166,7 +185,7 @@ describe('Facets', () => {
     it('renders a ProductFacet for each entry in facetConfig', () => {
       renderFacets();
       facetConfig.forEach((config) => {
-        expect(document.querySelector(`[data-testid="product-facet-${config.field}"]`)).toBeTruthy();
+        assert.ok(document.querySelector(`[data-testid="product-facet-${config.field}"]`));
       });
     });
 
@@ -174,17 +193,17 @@ describe('Facets', () => {
       const data = [{ value: 'Always', count: 10 }];
       const facets = { coverage: [{ data }] };
       const { getByTestId } = renderFacets({ facets });
-      expect(getByTestId('data-count-coverage').textContent).toBe(String(data.length));
+      assert.equal(getByTestId('data-count-coverage').textContent, String(data.length));
     });
 
     it('passes empty array when facet field is absent from facets', () => {
       const { getByTestId } = renderFacets({ facets: {} });
-      expect(getByTestId('data-count-coverage').textContent).toBe('0');
+      assert.equal(getByTestId('data-count-coverage').textContent, '0');
     });
 
     it('passes empty array when facet entry exists but has no items', () => {
       const { getByTestId } = renderFacets({ facets: { coverage: [] } });
-      expect(getByTestId('data-count-coverage').textContent).toBe('0');
+      assert.equal(getByTestId('data-count-coverage').textContent, '0');
     });
 
     it('passes collapsed=true when field is collapsed in collapsedFacets', () => {
@@ -192,7 +211,7 @@ describe('Facets', () => {
         {},
         { productPicker: { showMobileFacets: false, collapsedFacets: { coverage: true } } },
       );
-      expect(getByTestId('product-facet-coverage').dataset.collapsed).toBe('true');
+      assert.equal(getByTestId('product-facet-coverage').dataset.collapsed, 'true');
     });
 
     it('passes collapsed=false when field is not in collapsedFacets', () => {
@@ -200,14 +219,14 @@ describe('Facets', () => {
         {},
         { productPicker: { showMobileFacets: false, collapsedFacets: {} } },
       );
-      expect(getByTestId('product-facet-coverage').dataset.collapsed).toBe('false');
+      assert.equal(getByTestId('product-facet-coverage').dataset.collapsed, 'false');
     });
   });
 
   describe('Apply button', () => {
     it('does not render Apply button on desktop', () => {
       const { queryByText } = renderFacets();
-      expect(queryByText('Apply')).toBeNull();
+      assert.equal(queryByText('Apply'), null);
     });
 
     it('renders Apply button when mobile and showMobileFacets is true', () => {
@@ -218,7 +237,7 @@ describe('Facets', () => {
           productPicker: { showMobileFacets: true, collapsedFacets: {} },
         },
       );
-      expect(getByText('Apply')).toBeTruthy();
+      assert.ok(getByText('Apply'));
     });
 
     it('dispatches toggleMobileFacets when Apply button is clicked', () => {
@@ -230,8 +249,8 @@ describe('Facets', () => {
         },
       );
       fireEvent.click(getByText('Apply'));
-      expect(toggleMobileFacetsAction).toHaveBeenCalled();
-      expect(store.dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_MOBILE_FACETS' });
+      assert.ok(toggleMobileFacetsAction.mock.callCount() > 0);
+      assertCalledWith(store.dispatch, { type: 'TOGGLE_MOBILE_FACETS' });
     });
   });
 
@@ -239,8 +258,8 @@ describe('Facets', () => {
     it('dispatches collapseFacet with the correct field when a facet collapse is toggled', () => {
       const { getByTestId, store } = renderFacets();
       fireEvent.click(getByTestId('collapse-btn-coverage'));
-      expect(collapseFacetAction).toHaveBeenCalledWith('coverage');
-      expect(store.dispatch).toHaveBeenCalledWith({ type: 'COLLAPSE_FACET' });
+      assertCalledWith(collapseFacetAction, 'coverage');
+      assertCalledWith(store.dispatch, { type: 'COLLAPSE_FACET' });
     });
   });
 });

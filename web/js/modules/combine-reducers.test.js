@@ -1,156 +1,211 @@
-import rootReducer, { getInitialState } from './combine-reducers';
-import { LOCATION_POP_ACTION } from '../redux-location-state-customs';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 
-jest.mock('redux', () => {
-  const actual = jest.requireActual('redux');
-  return { ...actual, combineReducers: jest.fn(actual.combineReducers) };
+mock.module('./modal/reducers', {
+  cache: true,
+  exports: {
+    modalReducer: (s = {}) => s,
+    modalAboutReducer: (s = {}) => s,
+  },
+});
+mock.module('./feedback/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./projection/reducer', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./location-search/reducers', {
+  cache: true,
+  exports: { locationSearchReducer: (s = {}) => s },
+});
+mock.module('./link/reducers', { cache: true, exports: { shortLink: (s = {}) => s } });
+mock.module('./natural-events/reducers', {
+  cache: true,
+  exports: {
+    getInitialEventsState: mock.fn(() => ({ events: 'initial' })),
+    requestedEvents: (s = {}) => s,
+    requestedEventSources: (s = {}) => s,
+    eventsReducer: (s = {}) => s,
+    eventRequestResponse: mock.fn(() => ({ status: 'idle' })),
+  },
+});
+mock.module('./tour/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./map/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./notifications/reducers', {
+  cache: true,
+  exports: {
+    notificationsRequest: (s = {}) => s,
+    notificationsReducer: (s = {}) => s,
+  },
+});
+mock.module('./projection/util', {
+  cache: true,
+  exports: {
+    getProjInitialState: mock.fn(() => ({ projection: 'geographic' })),
+  },
+});
+mock.module('./compare/reducers', { cache: true, exports: { compareReducer: (s = {}) => s } });
+mock.module('./charting/reducers', { cache: true, exports: { chartingReducer: (s = {}) => s } });
+mock.module('./sidebar/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./layers/reducers', {
+  cache: true,
+  exports: {
+    layerReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ layers: [] })),
+  },
+});
+mock.module('./date/reducers', {
+  cache: true,
+  exports: {
+    dateReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ selected: new Date('2021-01-01') })),
+  },
+});
+mock.module('./animation/reducers', { cache: true, exports: { animationReducer: (s = {}) => s } });
+mock.module('./palettes/reducers', {
+  cache: true,
+  exports: {
+    paletteReducer: (s = {}) => s,
+    getInitialPaletteState: mock.fn(() => ({ rendered: {} })),
+  },
+});
+mock.module('./vector-styles/reducers', {
+  cache: true,
+  exports: {
+    vectorStyleReducer: (s = {}) => s,
+    getInitialVectorStyleState: mock.fn(() => ({ vectorStyles: {} })),
+  },
+});
+mock.module('./image-download/reducers', {
+  cache: true,
+  exports: { imageDownloadReducer: (s = {}) => s },
+});
+mock.module('./measure/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./product-picker/reducers', {
+  cache: true,
+  exports: {
+    productPickerReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ productPicker: {} })),
+  },
+});
+mock.module('./embed/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./ui/reducers', { cache: true, exports: { default: (s = {}) => s } });
+mock.module('./alerts/reducer', { cache: true, exports: { alertReducer: (s = {}) => s } });
+mock.module('./smart-handoff/reducer', {
+  cache: true,
+  exports: {
+    smartHandoffReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ smartHandoffs: {} })),
+  },
+});
+mock.module('./settings/reducer', {
+  cache: true,
+  exports: {
+    settingsReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ settings: {} })),
+  },
+});
+mock.module('./screen-size/reducer', {
+  cache: true,
+  exports: {
+    screenSizeReducer: (s = {}) => s,
+    getInitialState: mock.fn(() => ({ screenSize: {} })),
+  },
+});
+mock.module('./loading/reducers', { cache: true, exports: { loadingReducer: (s = {}) => s } });
+mock.module('../redux-location-state-customs', {
+  cache: true,
+  exports: {
+    LOCATION_POP_ACTION: '@@router/LOCATION_CHANGE',
+  },
+});
+mock.module('redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('redux');
+      return { ...actual, combineReducers: mock.fn(actual.combineReducers) };
+    })(),
+  },
 });
 
-jest.mock('./modal/reducers', () => ({
-  modalReducer: (s = {}) => s,
-  modalAboutReducer: (s = {}) => s,
-}));
-jest.mock('./feedback/reducers', () => (s = {}) => s);
-jest.mock('./projection/reducer', () => (s = {}) => s);
-jest.mock('./location-search/reducers', () => ({ locationSearchReducer: (s = {}) => s }));
-jest.mock('./link/reducers', () => ({ shortLink: (s = {}) => s }));
-jest.mock('./natural-events/reducers', () => ({
-  getInitialEventsState: jest.fn(() => ({ events: 'initial' })),
-  requestedEvents: (s = {}) => s,
-  requestedEventSources: (s = {}) => s,
-  eventsReducer: (s = {}) => s,
-  eventRequestResponse: jest.fn(() => ({ status: 'idle' })),
-}));
-jest.mock('./tour/reducers', () => (s = {}) => s);
-jest.mock('./map/reducers', () => (s = {}) => s);
-jest.mock('./notifications/reducers', () => ({
-  notificationsRequest: (s = {}) => s,
-  notificationsReducer: (s = {}) => s,
-}));
-jest.mock('./projection/util', () => ({
-  getProjInitialState: jest.fn(() => ({ projection: 'geographic' })),
-}));
-jest.mock('./compare/reducers', () => ({ compareReducer: (s = {}) => s }));
-jest.mock('./charting/reducers', () => ({ chartingReducer: (s = {}) => s }));
-jest.mock('./sidebar/reducers', () => (s = {}) => s);
-jest.mock('./layers/reducers', () => ({
-  layerReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ layers: [] })),
-}));
-jest.mock('./date/reducers', () => ({
-  dateReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ selected: new Date('2021-01-01') })),
-}));
-jest.mock('./animation/reducers', () => ({ animationReducer: (s = {}) => s }));
-jest.mock('./palettes/reducers', () => ({
-  paletteReducer: (s = {}) => s,
-  getInitialPaletteState: jest.fn(() => ({ rendered: {} })),
-}));
-jest.mock('./vector-styles/reducers', () => ({
-  vectorStyleReducer: (s = {}) => s,
-  getInitialVectorStyleState: jest.fn(() => ({ vectorStyles: {} })),
-}));
-jest.mock('./image-download/reducers', () => ({ imageDownloadReducer: (s = {}) => s }));
-jest.mock('./measure/reducers', () => (s = {}) => s);
-jest.mock('./product-picker/reducers', () => ({
-  productPickerReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ productPicker: {} })),
-}));
-jest.mock('./embed/reducers', () => (s = {}) => s);
-jest.mock('./ui/reducers', () => (s = {}) => s);
-jest.mock('./alerts/reducer', () => ({ alertReducer: (s = {}) => s }));
-jest.mock('./smart-handoff/reducer', () => ({
-  smartHandoffReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ smartHandoffs: {} })),
-}));
-jest.mock('./settings/reducer', () => ({
-  settingsReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ settings: {} })),
-}));
-jest.mock('./screen-size/reducer', () => ({
-  screenSizeReducer: (s = {}) => s,
-  getInitialState: jest.fn(() => ({ screenSize: {} })),
-}));
-jest.mock('./loading/reducers', () => ({ loadingReducer: (s = {}) => s }));
-jest.mock('../redux-location-state-customs', () => ({
-  LOCATION_POP_ACTION: '@@router/LOCATION_CHANGE',
-}));
+const { default: rootReducer, getInitialState } = require('./combine-reducers');
+const { LOCATION_POP_ACTION } = require('../redux-location-state-customs');
 
 const mockConfig = { projections: {}, defaults: {} };
+
 const mockModels = { legacy: true };
+
 const mockParameters = { key: 'value' };
 
 describe('getInitialState', () => {
   it('returns an object containing parameters, config, and models as provided', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.parameters).toBe(mockParameters);
-    expect(state.config).toBe(mockConfig);
-    expect(state.models).toBe(mockModels);
+    assert.equal(state.parameters, mockParameters);
+    assert.equal(state.config, mockConfig);
+    assert.equal(state.models, mockModels);
   });
 
   it('includes date initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.date).toBeDefined();
-    expect(state.date.selected).toEqual(new Date('2021-01-01'));
+    assert.notEqual(state.date, undefined);
+    assert.deepEqual(state.date.selected, new Date('2021-01-01'));
   });
 
   it('includes proj initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.proj).toBeDefined();
-    expect(state.proj.projection).toBe('geographic');
+    assert.notEqual(state.proj, undefined);
+    assert.equal(state.proj.projection, 'geographic');
   });
 
   it('includes layers initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.layers).toBeDefined();
-    expect(Array.isArray(state.layers.layers)).toBe(true);
+    assert.notEqual(state.layers, undefined);
+    assert.equal(Array.isArray(state.layers.layers), true);
   });
 
   it('includes events initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.events).toBeDefined();
-    expect(state.events.events).toBe('initial');
+    assert.notEqual(state.events, undefined);
+    assert.equal(state.events.events, 'initial');
   });
 
   it('includes settings initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.settings).toBeDefined();
+    assert.notEqual(state.settings, undefined);
   });
 
   it('includes screenSize initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.screenSize).toBeDefined();
+    assert.notEqual(state.screenSize, undefined);
   });
 
   it('includes requestedEvents with idle status', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.requestedEvents).toEqual({ status: 'idle' });
+    assert.deepEqual(state.requestedEvents, { status: 'idle' });
   });
 
   it('includes requestedEventSources with idle status', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.requestedEventSources).toEqual({ status: 'idle' });
+    assert.deepEqual(state.requestedEventSources, { status: 'idle' });
   });
 
   it('includes smartHandoffs initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.smartHandoffs).toBeDefined();
+    assert.notEqual(state.smartHandoffs, undefined);
   });
 
   it('includes palettes initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.palettes).toBeDefined();
-    expect(state.palettes.rendered).toBeDefined();
+    assert.notEqual(state.palettes, undefined);
+    assert.notEqual(state.palettes.rendered, undefined);
   });
 
   it('includes productPicker initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.productPicker).toBeDefined();
+    assert.notEqual(state.productPicker, undefined);
   });
 
   it('includes vectorStyles initial state', () => {
     const state = getInitialState(mockModels, mockConfig, mockParameters);
-    expect(state.vectorStyles).toBeDefined();
+    assert.notEqual(state.vectorStyles, undefined);
   });
 
   it('passes config to each initializer that requires it', () => {
@@ -164,41 +219,41 @@ describe('getInitialState', () => {
 
     getInitialState(mockModels, mockConfig, mockParameters);
 
-    expect(getLayersInitialState).toHaveBeenCalledWith(mockConfig);
-    expect(getDateInitialState).toHaveBeenCalledWith(mockConfig);
-    expect(getProjInitialState).toHaveBeenCalledWith(mockConfig);
+    assertCalledWith(getLayersInitialState, mockConfig);
+    assertCalledWith(getDateInitialState, mockConfig);
+    assertCalledWith(getProjInitialState, mockConfig);
   });
 });
 
 describe('rootReducer (default export)', () => {
   it('returns a state object for an unknown action', () => {
     const state = rootReducer(undefined, { type: '@@INIT' });
-    expect(state).toBeDefined();
-    expect(typeof state).toBe('object');
+    assert.notEqual(state, undefined);
+    assert.equal(typeof state, 'object');
   });
 
   it('preserves existing state for an unknown action', () => {
     const initial = rootReducer(undefined, { type: '@@INIT' });
     const next = rootReducer(initial, { type: 'UNKNOWN_ACTION' });
-    expect(next).toBeDefined();
+    assert.notEqual(next, undefined);
   });
 
   it('resets state to undefined when APP_RESET is dispatched', () => {
     const initial = rootReducer(undefined, { type: '@@INIT' });
-    expect(initial).toBeDefined();
+    assert.notEqual(initial, undefined);
     const afterReset = rootReducer(initial, { type: 'APP_RESET' });
-    expect(afterReset).toBeDefined();
+    assert.notEqual(afterReset, undefined);
   });
 
   it('exposes a lastAction slice reflecting the most recent action', () => {
     const action = { type: 'SOME_ACTION', payload: 42 };
     const state = rootReducer(undefined, action);
-    expect(state.lastAction).toEqual(action);
+    assert.deepEqual(state.lastAction, action);
   });
 
   it('exposes a location slice defaulting to empty key', () => {
     const state = rootReducer(undefined, { type: '@@INIT' });
-    expect(state.location).toEqual({ key: '' });
+    assert.deepEqual(state.location, { key: '' });
   });
 
   it('updates location.key when LOCATION_POP_ACTION is dispatched', () => {
@@ -208,13 +263,13 @@ describe('rootReducer (default export)', () => {
       payload: { key: 'abc123' },
     };
     const next = rootReducer(initial, action);
-    expect(next.location.key).toBe('abc123');
+    assert.equal(next.location.key, 'abc123');
   });
 
   it('does not mutate location state for other action types', () => {
     const initial = rootReducer(undefined, { type: '@@INIT' });
     const next = rootReducer(initial, { type: 'UNRELATED' });
-    expect(next.location).toEqual({ key: '' });
+    assert.deepEqual(next.location, { key: '' });
   });
 
   it('contains expected top-level keys in produced state', () => {
@@ -230,7 +285,7 @@ describe('rootReducer (default export)', () => {
       'ui', 'vectorStyles',
     ];
     expectedKeys.forEach((key) => {
-      expect(state).toHaveProperty(key);
+      assert.ok(key in state, `missing ${key}`);
     });
   });
 
@@ -240,11 +295,11 @@ describe('rootReducer (default export)', () => {
     state = rootReducer(state, { type: 'ACTION_TWO' });
     state = rootReducer(state, { type: 'APP_RESET' });
     state = rootReducer(state, { type: 'ACTION_THREE' });
-    expect(state).toBeDefined();
+    assert.notEqual(state, undefined);
   });
 
   it('lastAction slice reflects APP_RESET action itself during that cycle', () => {
     const state = rootReducer(undefined, { type: 'APP_RESET' });
-    expect(state.lastAction.type).toBe('APP_RESET');
+    assert.equal(state.lastAction.type, 'APP_RESET');
   });
 });

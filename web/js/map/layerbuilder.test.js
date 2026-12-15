@@ -1,185 +1,242 @@
-import mapLayerBuilder from './layerbuilder';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import {
+  clearAllMocks, esModule, resolves, returns,
+} from '#test/mock';
 
-jest.mock('ol/tilegrid/WMTS', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/source/WMTS', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/source/TileWMS', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/source/XYZ', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/source/ImageTile', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/layer/Group', () =>
-  jest.fn().mockImplementation(({ layers } = {}) => ({
-    wv: null,
-    layers,
-    getLayers: () => ({ getArray: () => layers || [] }),
-    getLayersArray: () => layers || [],
-    setOpacity: jest.fn(),
-    setVisible: jest.fn(),
-  })),
-);
-jest.mock('ol/layer/Tile', () =>
-  jest.fn().mockImplementation(() => ({
-    wv: null,
-    setOpacity: jest.fn(),
-    setVisible: jest.fn(),
-    setExtent: jest.fn(),
-    getLayersArray: () => [],
-    isWMS: false,
-  })),
-);
-jest.mock('ol/proj', () => ({
-  get: jest.fn().mockReturnValue({
-    getExtent: jest.fn().mockReturnValue([-180, -90, 180, 90]),
-  }),
-}));
-jest.mock('ol/tilegrid', () => ({
-  TileGrid: jest.fn().mockImplementation(() => ({})),
-  createXYZ: jest.fn().mockReturnValue({
-    getResolutions: jest.fn().mockReturnValue([1, 0.5]),
-    getTileSize: jest.fn().mockReturnValue([512, 512]),
-  }),
-}));
-jest.mock('ol/format/MVT', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/format/GeoJSON', () =>
-  jest.fn().mockImplementation(() => ({
-    readFeatures: jest.fn().mockReturnValue([]),
-  })),
-);
-jest.mock('ol/source/VectorTile', () => jest.fn().mockImplementation(() => ({})));
-jest.mock('ol/layer/Vector', () =>
-  jest.fn().mockImplementation(() => ({
-    wv: null,
-    setOpacity: jest.fn(),
-    setVisible: jest.fn(),
-    getLayersArray: () => [],
-    vectorData: null,
-    isVector: false,
-  })),
-);
-jest.mock('ol/source/Vector', () =>
-  jest.fn().mockImplementation(() => ({
-    getFormat: jest.fn().mockReturnValue({
-      readFeatures: jest.fn().mockReturnValue([]),
-    }),
-    addFeatures: jest.fn(),
-  })),
-);
-jest.mock('ol/layer/VectorTile', () =>
-  jest.fn().mockImplementation(() => ({
-    wv: null,
-    setOpacity: jest.fn(),
-    setVisible: jest.fn(),
-    getLayersArray: () => [],
-  })),
-);
-jest.mock('ol/style', () => ({
-  Circle: jest.fn().mockImplementation(() => ({})),
-  Fill: jest.fn().mockImplementation(() => ({})),
-  Stroke: jest.fn().mockImplementation(() => ({})),
-  Style: jest.fn().mockImplementation(() => ({})),
-}));
-jest.mock('ol/layer/Image', () =>
-  jest.fn().mockImplementation(() => ({
-    wv: null,
-    setOpacity: jest.fn(),
-    setVisible: jest.fn(),
-    getLayersArray: () => [],
-  })),
-);
-jest.mock('ol/source/ImageStatic', () => jest.fn().mockImplementation(() => ({})));
-
-jest.mock('lodash/merge', () => jest.requireActual('lodash/merge'));
-jest.mock('lodash/each', () => jest.requireActual('lodash/each'));
-jest.mock('lodash/get', () => jest.requireActual('lodash/get'));
-jest.mock('lodash/cloneDeep', () => jest.requireActual('lodash/cloneDeep'));
-
-jest.mock('ol-mapbox-style', () => ({
-  applyBackground: jest.fn().mockResolvedValue(undefined),
-  applyStyle: jest.fn().mockResolvedValue(undefined),
-}));
-
-jest.mock('../util/util', () => ({
-  __esModule: true,
-  default: {
-    toISOStringSeconds: jest.fn((date) => (date ? date.toISOString() : '')),
-    roundTimeOneMinute: jest.fn((date) => date),
-    clearTimeUTC: jest.fn((date) => {
-      if (!date) return date;
-      const d = new Date(date);
-      d.setUTCHours(0, 0, 0, 0);
-      return d;
-    }),
-    dateAdd: jest.fn((date, unit, amount) => {
-      const d = new Date(date);
-      if (unit === 'day') d.setDate(d.getDate() + amount);
-      if (unit === 'month') d.setMonth(d.getMonth() + amount);
-      if (unit === 'year') d.setFullYear(d.getFullYear() + amount);
-      return d;
-    }),
-  },
-}));
-
-jest.mock('../util/cmr', () => ({
-  buildGranulesUrl: jest.fn().mockReturnValue('http://cmr.example.com/granules'),
-  cmrSearchAfterFetch: jest.fn().mockResolvedValue({ entries: [] }),
-}));
-
-jest.mock('../ol/lookupimagetile', () => jest.fn().mockReturnValue(jest.fn()));
-
-jest.mock('./granule/granule-layer-builder', () =>
-  jest.fn().mockReturnValue({
-    getGranuleLayer: jest.fn().mockResolvedValue({
+mock.module('ol/tilegrid/WMTS', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/source/WMTS', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/source/TileWMS', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/source/XYZ', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/source/ImageTile', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/layer/Group', {
+  cache: true,
+  exports: {
+    default: mock.fn(({ layers } = {}) => ({
       wv: null,
-      setOpacity: jest.fn(),
-      setVisible: jest.fn(),
+      layers,
+      getLayers: () => ({ getArray: () => layers || [] }),
+      getLayersArray: () => layers || [],
+      setOpacity: mock.fn(),
+      setVisible: mock.fn(),
+    })),
+  },
+});
+mock.module('ol/layer/Tile', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      wv: null,
+      setOpacity: mock.fn(),
+      setVisible: mock.fn(),
+      setExtent: mock.fn(),
       getLayersArray: () => [],
-    }),
+      isWMS: false,
+    })),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    get: mock.fn(returns({
+      getExtent: mock.fn(returns([-180, -90, 180, 90])),
+    })),
+  },
+});
+mock.module('ol/tilegrid', {
+  cache: true,
+  exports: {
+    TileGrid: mock.fn(() => ({})),
+    createXYZ: mock.fn(returns({
+      getResolutions: mock.fn(returns([1, 0.5])),
+      getTileSize: mock.fn(returns([512, 512])),
+    })),
+  },
+});
+mock.module('ol/format/MVT', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/format/GeoJSON', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      readFeatures: mock.fn(returns([])),
+    })),
+  },
+});
+mock.module('ol/source/VectorTile', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol/layer/Vector', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      wv: null,
+      setOpacity: mock.fn(),
+      setVisible: mock.fn(),
+      getLayersArray: () => [],
+      vectorData: null,
+      isVector: false,
+    })),
+  },
+});
+mock.module('ol/source/Vector', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      getFormat: mock.fn(returns({
+        readFeatures: mock.fn(returns([])),
+      })),
+      addFeatures: mock.fn(),
+    })),
+  },
+});
+mock.module('ol/layer/VectorTile', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      wv: null,
+      setOpacity: mock.fn(),
+      setVisible: mock.fn(),
+      getLayersArray: () => [],
+    })),
+  },
+});
+mock.module('ol/style', {
+  cache: true,
+  exports: {
+    Circle: mock.fn(() => ({})),
+    Fill: mock.fn(() => ({})),
+    Stroke: mock.fn(() => ({})),
+    Style: mock.fn(() => ({})),
+  },
+});
+mock.module('ol/layer/Image', {
+  cache: true,
+  exports: {
+    default: mock.fn(() => ({
+      wv: null,
+      setOpacity: mock.fn(),
+      setVisible: mock.fn(),
+      getLayersArray: () => [],
+    })),
+  },
+});
+mock.module('ol/source/ImageStatic', { cache: true, exports: { default: mock.fn(() => ({})) } });
+mock.module('ol-mapbox-style', {
+  cache: true,
+  exports: {
+    applyBackground: mock.fn(resolves(undefined)),
+    applyStyle: mock.fn(resolves(undefined)),
+  },
+});
+mock.module('../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      toISOStringSeconds: mock.fn((date) => (date ? date.toISOString() : '')),
+      roundTimeOneMinute: mock.fn((date) => date),
+      clearTimeUTC: mock.fn((date) => {
+        if (!date) return date;
+        const d = new Date(date);
+        d.setUTCHours(0, 0, 0, 0);
+        return d;
+      }),
+      dateAdd: mock.fn((date, unit, amount) => {
+        const d = new Date(date);
+        if (unit === 'day') d.setDate(d.getDate() + amount);
+        if (unit === 'month') d.setMonth(d.getMonth() + amount);
+        if (unit === 'year') d.setFullYear(d.getFullYear() + amount);
+        return d;
+      }),
+    },
   }),
-);
+});
+mock.module('../util/cmr', {
+  cache: true,
+  exports: {
+    buildGranulesUrl: mock.fn(() => 'http://cmr.example.com/granules'),
+    cmrSearchAfterFetch: mock.fn(resolves({ entries: [] })),
+  },
+});
+mock.module('../ol/lookupimagetile', {
+  cache: true,
+  exports: { default: mock.fn(returns(mock.fn())) },
+});
+mock.module('./granule/granule-layer-builder', {
+  cache: true,
+  exports: {
+    default: mock.fn(returns({
+      getGranuleLayer: mock.fn(resolves({
+        wv: null,
+        setOpacity: mock.fn(),
+        setVisible: mock.fn(),
+        getLayersArray: () => [],
+      })),
+    })),
+  },
+});
+mock.module('./util', {
+  cache: true,
+  exports: {
+    createVectorUrl: mock.fn(() => '?TIME=2021-01-01'),
+    getGeographicResolutionWMS: mock.fn(returns([1, 0.5, 0.25])),
+    mergeBreakpointLayerAttributes: mock.fn((def) => def),
+  },
+});
+mock.module('../modules/layers/util', {
+  cache: true,
+  exports: {
+    datesInDateRanges: mock.fn(returns([new Date('2021-01-01')])),
+    prevDateInDateRange: mock.fn(returns({
+      next: new Date('2021-01-02'),
+      previous: new Date('2020-12-31'),
+    })),
+    nearestInterval: mock.fn(returns(new Date('2021-01-01'))),
+    fetchSubdailyDateRanges: mock.fn(),
+  },
+});
+mock.module('../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => '2021-01-01T00:00:00.000Z'),
+  },
+});
+mock.module('../modules/palettes/selectors', {
+  cache: true,
+  exports: {
+    isActive: mock.fn(() => false),
+    getKey: mock.fn(() => 'palette-key'),
+    getLookup: mock.fn(returns({})),
+  },
+});
+mock.module('../modules/vector-styles/selectors', {
+  cache: true,
+  exports: {
+    isActive: mock.fn(() => false),
+    getKey: mock.fn(() => 'vector-style-key'),
+    applyStyle: mock.fn(),
+  },
+});
+mock.module('../modules/map/constants', {
+  cache: true,
+  exports: {
+    LEFT_WING_EXTENT: [-250, -90, -180, 90],
+    RIGHT_WING_EXTENT: [180, -90, 250, 90],
+    LEFT_WING_ORIGIN: [-250, 90],
+    RIGHT_WING_ORIGIN: [180, 90],
+    CENTER_MAP_ORIGIN: [0, 90],
+  },
+});
+mock.module('lodash/merge', { cache: true, exports: { default: require('lodash/merge') } });
+mock.module('lodash/each', { cache: true, exports: { default: require('lodash/each') } });
+mock.module('lodash/get', { cache: true, exports: { default: require('lodash/get') } });
+mock.module('lodash/cloneDeep', { cache: true, exports: { default: require('lodash/cloneDeep') } });
 
-jest.mock('./util', () => ({
-  createVectorUrl: jest.fn().mockReturnValue('?TIME=2021-01-01'),
-  getGeographicResolutionWMS: jest.fn().mockReturnValue([1, 0.5, 0.25]),
-  mergeBreakpointLayerAttributes: jest.fn((def) => def),
-}));
-
-jest.mock('../modules/layers/util', () => ({
-  datesInDateRanges: jest.fn().mockReturnValue([new Date('2021-01-01')]),
-  prevDateInDateRange: jest.fn().mockReturnValue({
-    next: new Date('2021-01-02'),
-    previous: new Date('2020-12-31'),
-  }),
-  nearestInterval: jest.fn().mockReturnValue(new Date('2021-01-01')),
-  fetchSubdailyDateRanges: jest.fn(),
-}));
-
-jest.mock('../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn().mockReturnValue('2021-01-01T00:00:00.000Z'),
-}));
-
-jest.mock('../modules/palettes/selectors', () => ({
-  isActive: jest.fn().mockReturnValue(false),
-  getKey: jest.fn().mockReturnValue('palette-key'),
-  getLookup: jest.fn().mockReturnValue({}),
-}));
-
-jest.mock('../modules/vector-styles/selectors', () => ({
-  isActive: jest.fn().mockReturnValue(false),
-  getKey: jest.fn().mockReturnValue('vector-style-key'),
-  applyStyle: jest.fn(),
-}));
-
-jest.mock('../modules/map/constants', () => ({
-  LEFT_WING_EXTENT: [-250, -90, -180, 90],
-  RIGHT_WING_EXTENT: [180, -90, 250, 90],
-  LEFT_WING_ORIGIN: [-250, 90],
-  RIGHT_WING_ORIGIN: [180, 90],
-  CENTER_MAP_ORIGIN: [0, 90],
-}));
+const { default: mapLayerBuilder } = require('./layerbuilder');
 
 const buildMockLayer = () => ({
   wv: null,
-  setOpacity: jest.fn(),
-  setVisible: jest.fn(),
-  setExtent: jest.fn(),
+  setOpacity: mock.fn(),
+  setVisible: mock.fn(),
+  setExtent: mock.fn(),
   getLayersArray: () => [],
 });
 
@@ -282,12 +339,12 @@ const buildConfig = (sourceOverrides = {}) => ({
 });
 
 const buildCache = () => ({
-  getItem: jest.fn().mockReturnValue(null),
-  setItem: jest.fn(),
+  getItem: mock.fn(() => null),
+  setItem: mock.fn(),
 });
 
 const buildStore = (stateOverrides = {}) => ({
-  getState: jest.fn().mockReturnValue(buildMockState(stateOverrides)),
+  getState: mock.fn(returns(buildMockState(stateOverrides))),
 });
 
 const buildDef = (overrides = {}) => ({
@@ -319,7 +376,7 @@ describe('mapLayerBuilder', () => {
   let builder;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     config = buildConfig();
     cache = buildCache();
     store = buildStore();
@@ -329,67 +386,67 @@ describe('mapLayerBuilder', () => {
   describe('createLayer - wmts type', () => {
     it('returns a layer for a wmts def', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('sets layer visibility to false after creation', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer.setVisible).toHaveBeenCalledWith(false);
+      assertCalledWith(layer.setVisible, false);
     });
 
     it('sets item in cache after creation', async () => {
       await builder.createLayer(buildDef(), buildOptions());
-      expect(cache.setItem).toHaveBeenCalled();
+      assert.ok(cache.setItem.mock.callCount() > 0);
     });
 
     it('returns cached layer when available', async () => {
       const cached = buildMockLayer();
-      cache.getItem.mockReturnValue(cached);
+      cache.getItem.mock.mockImplementation(returns(cached));
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBe(cached);
-      expect(cache.setItem).not.toHaveBeenCalled();
+      assert.equal(layer, cached);
+      assert.equal(cache.setItem.mock.callCount(), 0);
     });
 
     it('sets opacity from cached layer', async () => {
       const cached = buildMockLayer();
-      cache.getItem.mockReturnValue(cached);
+      cache.getItem.mock.mockImplementation(returns(cached));
       await builder.createLayer(buildDef({ opacity: 0.5 }), buildOptions());
-      expect(cached.setOpacity).toHaveBeenCalledWith(0.5);
+      assertCalledWith(cached.setOpacity, 0.5);
     });
 
     it('defaults opacity to 1.0 when opacity is undefined', async () => {
       const cached = buildMockLayer();
-      cache.getItem.mockReturnValue(cached);
+      cache.getItem.mock.mockImplementation(returns(cached));
       await builder.createLayer(buildDef({ opacity: undefined }), buildOptions());
-      expect(cached.setOpacity).toHaveBeenCalledWith(1.0);
+      assertCalledWith(cached.setOpacity, 1.0);
     });
 
     it('sets opacity on breakPointLayer sublayers when using cache', async () => {
       const sublayer = buildMockLayer();
       const cached = { ...buildMockLayer(), getLayersArray: () => [sublayer] };
-      cache.getItem.mockReturnValue(cached);
+      cache.getItem.mock.mockImplementation(returns(cached));
       const def = buildDef({
         opacity: 0.7,
         breakPointLayer: { projections: { geographic: {} }, breakPointType: 'max' },
       });
       await builder.createLayer(def, buildOptions());
-      expect(sublayer.setOpacity).toHaveBeenCalledWith(0.7);
+      assertCalledWith(sublayer.setOpacity, 0.7);
     });
 
     it('uses options.group activeB', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions({ group: 'activeB' }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('falls back to activeString when options.group is not set', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions({ group: undefined }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('creates wrapped layer group for geographic proj with wrapadjacentdays', async () => {
       const OlLayerGroup = require('ol/layer/Group');
       await builder.createLayer(buildDef({ wrapadjacentdays: true }), buildOptions());
-      expect(OlLayerGroup).toHaveBeenCalled();
+      assert.ok(OlLayerGroup.mock.callCount() > 0);
     });
 
     it('does not wrap in non-geographic projection', async () => {
@@ -402,15 +459,15 @@ describe('mapLayerBuilder', () => {
         layers: { active: { activeTab: 'layers' }, activeB: { activeTab: 'layers' } },
       });
       builder = mapLayerBuilder(config, cache, store);
-      OlLayerGroup.mockClear();
+      OlLayerGroup.mock.resetCalls();
       const def = buildDef({ wrapadjacentdays: true, projections: { arctic: {} } });
       await builder.createLayer(def, buildOptions());
-      expect(OlLayerGroup).not.toHaveBeenCalled();
+      assert.equal(OlLayerGroup.mock.callCount(), 0);
     });
 
     it('handles wrapX flag on def', async () => {
       const layer = await builder.createLayer(buildDef({ wrapX: true }), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -420,13 +477,11 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', format: 'image/png', tileSize: [512, 512] }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('throws error when wms source is invalid', async () => {
-      await expect(
-        builder.createLayer(buildDef({ type: 'wms', source: 'nonexistent-source' }), buildOptions()),
-      ).rejects.toThrow('Invalid source');
+      await assert.rejects(builder.createLayer(buildDef({ type: 'wms', source: 'nonexistent-source' }), buildOptions()), /Invalid source/);
     });
 
     it('handles geographic proj resolution override for WMS', async () => {
@@ -435,7 +490,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', format: 'image/png', tileSize: [512, 512] }),
         buildOptions(),
       );
-      expect(getGeographicResolutionWMS).toHaveBeenCalled();
+      assert.ok(getGeographicResolutionWMS.mock.callCount() > 0);
     });
 
     it('handles EUMETSAT wms source with version 1.3.0', async () => {
@@ -443,7 +498,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', source: 'EUMETSAT:wms', format: 'image/png', tileSize: [512, 512] }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles wms with styles property', async () => {
@@ -451,7 +506,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', format: 'image/png', styles: 'my-style' }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles wms with wrapadjacentdays (covers day=1 and day=-1 branches)', async () => {
@@ -460,18 +515,18 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', format: 'image/png', wrapadjacentdays: true }),
         buildOptions(),
       );
-      expect(OlLayerGroup).toHaveBeenCalled();
+      assert.ok(OlLayerGroup.mock.callCount() > 0);
     });
 
     it('handles wms with palette active', async () => {
       const { isActive, getLookup } = require('../modules/palettes/selectors');
-      isActive.mockReturnValue(true);
-      getLookup.mockReturnValue({ 0: { r: 255, g: 0, b: 0 } });
+      isActive.mock.mockImplementation(() => true);
+      getLookup.mock.mockImplementation(returns({ 0: { r: 255, g: 0, b: 0 } }));
       const layer = await builder.createLayer(
         buildDef({ type: 'wms', format: 'image/png' }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles wms with resolutionBreakPoint', async () => {
@@ -483,7 +538,7 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles non-geographic proj for WMS', async () => {
@@ -499,7 +554,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', source: 'test-source', format: 'image/png', projections: { arctic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles wms with subdaily period', async () => {
@@ -507,7 +562,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'wms', format: 'image/png', period: 'subdaily' }),
         buildOptions({ date: new Date('2021-01-01T12:00:00.000Z') }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -517,7 +572,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'xyz', source: 'test-xyz', layerName: 'test-xyz-layer', maxZoom: 10 }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('returns a layer for xyz def with activeB group', async () => {
@@ -525,7 +580,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'xyz', source: 'test-xyz', layerName: 'test-xyz-layer', maxZoom: 10 }),
         buildOptions({ group: 'activeB' }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -535,7 +590,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'esriMapServer', source: 'test-esri' }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -545,25 +600,21 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'test-vector', matrixSet: 'testMatrixSet', projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('throws error for vector layer with invalid source', async () => {
-      await expect(
-        builder.createLayer(
-          buildDef({ type: 'vector', source: 'nonexistent', matrixSet: 'testMatrixSet', projections: { geographic: {} } }),
-          buildOptions(),
-        ),
-      ).rejects.toThrow('Invalid source');
+      await assert.rejects(builder.createLayer(
+        buildDef({ type: 'vector', source: 'nonexistent', matrixSet: 'testMatrixSet', projections: { geographic: {} } }),
+        buildOptions(),
+      ), /Invalid source/);
     });
 
     it('throws error for vector layer with missing matrixSet', async () => {
-      await expect(
-        builder.createLayer(
-          buildDef({ type: 'vector', source: 'test-vector', matrixSet: 'missingMatrixSet', projections: { geographic: {} } }),
-          buildOptions(),
-        ),
-      ).rejects.toThrow('Undefined matrix set');
+      await assert.rejects(builder.createLayer(
+        buildDef({ type: 'vector', source: 'test-vector', matrixSet: 'missingMatrixSet', projections: { geographic: {} } }),
+        buildOptions(),
+      ), /Undefined matrix set/);
     });
 
     it('returns vector layer for AERONET source', async () => {
@@ -576,7 +627,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'AERONET', projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('disables wrapX on the AERONET source so points stay within the layer extent', async () => {
@@ -590,21 +641,17 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'AERONET', projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(OlSourceVector).toHaveBeenCalledWith(
-        expect.objectContaining({ wrapX: false }),
-      );
+      assertCalledWith(OlSourceVector, match.objectContaining({ wrapX: false }));
     });
 
     it('throws error for AERONET with missing source config', async () => {
       const noAeronetConfig = buildConfig();
       delete noAeronetConfig.sources.AERONET;
       builder = mapLayerBuilder(noAeronetConfig, cache, store);
-      await expect(
-        builder.createLayer(
-          buildDef({ type: 'vector', source: 'AERONET', projections: { geographic: {} } }),
-          buildOptions(),
-        ),
-      ).rejects.toThrow('Invalid source');
+      await assert.rejects(builder.createLayer(
+        buildDef({ type: 'vector', source: 'AERONET', projections: { geographic: {} } }),
+        buildOptions(),
+      ), /Invalid source/);
     });
 
     it('handles vector layer with def.matrixIds explicitly defined', async () => {
@@ -612,7 +659,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'test-vector', matrixSet: 'testMatrixSet', matrixIds: [0, 1], projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles vector layer with wrapadjacentdays', async () => {
@@ -620,7 +667,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'test-vector', matrixSet: 'testMatrixSet', wrapadjacentdays: true, projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles vector layer with max breakPointLayer and animation not playing', async () => {
@@ -634,7 +681,7 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles vector layer with min breakPointLayer', async () => {
@@ -648,7 +695,7 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles vector layer with breakPointLayer and animation playing', async () => {
@@ -667,7 +714,7 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -687,53 +734,57 @@ describe('mapLayerBuilder', () => {
 
     it('returns a layer for indexedVector def without vectorStyle.url', async () => {
       const layer = await builder.createLayer(baseIndexedDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('returns a layer for indexedVector def with vectorStyle.url', async () => {
       const { applyStyle: olmsApplyStyle, applyBackground } = require('ol-mapbox-style');
       const def = { ...baseIndexedDef(), vectorStyle: { url: 'https://style.example.com/style.json' } };
       await builder.createLayer(def, buildOptions());
-      expect(olmsApplyStyle).toHaveBeenCalled();
-      expect(applyBackground).toHaveBeenCalled();
+      assert.ok(olmsApplyStyle.mock.callCount() > 0);
+      assert.ok(applyBackground.mock.callCount() > 0);
     });
 
     it('uses configMatrixSet fallback when matrixSet missing from source', async () => {
       const def = { ...baseIndexedDef(), matrixSet: 'nonexistentMatrixSet' };
       const layer = await builder.createLayer(def, buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles shifted option for indexedVector', async () => {
       const layer = await builder.createLayer(baseIndexedDef(), buildOptions({ shifted: true }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles transformRequest with Source type returning modified Request', async () => {
       const { applyStyle: olmsApplyStyle } = require('ol-mapbox-style');
       let capturedTransformRequest;
-      olmsApplyStyle.mockImplementationOnce((layer, url, opts) => {
+      // The next call only. (#test/mock's mockImplementationOnce would aim
+      // at call 1 here: it doesn't notice clearAllMocks() reset the count.)
+      olmsApplyStyle.mock.mockImplementationOnce((layer, url, opts) => {
         capturedTransformRequest = opts.transformRequest;
         return Promise.resolve();
       });
       const def = { ...baseIndexedDef(), vectorStyle: { url: 'https://style.example.com/style.json' } };
       await builder.createLayer(def, buildOptions());
-      expect(capturedTransformRequest).toBeDefined();
+      assert.notEqual(capturedTransformRequest, undefined);
       const result = capturedTransformRequest('https://example.com/VectorTileServer/layer', 'Source');
-      expect(result).toBeDefined();
+      assert.notEqual(result, undefined);
     });
 
     it('handles transformRequest with non-Source type returning undefined', async () => {
       const { applyStyle: olmsApplyStyle } = require('ol-mapbox-style');
       let capturedTransformRequest;
-      olmsApplyStyle.mockImplementationOnce((layer, url, opts) => {
+      // The next call only. (#test/mock's mockImplementationOnce would aim
+      // at call 1 here: it doesn't notice clearAllMocks() reset the count.)
+      olmsApplyStyle.mock.mockImplementationOnce((layer, url, opts) => {
         capturedTransformRequest = opts.transformRequest;
         return Promise.resolve();
       });
       const def = { ...baseIndexedDef(), vectorStyle: { url: 'https://style.example.com/style.json' } };
       await builder.createLayer(def, buildOptions());
       const result = capturedTransformRequest('https://example.com/something', 'Tiles');
-      expect(result).toBeUndefined();
+      assert.equal(result, undefined);
     });
   });
 
@@ -749,7 +800,7 @@ describe('mapLayerBuilder', () => {
         projections: { geographic: {} },
       });
       const layer = await builder.createLayer(def, buildOptions({ date: new Date('2021-01-01T00:00:00.000Z') }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles composite wmts where no layers match date', async () => {
@@ -763,7 +814,7 @@ describe('mapLayerBuilder', () => {
         projections: { geographic: {} },
       });
       const layer = await builder.createLayer(def, buildOptions({ date: new Date('2021-01-01T00:00:00.000Z') }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles composite wmts with MAXAR source', async () => {
@@ -791,7 +842,7 @@ describe('mapLayerBuilder', () => {
         projections: { geographic: {} },
       });
       const layer = await builder.createLayer(def, buildOptions({ date: new Date('2021-01-01T00:00:00.000Z') }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('uses getSelectedDate when options.date is not available for composite', async () => {
@@ -805,7 +856,7 @@ describe('mapLayerBuilder', () => {
         projections: { geographic: {} },
       });
       const layer = await builder.createLayer(def, buildOptions({ date: undefined }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -815,7 +866,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'granule', projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('does not call cache.setItem for granule type', async () => {
@@ -823,7 +874,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'granule', projections: { geographic: {} } }),
         buildOptions(),
       );
-      expect(cache.setItem).not.toHaveBeenCalled();
+      assert.equal(cache.setItem.mock.callCount(), 0);
     });
   });
 
@@ -851,31 +902,29 @@ describe('mapLayerBuilder', () => {
 
     it('returns a layer group for titiler def with active group', async () => {
       const layer = await builder.createLayer(baseTitilerDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('does not call setVisible for titiler layer', async () => {
       const layer = await builder.createLayer(baseTitilerDef(), buildOptions());
-      expect(layer.setVisible).not.toHaveBeenCalled();
+      assert.equal(layer.setVisible.mock.callCount(), 0);
     });
 
     it('returns a layer for titiler def with activeB group', async () => {
       const layer = await builder.createLayer(baseTitilerDef(), buildOptions({ group: 'activeB' }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('uses conceptIds array when collectionConceptID is not set', async () => {
       const def = { ...baseTitilerDef(), collectionConceptID: undefined, conceptIds: [{ value: 'C9999-NSIDC' }] };
       const layer = await builder.createLayer(def, buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
   describe('createLayer - unknown type', () => {
     it('throws for unknown layer type', async () => {
-      await expect(
-        builder.createLayer(buildDef({ type: 'unknown-type', projections: { geographic: {} } }), buildOptions()),
-      ).rejects.toThrow('Unknown layer type');
+      await assert.rejects(builder.createLayer(buildDef({ type: 'unknown-type', projections: { geographic: {} } }), buildOptions()), /Unknown layer type/);
     });
   });
 
@@ -884,7 +933,7 @@ describe('mapLayerBuilder', () => {
       store = buildStore({ ui: { isKioskModeActive: true, displayStaticMap: true } });
       builder = mapLayerBuilder(config, cache, store);
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -892,55 +941,55 @@ describe('mapLayerBuilder', () => {
     let mockWorker;
 
     beforeEach(() => {
-      mockWorker = { postMessage: jest.fn(), terminate: jest.fn(), onmessage: null, onerror: null };
-      global.Worker = jest.fn().mockImplementation(() => mockWorker);
-      global.DOMParser = jest.fn().mockImplementation(() => ({
-        parseFromString: jest.fn().mockReturnValue({
-          querySelector: jest.fn().mockReturnValue(null),
-        }),
+      mockWorker = { postMessage: mock.fn(), terminate: mock.fn(), onmessage: null, onerror: null };
+      global.Worker = mock.fn(() => mockWorker);
+      global.DOMParser = mock.fn(() => ({
+        parseFromString: mock.fn(returns({
+          querySelector: mock.fn(() => null),
+        })),
       }));
     });
 
     it('calls tempoCallback immediately for TEMPO layers without tempoDateRanges', () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       const def = buildDef({ id: 'TEMPO_NO2_Hourly', projections: { geographic: {} } });
       builder.createLayer(def, buildOptions({ tempoCallback }));
-      expect(tempoCallback).toHaveBeenCalledWith(def, [], 'active');
+      assertCalledWith(tempoCallback, def, [], 'active');
     });
 
     it('does not call tempoCallback when tempoDateRanges is already set', async () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       const def = buildDef({
         id: 'TEMPO_NO2_Hourly',
         tempoDateRanges: [{ startDate: '2021-01-01', endDate: '2021-01-02', dateInterval: '60' }],
         projections: { geographic: {} },
       });
       await builder.createLayer(def, buildOptions({ tempoCallback }));
-      expect(tempoCallback).not.toHaveBeenCalled();
+      assert.equal(tempoCallback.mock.callCount(), 0);
     });
 
     it('does not call tempoCallback when not a TEMPO layer', async () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       await builder.createLayer(buildDef({ id: 'regular-layer' }), buildOptions({ tempoCallback }));
-      expect(tempoCallback).not.toHaveBeenCalled();
+      assert.equal(tempoCallback.mock.callCount(), 0);
     });
 
     it('does not call tempoCallback when tempoCallback is not provided', async () => {
       const def = buildDef({ id: 'TEMPO_NO2_Hourly', projections: { geographic: {} } });
       const layer = await builder.createLayer(def, buildOptions({ tempoCallback: undefined }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
   describe('getRequestDates', () => {
     it('uses options.date when provided', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions({ date: new Date('2020-06-15T00:00:00.000Z') }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('falls back to stateCurrentDate when options.date is not set', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions({ date: undefined }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('uses cached previousDate/nextDate range when current date is within it', async () => {
@@ -951,7 +1000,7 @@ describe('mapLayerBuilder', () => {
         buildDef(),
         buildOptions({ date: now, previousLayer: { previousDate: prev, nextDate: next } }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles ongoing daily period with multiple dateRange intervals', async () => {
@@ -966,7 +1015,7 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles ongoing monthly period', async () => {
@@ -974,7 +1023,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ ongoing: true, period: 'monthly', dateRanges: [] }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles ongoing yearly period', async () => {
@@ -982,7 +1031,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ ongoing: true, period: 'yearly', dateRanges: [] }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles ongoing subdaily period (else branch)', async () => {
@@ -990,7 +1039,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ ongoing: true, period: 'subdaily', dateRanges: [] }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles non-ongoing with no dateRanges', async () => {
@@ -998,45 +1047,45 @@ describe('mapLayerBuilder', () => {
         buildDef({ ongoing: false, period: 'daily' }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
   describe('layerKey', () => {
     it('cache key is a string for periodic layers', async () => {
       await builder.createLayer(buildDef({ period: 'daily' }), buildOptions());
-      expect(typeof cache.setItem.mock.calls[0][0]).toBe('string');
+      assert.equal(typeof cache.setItem.mock.calls[0].arguments[0], 'string');
     });
 
     it('does not include date in key for static layers (no period)', async () => {
       const layer = await builder.createLayer(buildDef({ period: undefined }), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('includes palette key when palette is active', async () => {
       const { isActive } = require('../modules/palettes/selectors');
-      isActive.mockReturnValue(true);
+      isActive.mock.mockImplementation(() => true);
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('includes vector style key when vector style is active', async () => {
       const { isActive } = require('../modules/vector-styles/selectors');
-      isActive.mockReturnValue(true);
+      isActive.mock.mockImplementation(() => true);
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('uses subdaily date format in key for subdaily period', async () => {
       await builder.createLayer(buildDef({ period: 'subdaily' }), buildOptions());
-      expect(cache.setItem).toHaveBeenCalled();
+      assert.ok(cache.setItem.mock.callCount() > 0);
     });
   });
 
   describe('getCacheOptions', () => {
     it('returns empty object for non-subdaily period', async () => {
       await builder.createLayer(buildDef({ period: 'daily' }), buildOptions());
-      expect(cache.setItem.mock.calls[0][2]).toEqual({});
+      assert.deepEqual(cache.setItem.mock.calls[0].arguments[2], {});
     });
 
     it('returns empty object for subdaily layer older than 30 minutes', async () => {
@@ -1044,7 +1093,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ period: 'subdaily' }),
         buildOptions({ date: new Date('2000-01-01T00:00:00.000Z') }),
       );
-      expect(cache.setItem.mock.calls[0][2]).toEqual({});
+      assert.deepEqual(cache.setItem.mock.calls[0].arguments[2], {});
     });
   });
 
@@ -1052,10 +1101,10 @@ describe('mapLayerBuilder', () => {
     it('handles palette active (tileClass lookup)', async () => {
       const { isActive, getLookup } = require('../modules/palettes/selectors');
       const lookupFactory = require('../ol/lookupimagetile');
-      isActive.mockReturnValue(true);
-      getLookup.mockReturnValue({ 0: { r: 255, g: 0, b: 0 } });
+      isActive.mock.mockImplementation(() => true);
+      getLookup.mock.mockImplementation(returns({ 0: { r: 255, g: 0, b: 0 } }));
       await builder.createLayer(buildDef(), buildOptions());
-      expect(lookupFactory).toHaveBeenCalled();
+      assert.ok(lookupFactory.mock.callCount() > 0);
     });
 
     it('handles subdaily wmts layer', async () => {
@@ -1063,7 +1112,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ period: 'subdaily' }),
         buildOptions({ date: new Date('2021-01-01T10:00:00.000Z') }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles subdaily wmts with null date', async () => {
@@ -1071,7 +1120,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ period: 'subdaily' }),
         buildOptions({ date: null }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('uses sourceOverride url for wmts layer', async () => {
@@ -1079,7 +1128,7 @@ describe('mapLayerBuilder', () => {
         buildDef({ sourceOverride: 'https://override.example.com' }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles matching matrixSetLimits length (calcExtentsFromLimits full path)', async () => {
@@ -1111,23 +1160,21 @@ describe('mapLayerBuilder', () => {
         }),
         buildOptions(),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles wmts with explicit style defined', async () => {
       const layer = await builder.createLayer(buildDef({ style: 'my-style' }), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('throws error when wmts matrixSet is invalid', async () => {
-      await expect(
-        builder.createLayer(buildDef({ matrixSet: 'nonexistentMatrixSet' }), buildOptions()),
-      ).rejects.toThrow('Undefined matrix set');
+      await assert.rejects(builder.createLayer(buildDef({ matrixSet: 'nonexistentMatrixSet' }), buildOptions()), /Undefined matrix set/);
     });
 
     it('handles shifted option using RIGHT_WING_ORIGIN and RIGHT_WING_EXTENT', async () => {
       const layer = await builder.createLayer(buildDef(), buildOptions({ shifted: true }));
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
 
     it('handles tileMatrices undefined (produces empty sizes array)', async () => {
@@ -1146,7 +1193,7 @@ describe('mapLayerBuilder', () => {
       });
       builder = mapLayerBuilder(configNoMatrices, cache, store);
       const layer = await builder.createLayer(buildDef(), buildOptions());
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
@@ -1161,19 +1208,19 @@ describe('mapLayerBuilder', () => {
         buildDef({ type: 'vector', source: 'AERONET', period: 'subdaily', projections: { geographic: {} } }),
         buildOptions({ date: null }),
       );
-      expect(layer).toBeDefined();
+      assert.notEqual(layer, undefined);
     });
   });
 
   describe('cmrRebuildAttempts attribute spread', () => {
     it('includes cmrRebuildAttempts in attributes when provided as non-null', async () => {
       await builder.createLayer(buildDef(), buildOptions({ cmrRebuildAttempts: 3 }));
-      expect(cache.setItem).toHaveBeenCalled();
+      assert.ok(cache.setItem.mock.callCount() > 0);
     });
 
     it('excludes cmrRebuildAttempts from attributes when null', async () => {
       await builder.createLayer(buildDef(), buildOptions({ cmrRebuildAttempts: null }));
-      expect(cache.setItem).toHaveBeenCalled();
+      assert.ok(cache.setItem.mock.callCount() > 0);
     });
   });
 
@@ -1181,17 +1228,17 @@ describe('mapLayerBuilder', () => {
     let mockWorker;
 
     beforeEach(() => {
-      mockWorker = { postMessage: jest.fn(), terminate: jest.fn(), onmessage: null, onerror: null };
-      global.Worker = jest.fn().mockImplementation(() => mockWorker);
-      global.DOMParser = jest.fn().mockImplementation(() => ({
-        parseFromString: jest.fn().mockReturnValue({
-          querySelector: jest.fn().mockReturnValue(null),
-        }),
+      mockWorker = { postMessage: mock.fn(), terminate: mock.fn(), onmessage: null, onerror: null };
+      global.Worker = mock.fn(() => mockWorker);
+      global.DOMParser = mock.fn(() => ({
+        parseFromString: mock.fn(returns({
+          querySelector: mock.fn(() => null),
+        })),
       }));
     });
 
     it('handles worker onmessage with final array data format', async () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       const def = buildDef({
         id: 'TEMPO_NO2_Hourly',
         projections: { geographic: {} },
@@ -1199,54 +1246,54 @@ describe('mapLayerBuilder', () => {
       });
       await builder.createLayer(def, buildOptions({ tempoCallback }));
       mockWorker.onmessage({ data: [['2021-01-01T00:00:00Z', '2021-01-02T00:00:00Z', '60']] });
-      expect(mockWorker.terminate).toHaveBeenCalled();
-      expect(tempoCallback).toHaveBeenCalledTimes(2);
+      assert.ok(mockWorker.terminate.mock.callCount() > 0);
+      assert.equal(tempoCallback.mock.callCount(), 2);
     });
 
     it('handles worker onmessage with xml string and valid Domain element', async () => {
-      global.DOMParser = jest.fn().mockImplementation(() => ({
-        parseFromString: jest.fn().mockReturnValue({
-          querySelector: jest.fn().mockReturnValue({ textContent: 'domain1 domain2' }),
-        }),
+      global.DOMParser = mock.fn(() => ({
+        parseFromString: mock.fn(returns({
+          querySelector: mock.fn(returns({ textContent: 'domain1 domain2' })),
+        })),
       }));
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       await builder.createLayer(
         buildDef({ id: 'TEMPO_NO2_Hourly', projections: { geographic: {} } }),
         buildOptions({ tempoCallback }),
       );
       mockWorker.onmessage({ data: '<xml>some xml</xml>' });
-      expect(mockWorker.postMessage).toHaveBeenCalledTimes(2);
+      assert.equal(mockWorker.postMessage.mock.callCount(), 2);
     });
 
     it('handles worker onmessage with xml string and null Domain element', async () => {
-      global.DOMParser = jest.fn().mockImplementation(() => ({
-        parseFromString: jest.fn().mockReturnValue({
-          querySelector: jest.fn().mockReturnValue(null),
-        }),
+      global.DOMParser = mock.fn(() => ({
+        parseFromString: mock.fn(returns({
+          querySelector: mock.fn(() => null),
+        })),
       }));
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       await builder.createLayer(
         buildDef({ id: 'TEMPO_NO2_Hourly', projections: { geographic: {} } }),
         buildOptions({ tempoCallback }),
       );
       mockWorker.onmessage({ data: '<xml>empty</xml>' });
-      expect(mockWorker.terminate).toHaveBeenCalled();
-      expect(tempoCallback).toHaveBeenCalledTimes(2);
+      assert.ok(mockWorker.terminate.mock.callCount() > 0);
+      assert.equal(tempoCallback.mock.callCount(), 2);
     });
 
     it('handles worker onerror by terminating and calling callback', async () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       await builder.createLayer(
         buildDef({ id: 'TEMPO_NO2_Hourly', projections: { geographic: {} } }),
         buildOptions({ tempoCallback }),
       );
       mockWorker.onerror();
-      expect(mockWorker.terminate).toHaveBeenCalled();
-      expect(tempoCallback).toHaveBeenCalledTimes(2);
+      assert.ok(mockWorker.terminate.mock.callCount() > 0);
+      assert.equal(tempoCallback.mock.callCount(), 2);
     });
 
     it('formats existing dateRanges where startDate equals endDate', async () => {
-      const tempoCallback = jest.fn();
+      const tempoCallback = mock.fn();
       const sameDate = '2021-01-01T00:00:00.000Z';
       const def = buildDef({
         id: 'TEMPO_NO2_Hourly',
@@ -1255,7 +1302,7 @@ describe('mapLayerBuilder', () => {
       });
       await builder.createLayer(def, buildOptions({ tempoCallback }));
       mockWorker.onmessage({ data: [['2021-01-01T00:00:00Z', '2021-01-02T00:00:00Z', '60']] });
-      expect(tempoCallback).toHaveBeenCalledTimes(2);
+      assert.equal(tempoCallback.mock.callCount(), 2);
     });
   });
 });

@@ -1,42 +1,45 @@
-import {
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks, esModule } from '#test/mock';
+
+mock.module('../../util/local-storage', {
+  cache: true,
+  exports: esModule({
+    default: {
+      keys: {
+        NOTIFICATION_OUTAGE: 'outage',
+        NOTIFICATION_ALERT: 'alert',
+        NOTIFICATION_MSG: 'message',
+      },
+      getItem: mock.fn(),
+      setItem: mock.fn(),
+    },
+  }),
+});
+
+const {
   notificationsRequest,
   notificationsReducer,
   notificationReducerState,
-} from './reducers';
-import * as constants from './constants';
-import { defaultRequestState } from '../core/reducers';
-
-jest.mock('../../util/local-storage', () => ({
-  __esModule: true,
-  default: {
-    keys: {
-      NOTIFICATION_OUTAGE: 'outage',
-      NOTIFICATION_ALERT: 'alert',
-      NOTIFICATION_MSG: 'message',
-    },
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-  },
-}));
-
-import safeLocalStorage from '../../util/local-storage';
+} = require('./reducers');
+const constants = require('./constants');
+const { defaultRequestState } = require('../core/reducers');
+const { default: safeLocalStorage } = require('../../util/local-storage');
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  safeLocalStorage.getItem.mockReturnValue(null);
+  clearAllMocks();
+  safeLocalStorage.getItem.mock.mockImplementation(() => null);
 });
 
 describe('notificationsRequest reducer', () => {
   test('should return the initial state', () => {
-    expect(notificationsRequest([], {})).toEqual(defaultRequestState);
+    assert.deepEqual(notificationsRequest([], {}), defaultRequestState);
   });
 
   test('Should set isLoading to true on Request Start [notifications-reducer-loading]', () => {
-    expect(
-      notificationsRequest([], {
-        type: constants.REQUEST_NOTIFICATIONS_START,
-      }),
-    ).toEqual({
+    assert.deepEqual(notificationsRequest([], {
+      type: constants.REQUEST_NOTIFICATIONS_START,
+    }), {
       isLoading: true,
       error: null,
       response: null,
@@ -45,12 +48,10 @@ describe('notificationsRequest reducer', () => {
   });
 
   test('Should return response upon request success [notifications-reducer-success]', () => {
-    expect(
-      notificationsRequest([], {
-        type: constants.REQUEST_NOTIFICATIONS_SUCCESS,
-        response: constants.MOCK_RESPONSE_BODY,
-      }),
-    ).toEqual({
+    assert.deepEqual(notificationsRequest([], {
+      type: constants.REQUEST_NOTIFICATIONS_SUCCESS,
+      response: constants.MOCK_RESPONSE_BODY,
+    }), {
       isLoading: false,
       error: null,
       response: constants.MOCK_RESPONSE_BODY,
@@ -59,12 +60,10 @@ describe('notificationsRequest reducer', () => {
   });
 
   test('Should set error on request failure [notifications-reducer-failure]', () => {
-    expect(
-      notificationsRequest([], {
-        type: constants.REQUEST_NOTIFICATIONS_FAILURE,
-        error: 'fetch error',
-      }),
-    ).toEqual({
+    assert.deepEqual(notificationsRequest([], {
+      type: constants.REQUEST_NOTIFICATIONS_FAILURE,
+      error: 'fetch error',
+    }), {
       isLoading: false,
       error: 'fetch error',
       response: null,
@@ -75,18 +74,16 @@ describe('notificationsRequest reducer', () => {
 
 describe('notificationsReducer', () => {
   test('should return the initial state [notifications-reducer-initial-state]', () => {
-    expect(notificationsReducer(undefined, {})).toEqual(notificationReducerState);
+    assert.deepEqual(notificationsReducer(undefined, {}), notificationReducerState);
   });
 
   test(
     `${constants.SET_NOTIFICATIONS} action type should return object containing sorted mock object [notification-reducer-mock-object]`,
     () => {
-      expect(
-        notificationsReducer([], {
-          type: constants.SET_NOTIFICATIONS,
-          array: constants.MOCK_RESPONSE_BODY,
-        }),
-      ).toEqual({
+      assert.deepEqual(notificationsReducer([], {
+        type: constants.SET_NOTIFICATIONS,
+        array: constants.MOCK_RESPONSE_BODY,
+      }), {
         number: 1,
         numberOutagesUnseen: 1,
         numberUnseen: 1,
@@ -101,11 +98,9 @@ describe('notificationsReducer', () => {
   test(
     `${constants.SET_NOTIFICATIONS} action type should return object containing sorted mock object [notification-reducer-mock-object-seen]`,
     () => {
-      expect(
-        notificationsReducer(notificationReducerState, {
-          type: constants.NOTIFICATIONS_SEEN,
-        }),
-      ).toEqual({
+      assert.deepEqual(notificationsReducer(notificationReducerState, {
+        type: constants.NOTIFICATIONS_SEEN,
+      }), {
         number: null,
         numberUnseen: null,
         type: '',
@@ -121,7 +116,7 @@ describe('notificationsReducer', () => {
       type: constants.SET_NOTIFICATIONS,
       array: [],
     });
-    expect(result).toEqual(currentState);
+    assert.deepEqual(result, currentState);
   });
 
   test('NOTIFICATIONS_SEEN preserves existing number value', () => {
@@ -136,10 +131,10 @@ describe('notificationsReducer', () => {
     const result = notificationsReducer(stateWithNotifications, {
       type: constants.NOTIFICATIONS_SEEN,
     });
-    expect(result.number).toBe(3);
-    expect(result.numberUnseen).toBeNull();
-    expect(result.type).toBe('');
-    expect(result.isActive).toBe(true);
+    assert.equal(result.number, 3);
+    assert.equal(result.numberUnseen, null);
+    assert.equal(result.type, '');
+    assert.equal(result.isActive, true);
   });
 
   test('OUTAGE_NOTIFICATIONS_SEEN reduces number and numberUnseen by numberOutagesUnseen', () => {
@@ -162,9 +157,9 @@ describe('notificationsReducer', () => {
     const result = notificationsReducer(stateWithOutages, {
       type: constants.OUTAGE_NOTIFICATIONS_SEEN,
     });
-    expect(result.number).toBe(1);
-    expect(result.numberUnseen).toBe(1);
-    expect(result.numberOutagesUnseen).toBe(0);
+    assert.equal(result.number, 1);
+    assert.equal(result.numberUnseen, 1);
+    assert.equal(result.numberOutagesUnseen, 0);
   });
 
   test('OUTAGE_NOTIFICATIONS_SEEN sets number and numberUnseen to 0 when result would be negative', () => {
@@ -188,9 +183,9 @@ describe('notificationsReducer', () => {
     const result = notificationsReducer(stateWithOutages, {
       type: constants.OUTAGE_NOTIFICATIONS_SEEN,
     });
-    expect(result.number).toBe(0);
-    expect(result.numberUnseen).toBe(0);
-    expect(result.numberOutagesUnseen).toBe(0);
+    assert.equal(result.number, 0);
+    assert.equal(result.numberUnseen, 0);
+    assert.equal(result.numberOutagesUnseen, 0);
   });
 
   test('OUTAGE_NOTIFICATIONS_SEEN preserves existing object in state', () => {
@@ -214,7 +209,7 @@ describe('notificationsReducer', () => {
     const result = notificationsReducer(stateWithOutages, {
       type: constants.OUTAGE_NOTIFICATIONS_SEEN,
     });
-    expect(result.object).toBe(originalObject);
+    assert.equal(result.object, originalObject);
   });
 
   test('OUTAGE_NOTIFICATIONS_SEEN updates type via getPriority on remaining notifications', () => {
@@ -237,17 +232,17 @@ describe('notificationsReducer', () => {
     const result = notificationsReducer(stateWithOutages, {
       type: constants.OUTAGE_NOTIFICATIONS_SEEN,
     });
-    expect(typeof result.type).toBe('string');
+    assert.equal(typeof result.type, 'string');
   });
 
   test('unknown action type returns current state unchanged', () => {
     const currentState = { ...notificationReducerState, number: 5 };
     const result = notificationsReducer(currentState, { type: 'UNKNOWN_ACTION' });
-    expect(result).toEqual(currentState);
+    assert.deepEqual(result, currentState);
   });
 
   test('notificationReducerState has correct initial shape', () => {
-    expect(notificationReducerState).toEqual({
+    assert.deepEqual(notificationReducerState, {
       number: null,
       numberUnseen: null,
       type: '',

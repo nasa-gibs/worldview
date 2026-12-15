@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   CHANGE_UNITS,
   UPDATE_MEASUREMENTS,
@@ -21,12 +23,12 @@ const defaultState = {
 
 describe('Measure module reducers', () => {
   test('returns default state [measure-reducers-default-state]', () => {
-    expect(measureReducer(undefined, {})).toEqual(defaultState);
+    assert.deepEqual(measureReducer(undefined, {}), defaultState);
   });
 
   test('returns state with updated unit of measure [measure-reducers-change-units]', () => {
     const action = { type: CHANGE_UNITS, value: 'miles' };
-    expect(measureReducer(defaultState, action)).toEqual({
+    assert.deepEqual(measureReducer(defaultState, action), {
       ...defaultState,
       unitOfMeasure: 'miles',
     });
@@ -34,7 +36,7 @@ describe('Measure module reducers', () => {
 
   test('returns state with updated isActive [measure-reducers-toggle-measure-active]', () => {
     const action = { type: TOGGLE_MEASURE_ACTIVE, value: true };
-    expect(measureReducer(defaultState, action)).toEqual({
+    assert.deepEqual(measureReducer(defaultState, action), {
       ...defaultState,
       isActive: true,
     });
@@ -43,7 +45,7 @@ describe('Measure module reducers', () => {
   test('returns state with updated measurements [measure-reducers-update-measurements]', () => {
     const measurements = { EPSG4326: { distance: 100 } };
     const action = { type: UPDATE_MEASUREMENTS, value: measurements };
-    expect(measureReducer(defaultState, action)).toEqual({
+    assert.deepEqual(measureReducer(defaultState, action), {
       ...defaultState,
       allMeasurements: measurements,
     });
