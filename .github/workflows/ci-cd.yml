@@ -36,15 +36,15 @@ jobs:
       - name: Run E2E tests - Chrome / MacOS
         if: ${{ runner.os == 'macOS' }}
         run: |
+          npx playwright install chromium
           npm run start &
-          npx playwright install chromium &
           sleep 10
           npx playwright test --project=chromium --reporter=list
 
       - name: Run E2E tests - Firefox / Windows
         if: ${{ runner.os == 'Windows' }}
         run: |
+          npx playwright install firefox
           npm run start &
-          npx playwright install firefox &
           sleep 10
           npx playwright test --project=firefox --reporter=list
