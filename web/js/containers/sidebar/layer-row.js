@@ -228,6 +228,10 @@ function LayerRow (props) {
     return () => { cancelled = true; };
   }, [map.extent, zot, selectedDate, isVisible, lookbackDays]);
 
+  useEffect(() => {
+    setActiveZot(zot);
+  }, [zot]);
+
   // hook that checks if the ddv layer zoom alert should be enabled or disabled
   useEffect(() => {
     const { title: layerTitle } = layer;
