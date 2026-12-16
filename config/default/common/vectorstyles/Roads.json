@@ -3865,6 +3865,7 @@
         
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
+        "text-offset": [0, -0.1],
         "visibility": "visible"
       },
       "paint": {}
@@ -3939,7 +3940,7 @@
         "icon-rotation-alignment": "viewport",
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
-        "text-offset": [0, -0.1],
+        "text-offset": [0, -0.2],
         "visibility": "visible"
       },
       "paint": {
@@ -5025,6 +5026,7 @@
         
         "text-rotation-alignment": "viewport",
         "text-padding": 30,
+        "text-offset": [0, -0.1],
         "visibility": "visible"
       },
       "paint": {}
@@ -5114,7 +5116,7 @@
             ]
           ]
         },
-        "text-offset": [0, -0.1],
+        "text-offset": [0, -0.2],
         "visibility": "visible"
       },
       "paint": {
