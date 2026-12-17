@@ -81,6 +81,11 @@ jest.mock('../../components/sidebar/paletteLegend', () => function MockPaletteLe
   return React.createElement('div', { 'data-testid': `palette-legend-${layer.id}` });
 });
 
+jest.mock('../../components/sidebar/layer-row-slider', () => function MockLayerRowSlider({ sliderId }) {
+  const React = require('react');
+  return React.createElement('div', { 'data-testid': 'layer-row-slider', id: sliderId });
+});
+
 jest.mock('../../util/util', () => ({
   encodeId: jest.fn((id) => id),
   events: {
@@ -91,8 +96,11 @@ jest.mock('../../util/util', () => ({
 }));
 
 jest.mock('../../util/cmr', () => ({
-  buildGranulesUrl: jest.fn(() => 'http://mock-cmr'),
-  cmrFetch: jest.fn(() => Promise.resolve({ ok: false })),
+  getConceptIds: jest.fn((layer) => {
+    if (layer?.conceptIds?.length) return layer.conceptIds.map((c) => c.value);
+    return layer?.collectionConceptID ? [layer.collectionConceptID] : [];
+  }),
+  fetchGranulesAcrossConcepts: jest.fn(() => Promise.resolve({ ok: false, entries: [] })),
 }));
 
 jest.mock('lodash', () => ({
@@ -130,6 +138,8 @@ jest.mock('../../modules/palettes/actions', () => ({
 jest.mock('../../modules/layers/actions', () => ({
   toggleVisibility: jest.fn(() => ({ type: 'TOGGLE_VISIBILITY' })),
   removeLayer: jest.fn(() => ({ type: 'REMOVE_LAYER' })),
+  updateDayCount: jest.fn(() => ({ type: 'UPDATE_DAY_COUNT' })),
+  updateGranuleLayerOptions: jest.fn(() => ({ type: 'UPDATE_GRANULE_LAYER_OPTIONS' })),
 }));
 
 jest.mock('./orbit-track', () => function MockOrbitTrack({ trackLayer }) {
@@ -158,6 +168,9 @@ jest.mock('../../modules/layers/selectors', () => ({
   getActiveLayers: jest.fn(() => []),
   makeGetDescription: jest.fn(() => jest.fn(() => 'mock-description-path')),
   getCollections: jest.fn(() => null),
+  getMaxDayRange: jest.fn(() => 0),
+  getLayerDayCount: jest.fn(() => 1),
+  getGranuleLayer: jest.fn(() => null),
 }));
 
 jest.mock('../../mapUI/components/kiosk/tile-measurement/utils/date-util', () => ({
@@ -828,7 +841,7 @@ describe('Orbit tracks', () => {
 describe('Collection display', () => {
   it('renders collection identifier when collections truthy and isVisible', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: true });
-    const span = container.querySelector('#collection-identifier');
+    const span = container.querySelector('.collection-title');
     expect(span).toBeInTheDocument();
     expect(span.textContent).toContain('6.0');
     expect(span.textContent).toContain('NRT');
@@ -836,17 +849,17 @@ describe('Collection display', () => {
 
   it('does not render collection when isVisible is false', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: false });
-    expect(container.querySelector('#collection-identifier')).not.toBeInTheDocument();
+    expect(container.querySelector('.collection-title')).not.toBeInTheDocument();
   });
 
   it('uses bg-secondary badge for NRT type', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: true });
-    expect(container.querySelector('#collection-identifier').className).toContain('bg-secondary');
+    expect(container.querySelector('.collection-title').className).toContain('bg-secondary');
   });
 
   it('uses bg-light badge for non-NRT type', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'STD' }, isVisible: true });
-    expect(container.querySelector('#collection-identifier').className).toContain('bg-light');
+    expect(container.querySelector('.collection-title').className).toContain('bg-light');
   });
 });
 
@@ -954,6 +967,17 @@ describe('mapStateToProps', () => {
   it('maps isMobile from screenSize.isMobileDevice', () => {
     const msp = capturedMakeMapStateToProps();
     expect(msp(makeState({ screenSize: { isMobileDevice: true } }), ownProps).isMobile).toBe(true);
+  });
+
+  describe('granuleCount', () => {
+    const { getGranuleLayer } = jest.requireMock('../../modules/layers/selectors');
+    const granuleOwnProps = (layer) => ({ ...ownProps, layer: { ...ownProps.layer, type: 'granule', ...layer } });
+
+    it('defaults to DEFAULT_NUM_GRANULES before the granule layer is built', () => {
+      getGranuleLayer.mockReturnValueOnce(null);
+      const msp = capturedMakeMapStateToProps();
+      expect(msp(makeState(), granuleOwnProps()).granuleCount).toBe(10);
+    });
   });
 
   it('maps isEmbedModeActive from embed', () => {
@@ -1226,23 +1250,20 @@ describe('Async CMR effect', () => {
   };
 
   beforeEach(() => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
-    cmrFetch.mockResolvedValue({
-      ok: true,
-      json: jest.fn().mockResolvedValue({ feed: { entry: [] } }),
-    });
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
   });
 
   it('does not run CMR fetch when layer.enableCMRDataFinder is false', () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: { ...defaultLayer, enableCMRDataFinder: false }, isVisible: true });
-    expect(cmrFetch).not.toHaveBeenCalled();
+    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
   });
 
   it('does not run CMR fetch when isVisible is false', () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: false });
-    expect(cmrFetch).not.toHaveBeenCalled();
+    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
   });
 
   it('shows granule alert when CMR returns empty entries', async () => {
@@ -1306,11 +1327,45 @@ describe('Async CMR effect', () => {
   });
 
   it('does not show alerts when CMR response is not ok', async () => {
-    const { cmrFetch } = jest.requireMock('../../util/cmr');
-    cmrFetch.mockResolvedValue({ ok: false });
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: false, entries: [] });
     const { queryByTestId } = renderComponent({ layer: cmrLayer, isVisible: true });
-    await waitFor(() => expect(cmrFetch).toHaveBeenCalled());
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
     expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument();
+  });
+
+  it('widens the CMR query range to cover for aggregated day ranges', async () => {
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    renderComponent({ layer: cmrLayer, isVisible: true, dayCount: 5 });
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
+    expect(fetchGranulesAcrossConcepts.mock.calls[0][2].temporal)
+      .toBe('2020-12-28T00:00:00.000Z/2021-01-02T00:00:00.000Z');
+  });
+
+  it('re-runs the CMR check and clears the granule alert when dayCount grows into data', async () => {
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const props = {layer: cmrLayer, isVisible: true, zot: null, dayCount: 1};
+    const {findByTestId, queryByTestId, rerender} = renderComponent(props);
+    await findByTestId('alert-granule-alert');
+
+    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [{ id: 'G1' }] });
+    const callsBefore = fetchGranulesAcrossConcepts.mock.calls.length;
+    rerender(<LayerRow {...defaultProps} {...props} dayCount={5} />);
+    await waitFor(() => {
+      expect(fetchGranulesAcrossConcepts.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+    await waitFor(() => expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument());
+  });
+
+  it('queries all of the layer\'s concept IDs, not just the first', async () => {
+    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const multiConceptLayer = {
+      ...cmrLayer,
+      conceptIds: [{ value: 'C1-VALIDATED' }, { value: 'C2-PROVISIONAL' }],
+    };
+    renderComponent({ layer: multiConceptLayer, isVisible: true });
+    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
+    expect(fetchGranulesAcrossConcepts.mock.calls[0][1]).toEqual(['C1-VALIDATED', 'C2-PROVISIONAL']);
   });
 });
 

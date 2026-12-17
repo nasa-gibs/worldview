@@ -13,6 +13,7 @@ import AssociatedLayers from './associated-layers-toggle';
 import PaletteThreshold from './palette-threshold';
 import GranuleLayerDateList from './granule-date-list';
 import GranuleCountSlider from './granule-count-slider';
+import DayRangeSlider from './day-range-slider';
 import safeLocalStorage from '../../../util/local-storage';
 import ImagerySearch from './imagery-search';
 
@@ -30,6 +31,9 @@ import {
 import {
   getGranuleLayer,
   getGranulePlatform,
+  getMaxDayRange,
+  getLayerDayCount,
+  getZotsForActiveLayers,
 } from '../../../modules/layers/selectors';
 import {
   setThresholdRangeSquashAndNoClip,
@@ -51,7 +55,9 @@ import {
   updateGranuleLayerOptions as updateGranuleLayerOptionsAction,
   resetGranuleLayerDates as resetGranuleLayerDatesAction,
   setOpacity as setOpacityAction,
+  updateDayCount as updateDayCountAction,
 } from '../../../modules/layers/actions';
+import { DEFAULT_NUM_GRANULES } from '../../../modules/layers/constants';
 import ClassificationToggle from './classification-toggle';
 
 function LayerSettings(props) {
@@ -79,6 +85,10 @@ function LayerSettings(props) {
     customPalettesIsActive,
     palettedAllowed,
     zot,
+    maxDayRange,
+    dayCount,
+    updateDayCount,
+    isMobile,
   } = props;
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -266,16 +276,17 @@ function LayerSettings(props) {
    */
   const renderGranuleSettings = () => {
     const { count, dates, granulePlatform } = granuleOptions;
-    return dates
+    return count
       ? (
         <>
           <GranuleCountSlider
             def={layer}
             count={count}
             granuleDates={dates}
+            isMobile={isMobile}
             updateGranuleLayerOptions={updateGranuleLayerOptions}
           />
-          {allowGranuleReorder && (
+          {allowGranuleReorder && dates && (
             <GranuleLayerDateList
               def={layer}
               screenHeight={screenHeight}
@@ -295,7 +306,8 @@ function LayerSettings(props) {
   const hasAssociatedLayers = layer.associatedLayers && layer.associatedLayers.length;
   const hasTracks = layer.orbitTracks && layer.orbitTracks.length;
   const titilerLayer = layer.id === 'HLS_Customizable_Sentinel' || layer.id === 'HLS_Customizable_Landsat';
-  const granuleMetadata = layer?.enableCMRDataFinder && !(zot?.underZoomValue > 0);
+  const granuleMetadata = layer?.enableCMRDataFinder;
+  const underZoomValue = zot ? zot.underZoomValue : 0;
   const layerGroup = layer.layergroup;
 
   if (layer.type !== 'vector') {
@@ -316,10 +328,19 @@ function LayerSettings(props) {
         setOpacity={setOpacity}
         layer={layer}
       />
+      {!!maxDayRange && (
+        <DayRangeSlider
+          layer={layer}
+          dayCount={dayCount}
+          maxDayRange={maxDayRange}
+          isMobile={isMobile}
+          updateDayCount={updateDayCount}
+        />
+      )}
       {renderGranuleSettings()}
       {renderCustomizations}
       {titilerLayer && <BandSelection layer={layer} />}
-      {granuleMetadata && <ImagerySearch layer={layer} /> }
+      {granuleMetadata && <ImagerySearch layer={layer} underZoomValue={underZoomValue} /> }
       {(hasAssociatedLayers || hasTracks) && <AssociatedLayers layer={layer} />}
     </>
   );
@@ -327,25 +348,34 @@ function LayerSettings(props) {
 
 function mapStateToProps(state, ownProps) {
   const {
-    config, palettes, compare, screenSize, settings,
+    config, palettes, compare, screenSize, settings, map,
   } = state;
   const { custom } = palettes;
   const groupName = compare.activeString;
   const globalTemperatureUnit = lodashGet(ownProps, 'layer.disableUnitConversion') ? '' : settings.globalTemperatureUnit;
 
-  const granuleState = getGranuleLayer(state, ownProps.layer.id);
   const granuleOptions = {};
-  if (granuleState) {
-    const { dates, count } = granuleState;
-    granuleOptions.dates = dates;
-    granuleOptions.count = count || 20;
+  if (ownProps.layer.type === 'granule') {
+    const granuleState = getGranuleLayer(state, ownProps.layer.id) || {};
+    granuleOptions.dates = granuleState.dates;
+    granuleOptions.count = granuleState.count || ownProps.layer.count || DEFAULT_NUM_GRANULES;
     granuleOptions.granulePlatform = getGranulePlatform(state);
   }
+
+  const maxDayRange = getMaxDayRange(ownProps.layer);
+  const dayCount = maxDayRange ? getLayerDayCount(state, ownProps.layer.id) : undefined;
+
+  const zots = lodashGet(map, 'ui.selected')
+    ? getZotsForActiveLayers(state)
+    : {};
 
   return {
     paletteOrder: config.paletteOrder,
     granuleOptions,
     groupName,
+    maxDayRange,
+    dayCount,
+    isMobile: screenSize.isMobileDevice,
     screenHeight: screenSize.screenHeight,
     customPalettesIsActive: !!config.features.customPalettes,
     globalTemperatureUnit,
@@ -363,6 +393,7 @@ function mapStateToProps(state, ownProps) {
     getPalette: (layerId, index) => getPaletteSelector(layerId, index, groupName, state),
     getVectorStyle: (layerId, index) => getVectorStyle(layerId, index, groupName, state),
     vectorStyles: config.vectorStyles,
+    zot: zots[ownProps.layer.id],
   };
 }
 const mapDispatchToProps = (dispatch) => ({
@@ -410,6 +441,9 @@ const mapDispatchToProps = (dispatch) => ({
   resetGranuleLayerDates: (id) => {
     dispatch(resetGranuleLayerDatesAction(id));
   },
+  updateDayCount: (id, dayCount) => {
+    dispatch(updateDayCountAction(id, dayCount));
+  },
 });
 
 export default connect(
@@ -433,6 +467,10 @@ LayerSettings.propTypes = {
   globalTemperatureUnit: PropTypes.string,
   groupName: PropTypes.string,
   layer: PropTypes.oneOfType([PropTypes.object, PropTypes.oneOf(['null'])]),
+  maxDayRange: PropTypes.number,
+  dayCount: PropTypes.number,
+  isMobile: PropTypes.bool,
+  updateDayCount: PropTypes.func,
   palettedAllowed: PropTypes.bool,
   paletteOrder: PropTypes.oneOfType([PropTypes.array, PropTypes.oneOf(['null'])]),
   palettesTranslate: PropTypes.func,

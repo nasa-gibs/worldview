@@ -6,7 +6,7 @@ import {
 import PropTypes from 'prop-types';
 import { selectDate as selectDateAction } from '../../../modules/date/actions';
 import { getBaseCmrUrl } from '../../../modules/smart-handoff/selectors';
-import { buildGranulesUrl, cmrFetch } from '../../../util/cmr';
+import { fetchGranulesAcrossConcepts, getConceptIds } from '../../../util/cmr';
 
 const dateOptions = {
   year: 'numeric',
@@ -17,7 +17,7 @@ const dateOptions = {
 const parseGranuleTimestamp = (granule) => new Date(granule.time_start);
 const maxExtent = [-180, -90, 180, 90];
 
-export default function ImagerySearch({ layer }) {
+export default function ImagerySearch({ layer, underZoomValue }) {
   const listRef = useRef(null);
   const startRef = useRef(null);
   const endRef = useRef(null);
@@ -38,8 +38,6 @@ export default function ImagerySearch({ layer }) {
   if (compare.active && !compare.isCompareA) {
     selectedDate = date.selectedB;
   }
-
-  const conceptID = layer?.conceptIds?.[0]?.value || layer?.collectionConceptID;
 
   const getSmallerExtent = () => {
     // clamp extent to maximum extent allowed by the CMR api
@@ -64,44 +62,26 @@ export default function ImagerySearch({ layer }) {
 
   const getOlderGranules = async (layerArg, refDate = selectedDate, pageNum = 1) => {
     const smallerExtent = getSmallerExtent();
-    try {
-      const olderUrl = buildGranulesUrl(cmrBaseUrl, {
-        conceptId: conceptID,
-        bbox: smallerExtent.join(','),
-        temporal: `,${refDate.toISOString()}`,
-        sortKey: '-start_date',
-        pageSize: 25,
-        pageNum,
-      });
-      const olderResponse = await cmrFetch(olderUrl);
-      const olderGranules = await olderResponse.json();
-      const olderDates = olderGranules.feed.entry.map(parseGranuleTimestamp);
-
-      return olderDates;
-    } catch {
-      return [];
-    }
+    const { entries } = await fetchGranulesAcrossConcepts(cmrBaseUrl, getConceptIds(layerArg), {
+      bbox: smallerExtent.join(','),
+      temporal: `,${refDate.toISOString()}`,
+      sortKey: '-start_date',
+      pageSize: 25,
+      pageNum,
+    });
+    return entries.map(parseGranuleTimestamp);
   };
 
   const getNewerGranules = async (layerArg, refDate = selectedDate, pageNum = 1) => {
     const smallerExtent = getSmallerExtent();
-    try {
-      const newerUrl = buildGranulesUrl(cmrBaseUrl, {
-        conceptId: conceptID,
-        bbox: smallerExtent.join(','),
-        temporal: `${refDate.toISOString()},`,
-        sortKey: 'start_date',
-        pageSize: 25,
-        pageNum,
-      });
-      const newerResponse = await cmrFetch(newerUrl);
-      const newerGranules = await newerResponse.json();
-      const newerDates = newerGranules.feed.entry.map(parseGranuleTimestamp);
-
-      return newerDates;
-    } catch {
-      return [];
-    }
+    const { entries } = await fetchGranulesAcrossConcepts(cmrBaseUrl, getConceptIds(layerArg), {
+      bbox: smallerExtent.join(','),
+      temporal: `${refDate.toISOString()},`,
+      sortKey: 'start_date',
+      pageSize: 25,
+      pageNum,
+    });
+    return entries.map(parseGranuleTimestamp);
   };
 
   const loadNewerDates = async (layerArg, pageNum = 1) => {
@@ -131,6 +111,7 @@ export default function ImagerySearch({ layer }) {
   };
 
   useEffect(() => {
+    if (underZoomValue > 0) return;
     const asyncFunc = async () => {
       if (listRef.current.scrollHeight <= listRef.current.clientHeight) {
         await Promise.allSettled([loadOlderDates(layer, page), loadNewerDates(layer, page)]);
@@ -140,7 +121,7 @@ export default function ImagerySearch({ layer }) {
       }
     };
     asyncFunc();
-  }, [page]);
+  }, [page, underZoomValue]);
 
   const renderDates = () => {
     const granuleDates = [
@@ -174,15 +155,24 @@ export default function ImagerySearch({ layer }) {
   return (
     <div className="imagery-search-container">
       <p className="lazyload-title">Available Imagery Dates</p>
-      <ul ref={listRef} className="lazyload-list" onScroll={handleScroll}>
-        <li ref={startRef} className="imagery-search-spinner">
-          {granulesStartStatus === 'loading' && <Spinner size="sm">Loading...</Spinner>}
-        </li>
-        {renderDates()}
-        <li ref={endRef} className="imagery-search-spinner">
-          {granulesEndStatus === 'loading' && <Spinner size="sm">Loading...</Spinner>}
-        </li>
-      </ul>
+      {underZoomValue > 0
+        ? (
+          <ul ref={listRef} className="lazyload-list">
+            Current zoom level is not supported for this layer;
+            zoom in to see imagery and available dates.
+          </ul>
+        )
+        : (
+          <ul ref={listRef} className="lazyload-list" onScroll={handleScroll}>
+            <li ref={startRef} className="imagery-search-spinner">
+              {granulesStartStatus === 'loading' && <Spinner size="sm">Loading...</Spinner>}
+            </li>
+            {renderDates()}
+            <li ref={endRef} className="imagery-search-spinner">
+              {granulesEndStatus === 'loading' && <Spinner size="sm">Loading...</Spinner>}
+            </li>
+          </ul>
+        )}
       <hr />
     </div>
   );
@@ -190,4 +180,5 @@ export default function ImagerySearch({ layer }) {
 
 ImagerySearch.propTypes = {
   layer: PropTypes.oneOfType([PropTypes.object, PropTypes.oneOf(['null'])]),
+  underZoomValue: PropTypes.number,
 };

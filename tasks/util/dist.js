@@ -4,6 +4,7 @@ const shell = require('shelljs')
 const tar = require('tar')
 const pkg = require('../../package.json')
 const { v4: uuidv4 } = require('uuid')
+const { Writable } = require('stream')
 
 console.log('Preparing distribution')
 shell.rm('-rf', 'build/worldview')
@@ -64,4 +65,4 @@ tar.c({
   gzip: true,
   portable: true,
   C: 'build'
-}, ['worldview']).pipe(fs.createWriteStream(dist))
+}, ['worldview']).pipeTo(Writable.toWeb(fs.createWriteStream(dist)))

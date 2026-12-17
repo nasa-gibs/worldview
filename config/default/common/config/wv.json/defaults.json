@@ -3,14 +3,11 @@
         "projection": "geographic",
         "startingLayers": [
             {
-                "id": "MODIS_Terra_CorrectedReflectance_TrueColor"
-            },
-            {
-                "id": "MODIS_Aqua_CorrectedReflectance_TrueColor",
+                "id": "MODIS_Terra_CorrectedReflectance_TrueColor",
                 "hidden": "true"
             },
             {
-                "id": "VIIRS_SNPP_CorrectedReflectance_TrueColor",
+                "id": "MODIS_Aqua_CorrectedReflectance_TrueColor",
                 "hidden": "true"
             },
             {
@@ -18,8 +15,7 @@
                 "hidden": "true"
             },
             {
-                "id": "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                "hidden": "true"
+                "id": "VIIRS_NOAA21_CorrectedReflectance_TrueColor"
             },
              {
                 "id": "OCI_PACE_True_Color",
