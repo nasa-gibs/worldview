@@ -175,6 +175,7 @@ export function setStyleFunction(opts) {
     vectorStyleSource,
     styleSelection = false,
     manualStyle,
+    spriteData,
   } = opts;
   const map = lodashGet(state, 'map.ui.selected');
   if (!map) return undefined;
@@ -227,7 +228,13 @@ export function setStyleFunction(opts) {
     : layer;
 
   const source = vectorStyleSource || layerId;
-  const styleFunction = stylefunction(layer, glStyle, source, resolutions);
+  const spriteImageUrl = spriteData && glStyle.sprite ? `${glStyle.sprite}.png` : null;
+
+  const styleFunctionParams = [layer, glStyle, source, resolutions];
+  if (spriteData && spriteImageUrl) {
+    styleFunctionParams.push(spriteData, spriteImageUrl);
+  }
+  const styleFunction = stylefunction(...styleFunctionParams);
   const selectedFeatures = selected[layerId];
 
   // Process style of feature selected/clicked in UI
@@ -393,6 +400,16 @@ export const applyStyle = async (def, olVectorLayer, state, options, resolutions
     if (fetchedStyle) {
       opts.manualStyle = fetchedStyle;
     }
+  }
+
+  if (vectorStyles[vectorStyleId]?.sprite) {
+    const spriteDataUrl = `${vectorStyles[vectorStyleId].sprite}.json`;
+    fetch(spriteDataUrl).then((response) => response.json())
+      .then((data) => {
+        opts.spriteData = data;
+        setStyleFunction(opts);
+      })
+      .catch((err) => console.error(err));
   }
 
   setStyleFunction(opts);
