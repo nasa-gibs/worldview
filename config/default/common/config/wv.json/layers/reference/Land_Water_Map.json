@@ -4,7 +4,7 @@
       "id": "Land_Water_Map",
       "title": "Land/Water Map",
       "description": "reference/Land_Water_Map",
-      "tags": "borders",
+      "tags": "borders reference",
       "group": "baselayers",
       "format": "image/png",
       "type": "wmts",

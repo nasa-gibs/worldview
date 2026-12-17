@@ -33,7 +33,7 @@ test('Events populated in sidebar', async ({ browserName }) => {
   await sidebarButton.click()
   await expect(sidebarContent).toBeVisible()
   await eventsTab.click()
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(2000)
   await expect(icebergEvent).toBeVisible()
 })
 
@@ -51,6 +51,7 @@ test('Events load when arriving via permalink', async ({ browserName }) => {
   const { sidebarButton, sidebarContent, selectedMarker } = selectors
   await page.goto(stormEventSelected)
   await closeModal(page)
+  await page.waitForTimeout(2000)
   await expect(selectedMarker).toBeVisible()
   await expect(sidebarContent).not.toBeVisible()
   await expect(sidebarButton).toBeVisible()

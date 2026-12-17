@@ -3,7 +3,7 @@
     "MODIS_Water_Mask": {
       "id": "MODIS_Water_Mask",
       "description": "reference/MODIS_Water_Mask",
-      "tags": "mask",
+      "tags": "mask reference",
       "group": "overlays",
       "layergroup": "Water Bodies",
       "palette": {

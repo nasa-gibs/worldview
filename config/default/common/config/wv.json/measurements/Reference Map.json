@@ -14,7 +14,8 @@
                     "settings": [
                         "World_Imagery",
                         "Reference_Labels_15m",
-                        "Admin_Boundaries"
+                        "Admin_Boundaries",
+                        "Roads"
                     ]
                 },
                 "U.S. Department of State": {
