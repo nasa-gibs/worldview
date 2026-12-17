@@ -122,7 +122,7 @@ function LayerRow (props) {
 
   const encodedLayerId = util.encodeId(layer.id);
   const sortableId = `${encodedLayerId}-${compareState}`;
-  const { title } = names;
+  const { title, subtitle } = names;
   const removeLayerBtnId = `close-${compareState}${encodedLayerId}`;
   const removeLayerBtnTitle = 'Remove Layer';
   const collectionIdentifierDescription = 'Dataset version and the source of data processing, Near Real-Time (NRT) or Standard (STD)';
@@ -396,7 +396,9 @@ function LayerRow (props) {
           className="button wv-layers-info layer-options-dropdown-item"
           onPointerDown={stopDndActivation}
           onMouseDown={stopDndActivation}
-          onClick={() => onInfoClick(layer, title, measurementDescriptionPath, describeDomainsUrl)}
+          onClick={() => onInfoClick(
+            layer, title, subtitle, measurementDescriptionPath, describeDomainsUrl,
+          )}
         >
           {layerInfoBtnTitle}
         </DropdownItem>
@@ -463,7 +465,9 @@ function LayerRow (props) {
         className={isMobile ? 'hidden wv-layers-info' : 'button wv-layers-info'}
         onPointerDown={stopDndActivation}
         onMouseDown={stopPropagation}
-        onClick={() => onInfoClick(layer, title, measurementDescriptionPath, describeDomainsUrl)}
+        onClick={() => onInfoClick(
+          layer, title, subtitle, measurementDescriptionPath, describeDomainsUrl,
+        )}
       >
         <UncontrolledTooltip id="center-align-tooltip" placement="top" target={layerInfoBtnId}>
           {layerInfoBtnTitle}
@@ -913,7 +917,7 @@ const mapDispatchToProps = (dispatch) => ({
       }),
     );
   },
-  onInfoClick: (layer, title, measurementDescriptionPath, describeDomainsUrl) => {
+  onInfoClick: (layer, title, subtitle, measurementDescriptionPath, describeDomainsUrl) => {
     const key = `LAYER_INFO_MODAL-${layer.id}`;
     googleTagManager.pushEvent({
       event: 'sidebar_layer_info',
@@ -921,6 +925,7 @@ const mapDispatchToProps = (dispatch) => ({
     dispatch(
       toggleCustomContent(key, {
         headerText: title || 'Layer Description',
+        subHeaderText: subtitle,
         backdrop: false,
         bodyComponent: LayerInfo,
         // Using clickableBehindModal: true here causes an issue where switching sidebar

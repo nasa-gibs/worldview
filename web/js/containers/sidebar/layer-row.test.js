@@ -570,7 +570,7 @@ describe('Controls', () => {
     const { container, getByLabelText } = renderComponent({ isMobile: false, onInfoClick });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('View Description'));
-    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
+    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'Subtitle', 'description-path', 'https://example.com');
   });
 });
 
@@ -622,7 +622,7 @@ describe('Dropdown menu (isMobile)', () => {
     const onInfoClick = jest.fn();
     const { getByTestId } = renderComponent({ isMobile: true, onInfoClick });
     fireEvent.click(getByTestId('dropdown-item-layer-info-btn-layer1'));
-    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
+    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'Subtitle', 'description-path', 'https://example.com');
   });
 
   it('calls onOptionsClick from dropdown options item', () => {
