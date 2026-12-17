@@ -71,7 +71,7 @@ const assertDefaultLayers = async (page) => {
   const trueColorAqua = page.locator('#active-MODIS_Aqua_CorrectedReflectance_TrueColor')
   const trueColorMODIS = page.locator('#active-MODIS_Terra_CorrectedReflectance_TrueColor')
   const trueColorNOAA20 = page.locator('#active-VIIRS_NOAA20_CorrectedReflectance_TrueColor')
-  await expect(layerItem).toHaveCount(11)
+  await expect(layerItem).toHaveCount(10)
   await expect(refLabels).toBeVisible()
   await expect(refFeatures).toBeVisible()
   await expect(refFeatures2).toBeVisible()
