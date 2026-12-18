@@ -37,7 +37,7 @@ export async function cmrSearchAfterFetch(url, options = {}) {
     hits = parseInt(res.headers.get('Cmr-Hits'), 10);
     const data = await res.json();
     entries.push(...(data.feed?.entry || []));
-  } while (searchAfter || hits > entries.length);
+  } while (searchAfter && hits > entries.length);
 
   return { entries, hits };
 }
