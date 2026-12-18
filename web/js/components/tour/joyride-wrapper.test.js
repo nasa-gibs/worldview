@@ -1,37 +1,51 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, match } from '#test/assert';
+import { assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, esModule, restoreAllMocks } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import JoyrideWrapper from './joyride-wrapper';
-import util from '../../util/util';
+
+// react-joyride exports Joyride as a named export (not default).
+mock.module('react-joyride', {
+  cache: true,
+  exports: {
+    Joyride: (props) => { mockJoyrideProps = props; return <div data-testid="joyride" />; },
+    STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
+    ACTIONS: { PREV: 'prev', NEXT: 'next', RESET: 'reset' },
+    EVENTS: { STEP_AFTER: 'step:after', TARGET_NOT_FOUND: 'target:notFound' },
+    LIFECYCLE: { TOOLTIP: 'tooltip' },
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: { events: { on: mock.fn(), off: mock.fn() } },
+  }),
+});
+mock.module('../../util/constants', {
+  cache: true,
+  exports: {
+    JOYRIDE_INCREMENT: 'joyride:increment',
+  },
+});
+
+const { default: JoyrideWrapper } = require('./joyride-wrapper');
+const { default: util } = require('../../util/util');
 
 // Capture latest props from the mocked Joyride so tests can inspect them
 // and call onEvent() to simulate joyride lifecycle events.
 let mockJoyrideProps = {};
 
-// react-joyride exports Joyride as a named export (not default).
-jest.mock('react-joyride', () => ({
-  Joyride: (props) => { mockJoyrideProps = props; return <div data-testid="joyride" />; },
-  STATUS: { FINISHED: 'finished', SKIPPED: 'skipped' },
-  ACTIONS: { PREV: 'prev', NEXT: 'next', RESET: 'reset' },
-  EVENTS: { STEP_AFTER: 'step:after', TARGET_NOT_FOUND: 'target:notFound' },
-  LIFECYCLE: { TOOLTIP: 'tooltip' },
-}));
-
-jest.mock('../../util/util', () => ({
-  __esModule: true,
-  default: { events: { on: jest.fn(), off: jest.fn() } },
-}));
-
-jest.mock('../../util/constants', () => ({
-  JOYRIDE_INCREMENT: 'joyride:increment',
-}));
-
 // ─── map mock ────────────────────────────────────────────────────────────────
-const mockViewOn = jest.fn();
-const mockViewUn = jest.fn();
-const mockGetPixelFromCoordinate = jest.fn(() => [100, 200]);
+const mockViewOn = mock.fn();
+
+const mockViewUn = mock.fn();
+
+const mockGetPixelFromCoordinate = mock.fn(() => [100, 200]);
+
 const mockMap = {
-  getView: jest.fn(() => ({ on: mockViewOn, un: mockViewUn })),
+  getView: mock.fn(() => ({ on: mockViewOn, un: mockViewUn })),
   getPixelFromCoordinate: mockGetPixelFromCoordinate,
 };
 
@@ -71,7 +85,7 @@ const defaultProps = {
   map: mockMap,
   proj: 'geographic',
   tourComplete: false,
-  resetProductPicker: jest.fn(),
+  resetProductPicker: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -83,12 +97,12 @@ const fireJoyride = (data) => act(() => { mockJoyrideProps.onEvent(data); });
 // ─── setup / teardown ────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 
   mockJoyrideProps = {};
-  mockObserver = { observe: jest.fn(), disconnect: jest.fn() };
-  global.MutationObserver = jest.fn(() => mockObserver);
-  global.requestAnimationFrame = jest.fn((cb) => cb());
+  mockObserver = { observe: mock.fn(), disconnect: mock.fn() };
+  global.MutationObserver = mock.fn(() => mockObserver);
+  global.requestAnimationFrame = mock.fn((cb) => cb());
 
   // setPlaceholderLocation does `const element = { ...el }`.  In jsdom the
   // `style` getter lives on the prototype, so the spread produces a plain
@@ -96,7 +110,7 @@ beforeEach(() => {
   // every element has `style` as an own enumerable property that the spread
   // will copy correctly.
   const origCreate = document.createElement.bind(document);
-  jest.spyOn(document, 'createElement').mockImplementation((tag, opts) => {
+  mock.method(document, 'createElement', (tag, opts) => {
     const el = origCreate(tag, opts);
     const ownStyle = el.style;
     Object.defineProperty(el, 'style', {
@@ -107,7 +121,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  restoreAllMocks();
   document.querySelectorAll('#jt-tour-target').forEach((el) => el.remove());
   document.querySelectorAll('.react-joyride__overlay-fallback').forEach((el) => el.remove());
 });
@@ -118,42 +132,42 @@ describe('JoyrideWrapper', () => {
   describe('null guards', () => {
     it('returns null when map is falsy', () => {
       const { container } = renderComponent({ map: null });
-      expect(container.querySelector('[data-testid="joyride"]')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('[data-testid="joyride"]'));
     });
 
     it('returns null when proj does not match stepLink proj (no p= → "geographic")', () => {
       const { container } = renderComponent({ proj: 'arctic' });
-      expect(container.querySelector('[data-testid="joyride"]')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('[data-testid="joyride"]'));
     });
   });
 
   describe('renders Joyride', () => {
     it('renders Joyride when proj matches and steps exist', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('[data-testid="joyride"]')).toBeInTheDocument();
+      assertInDocument(container.querySelector('[data-testid="joyride"]'));
     });
 
     it('passes run=true when steps are provided', () => {
       renderComponent();
-      expect(mockJoyrideProps.run).toBe(true);
+      assert.equal(mockJoyrideProps.run, true);
     });
 
     it('passes run=false when joyride.steps is empty', () => {
       const tourSteps = [makeTourStep({ steps: [] })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.run).toBe(false);
+      assert.equal(mockJoyrideProps.run, false);
     });
 
     it('passes steps array to Joyride', () => {
       const step = makeJoyrideStep({ title: 'My Step' });
       const tourSteps = [makeTourStep({ steps: [step] })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.steps).toContainEqual(expect.objectContaining({ title: 'My Step' }));
+      assertContainsEqual(mockJoyrideProps.steps, match.objectContaining({ title: 'My Step' }));
     });
 
     it('passes the styles object including overlay and tooltip entries', () => {
       renderComponent();
-      expect(mockJoyrideProps.styles).toMatchObject({
+      assert.partialDeepStrictEqual(mockJoyrideProps.styles, {
         overlay: { transition: 'none' },
         tooltip: { padding: 15 },
       });
@@ -166,13 +180,13 @@ describe('JoyrideWrapper', () => {
         stepLink: 'https://worldview.earthdata.nasa.gov/?t=2020-01-01&p=arctic',
       })];
       const { container } = renderComponent({ tourSteps, proj: 'arctic' });
-      expect(container.querySelector('[data-testid="joyride"]')).toBeInTheDocument();
+      assertInDocument(container.querySelector('[data-testid="joyride"]'));
     });
 
     it('defaults stepProj to "geographic" when no p= param present', () => {
       // defaultProps has no p= in stepLink and proj="geographic" → matches → renders
       const { container } = renderComponent({ proj: 'geographic' });
-      expect(container.querySelector('[data-testid="joyride"]')).toBeInTheDocument();
+      assertInDocument(container.querySelector('[data-testid="joyride"]'));
     });
 
     it('returns null when extracted proj does not match component proj', () => {
@@ -180,7 +194,7 @@ describe('JoyrideWrapper', () => {
         stepLink: 'https://worldview.earthdata.nasa.gov/?p=arctic',
       })];
       const { container } = renderComponent({ tourSteps, proj: 'geographic' });
-      expect(container.querySelector('[data-testid="joyride"]')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('[data-testid="joyride"]'));
     });
   });
 
@@ -188,14 +202,14 @@ describe('JoyrideWrapper', () => {
     it('passes continuous=true when no step after index 0 has targetCoordinates', () => {
       const tourSteps = [makeTourStep({ continuous: true, steps: [makeJoyrideStep()] })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.continuous).toBe(true);
+      assert.equal(mockJoyrideProps.continuous, true);
     });
 
     it('passes continuous=false when a step after index 0 has targetCoordinates', () => {
       const steps = [makeJoyrideStep(), makeCoordStep()];
       const tourSteps = [makeTourStep({ continuous: true, steps })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.continuous).toBe(false);
+      assert.equal(mockJoyrideProps.continuous, false);
     });
   });
 
@@ -205,36 +219,36 @@ describe('JoyrideWrapper', () => {
       const steps = [makeJoyrideStep({ hideNextButton: true })];
       const tourSteps = [makeTourStep({ steps })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.styles.buttonNext).toEqual({ display: 'none' });
+      assert.deepEqual(mockJoyrideProps.styles.buttonNext, { display: 'none' });
     });
 
     it('hides close button when joyride config has hideCloseButton=true', () => {
       const steps = [makeJoyrideStep({ hideNextButton: true })];
       const tourSteps = [makeTourStep({ steps, hideCloseButton: true })];
       renderComponent({ tourSteps });
-      expect(mockJoyrideProps.styles.buttonClose).toEqual({ display: 'none' });
+      assert.deepEqual(mockJoyrideProps.styles.buttonClose, { display: 'none' });
     });
   });
 
   describe('Joyride options', () => {
     it('sets overlayClickAction=false when disableOverlayClose=true', () => {
       renderComponent({ tourSteps: [makeTourStep({ disableOverlayClose: true })] });
-      expect(mockJoyrideProps.options.overlayClickAction).toBe(false);
+      assert.equal(mockJoyrideProps.options.overlayClickAction, false);
     });
 
     it('sets overlayClickAction="close" when disableOverlayClose=false', () => {
       renderComponent();
-      expect(mockJoyrideProps.options.overlayClickAction).toBe('close');
+      assert.equal(mockJoyrideProps.options.overlayClickAction, 'close');
     });
 
     it('sets blockTargetInteraction=true when spotlightClicks=false', () => {
       renderComponent();
-      expect(mockJoyrideProps.options.blockTargetInteraction).toBe(true);
+      assert.equal(mockJoyrideProps.options.blockTargetInteraction, true);
     });
 
     it('sets blockTargetInteraction=false when spotlightClicks=true', () => {
       renderComponent({ tourSteps: [makeTourStep({ spotlightClicks: true })] });
-      expect(mockJoyrideProps.options.blockTargetInteraction).toBe(false);
+      assert.equal(mockJoyrideProps.options.blockTargetInteraction, false);
     });
   });
 
@@ -244,7 +258,7 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'next', index: 0, type: 'beacon', status: 'running', lifecycle: 'tooltip',
       });
-      expect(document.querySelector('.react-joyride__overlay-fallback')).toBeInTheDocument();
+      assertInDocument(document.querySelector('.react-joyride__overlay-fallback'));
     });
 
     it('increments stepIndex on STEP_AFTER with NEXT action', () => {
@@ -253,7 +267,7 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'next', index: 0, type: 'step:after', status: 'running', lifecycle: 'ready',
       });
-      expect(mockJoyrideProps.stepIndex).toBe(1);
+      assert.equal(mockJoyrideProps.stepIndex, 1);
     });
 
     it('decrements stepIndex on STEP_AFTER with PREV action', () => {
@@ -261,7 +275,7 @@ describe('JoyrideWrapper', () => {
       renderComponent({ tourSteps });
       fireJoyride({ action: 'next', index: 0, type: 'step:after', status: 'running', lifecycle: 'ready' });
       fireJoyride({ action: 'prev', index: 1, type: 'step:after', status: 'running', lifecycle: 'ready' });
-      expect(mockJoyrideProps.stepIndex).toBe(0);
+      assert.equal(mockJoyrideProps.stepIndex, 0);
     });
 
     it('handles TARGET_NOT_FOUND by advancing stepIndex', () => {
@@ -270,7 +284,7 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'next', index: 0, type: 'target:notFound', status: 'running', lifecycle: 'init',
       });
-      expect(mockJoyrideProps.stepIndex).toBe(1);
+      assert.equal(mockJoyrideProps.stepIndex, 1);
     });
 
     it('resets run=false and stepIndex=0 on STATUS.FINISHED', () => {
@@ -278,8 +292,8 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'close', index: 0, type: 'step:after', status: 'finished', lifecycle: 'complete',
       });
-      expect(mockJoyrideProps.run).toBe(false);
-      expect(mockJoyrideProps.stepIndex).toBe(0);
+      assert.equal(mockJoyrideProps.run, false);
+      assert.equal(mockJoyrideProps.stepIndex, 0);
     });
 
     it('resets run=false and stepIndex=0 on STATUS.SKIPPED', () => {
@@ -287,36 +301,36 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'close', index: 0, type: 'step:after', status: 'skipped', lifecycle: 'complete',
       });
-      expect(mockJoyrideProps.run).toBe(false);
-      expect(mockJoyrideProps.stepIndex).toBe(0);
+      assert.equal(mockJoyrideProps.run, false);
+      assert.equal(mockJoyrideProps.stepIndex, 0);
     });
   });
 
   describe('useEffect — JOYRIDE_INCREMENT event listener', () => {
     it('registers JOYRIDE_INCREMENT listener on mount', () => {
       renderComponent();
-      expect(util.events.on).toHaveBeenCalledWith('joyride:increment', expect.any(Function));
+      assertCalledWith(util.events.on, 'joyride:increment', match.any(Function));
     });
 
     it('de-registers listener on unmount', () => {
       const { unmount } = renderComponent();
       act(() => { unmount(); });
-      expect(util.events.off).toHaveBeenCalledWith('joyride:increment', expect.any(Function));
+      assertCalledWith(util.events.off, 'joyride:increment', match.any(Function));
     });
   });
 
   describe('useEffect — resetProductPicker', () => {
     it('calls resetProductPicker when eventTriggersIncrement=true', () => {
-      const resetProductPicker = jest.fn();
+      const resetProductPicker = mock.fn();
       const tourSteps = [makeTourStep({ eventTriggersIncrement: true })];
       renderComponent({ tourSteps, resetProductPicker });
-      expect(resetProductPicker).toHaveBeenCalled();
+      assert.ok(resetProductPicker.mock.callCount() > 0);
     });
 
     it('does not call resetProductPicker when eventTriggersIncrement=false', () => {
-      const resetProductPicker = jest.fn();
+      const resetProductPicker = mock.fn();
       renderComponent({ resetProductPicker });
-      expect(resetProductPicker).not.toHaveBeenCalled();
+      assert.equal(resetProductPicker.mock.callCount(), 0);
     });
   });
 
@@ -324,42 +338,43 @@ describe('JoyrideWrapper', () => {
     it('registers map view "change" listener when hasTargetCoordinates=true', () => {
       const tourSteps = [makeTourStep({ steps: [makeCoordStep()] })];
       renderComponent({ tourSteps });
-      expect(mockViewOn).toHaveBeenCalledWith('change', expect.any(Function));
+      assertCalledWith(mockViewOn, 'change', match.any(Function));
     });
 
     it('does not register map view listener when hasTargetCoordinates=false', () => {
       renderComponent(); // default steps have no targetCoordinates
-      expect(mockViewOn).not.toHaveBeenCalled();
+      assert.equal(mockViewOn.mock.callCount(), 0);
     });
 
     it('de-registers map view listener on unmount', () => {
       const tourSteps = [makeTourStep({ steps: [makeCoordStep()] })];
       const { unmount } = renderComponent({ tourSteps });
       act(() => { unmount(); });
-      expect(mockViewUn).toHaveBeenCalledWith('change', expect.any(Function));
+      assertCalledWith(mockViewUn, 'change', match.any(Function));
     });
   });
 
   describe('useEffect — MutationObserver', () => {
     it('creates MutationObserver and observes body when run && projMatches && !isInitializing', () => {
       renderComponent(); // steps → run=true; proj matches; isInitializing→false via effect
-      expect(global.MutationObserver).toHaveBeenCalled();
-      expect(mockObserver.observe).toHaveBeenCalledWith(
+      assert.ok(global.MutationObserver.mock.callCount() > 0);
+      assertCalledWith(
+        mockObserver.observe,
         document.body,
-        expect.objectContaining({ subtree: true, childList: true }),
+        match.objectContaining({ subtree: true, childList: true }),
       );
     });
 
     it('disconnects MutationObserver on unmount', () => {
       const { unmount } = renderComponent();
       act(() => { unmount(); });
-      expect(mockObserver.disconnect).toHaveBeenCalled();
+      assert.ok(mockObserver.disconnect.mock.callCount() > 0);
     });
 
     it('does not create MutationObserver when run=false (no steps)', () => {
       const tourSteps = [makeTourStep({ steps: [] })];
       renderComponent({ tourSteps });
-      expect(global.MutationObserver).not.toHaveBeenCalled();
+      assert.equal(global.MutationObserver.mock.callCount(), 0);
     });
   });
 
@@ -367,21 +382,21 @@ describe('JoyrideWrapper', () => {
     it('creates a placeholder span in body for steps with targetCoordinates', () => {
       const tourSteps = [makeTourStep({ steps: [makeCoordStep()] })];
       renderComponent({ tourSteps });
-      expect(document.getElementById('jt-tour-target')).toBeInTheDocument();
+      assertInDocument(document.getElementById('jt-tour-target'));
     });
 
     it('sets absolute positioning on the placeholder span', () => {
       const tourSteps = [makeTourStep({ steps: [makeCoordStep()] })];
       renderComponent({ tourSteps });
       const span = document.getElementById('jt-tour-target');
-      expect(span.style.position).toBe('absolute');
+      assert.equal(span.style.position, 'absolute');
     });
 
     it('calls map.getPixelFromCoordinate with topLeft and bottomRight', () => {
       const tourSteps = [makeTourStep({ steps: [makeCoordStep()] })];
       renderComponent({ tourSteps });
-      expect(mockGetPixelFromCoordinate).toHaveBeenCalledWith([0, 0]);
-      expect(mockGetPixelFromCoordinate).toHaveBeenCalledWith([100, 100]);
+      assertCalledWith(mockGetPixelFromCoordinate, [0, 0]);
+      assertCalledWith(mockGetPixelFromCoordinate, [100, 100]);
     });
 
     it('skips placeholder creation when the target element already exists in DOM', () => {
@@ -393,7 +408,7 @@ describe('JoyrideWrapper', () => {
       renderComponent({ tourSteps });
 
       // No duplicate should have been created
-      expect(document.querySelectorAll('#jt-tour-target')).toHaveLength(1);
+      assert.equal(document.querySelectorAll('#jt-tour-target').length, 1);
       existing.remove();
     });
   });
@@ -406,7 +421,7 @@ describe('JoyrideWrapper', () => {
       fireJoyride({
         action: 'next', index: 0, type: 'step:after', status: 'running', lifecycle: 'ready',
       });
-      expect(global.requestAnimationFrame).toHaveBeenCalled();
+      assert.ok(global.requestAnimationFrame.mock.callCount() > 0);
     });
 
     it('calls getPixelFromCoordinate again when updateTargetsOnResize fires', () => {
@@ -414,11 +429,11 @@ describe('JoyrideWrapper', () => {
       const tourSteps = [makeTourStep({ steps })];
       renderComponent({ tourSteps });
       // Clear the initial calls from mount
-      mockGetPixelFromCoordinate.mockClear();
+      mockGetPixelFromCoordinate.mock.resetCalls();
       fireJoyride({
         action: 'next', index: 0, type: 'step:after', status: 'running', lifecycle: 'ready',
       });
-      expect(mockGetPixelFromCoordinate).toHaveBeenCalled();
+      assert.ok(mockGetPixelFromCoordinate.mock.callCount() > 0);
     });
   });
 
@@ -427,18 +442,18 @@ describe('JoyrideWrapper', () => {
       renderComponent();
       // LIFECYCLE.TOOLTIP sets overlayStarted=true; hasJoyrideOverlay stays false in jsdom
       fireJoyride({ action: 'next', index: 0, type: 'beacon', status: 'running', lifecycle: 'tooltip' });
-      expect(document.querySelector('.react-joyride__overlay-fallback')).toBeInTheDocument();
+      assertInDocument(document.querySelector('.react-joyride__overlay-fallback'));
     });
 
     it('does not render fallback overlay before overlayStarted=true', () => {
       renderComponent();
-      expect(document.querySelector('.react-joyride__overlay-fallback')).not.toBeInTheDocument();
+      assertNotInDocument(document.querySelector('.react-joyride__overlay-fallback'));
     });
   });
 
   describe('tourComplete cleanup', () => {
     it('renders without error when tourComplete=true', () => {
-      expect(() => renderComponent({ tourComplete: true })).not.toThrow();
+      assert.doesNotThrow(() => renderComponent({ tourComplete: true }));
     });
   });
 });

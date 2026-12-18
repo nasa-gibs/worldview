@@ -1,22 +1,36 @@
-import {
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, esModule, returns } from '#test/mock';
+
+mock.module('../date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      decodeHTML: mock.fn((val) => val.replace('&amp;', '&')),
+    },
+  }),
+});
+
+mock.module('./format-config', {
+  cache: true,
+  exports: esModule({ default: mock.fn() }),
+});
+
+const {
   getLayersForProjection,
   getSourcesForProjection,
   getCategoryConfig,
-} from './selectors';
-import buildLayerFacetProps from './format-config';
-import { getSelectedDate } from '../date/selectors';
-import util from '../../util/util';
-
-jest.mock('./format-config');
-jest.mock('../date/selectors', () => ({
-  getSelectedDate: jest.fn(),
-}));
-jest.mock('../../util/util', () => ({
-  __esModule: true,
-  default: {
-    decodeHTML: jest.fn((val) => val.replace('&amp;', '&')),
-  },
-}));
+} = require('./selectors');
+const { default: buildLayerFacetProps } = require('./format-config');
+const { getSelectedDate } = require('../date/selectors');
+const { default: util } = require('../../util/util');
 
 const selectedDate = new Date('2024-01-01');
 
@@ -40,150 +54,150 @@ const makeState = (overrides = {}) => ({
 
 describe('getLayersForProjection', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getSelectedDate.mockReturnValue(selectedDate);
+    clearAllMocks();
+    getSelectedDate.mock.mockImplementation(returns(selectedDate));
   });
 
   it('returns only layers that have the active projection', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       { id: 'layer1', projections: { geographic: {} } },
       { id: 'layer2', projections: { arctic: {} } },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1', 'layer2'] } });
     const result = getLayersForProjection(state);
-    expect(result.map((l) => l.id)).toEqual(['layer1']);
+    assert.deepEqual(result.map((l) => l.id), ['layer1']);
   });
 
   it('returns empty array when no layers match the active projection', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       { id: 'layer1', projections: { arctic: {} } },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('filters out layers without a projections property', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       { id: 'layer1' },
       { id: 'layer2', projections: { geographic: {} } },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1', 'layer2'] } });
     const result = getLayersForProjection(state);
-    expect(result.map((l) => l.id)).toEqual(['layer2']);
+    assert.deepEqual(result.map((l) => l.id), ['layer2']);
   });
 
   it('sorts layers by their position in layerOrder', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       { id: 'layer3', projections: { geographic: {} } },
       { id: 'layer1', projections: { geographic: {} } },
       { id: 'layer2', projections: { geographic: {} } },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1', 'layer2', 'layer3'] } });
     const result = getLayersForProjection(state);
-    expect(result.map((l) => l.id)).toEqual(['layer1', 'layer2', 'layer3']);
+    assert.deepEqual(result.map((l) => l.id), ['layer1', 'layer2', 'layer3']);
   });
 
   it('uses projection-specific title when available', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         title: 'Default Title',
         projections: { geographic: { title: 'Geo Title' } },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(result[0].title).toBe('Geo Title');
+    assert.equal(result[0].title, 'Geo Title');
   });
 
   it('keeps original title when projection metadata has no title', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         title: 'Default Title',
         projections: { geographic: {} },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(result[0].title).toBe('Default Title');
+    assert.equal(result[0].title, 'Default Title');
   });
 
   it('uses projection-specific subtitle when available', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         subtitle: 'Default Subtitle',
         projections: { geographic: { subtitle: 'Geo Subtitle' } },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(result[0].subtitle).toBe('Geo Subtitle');
+    assert.equal(result[0].subtitle, 'Geo Subtitle');
   });
 
   it('keeps original subtitle when projection metadata has no subtitle', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         subtitle: 'Default Subtitle',
         projections: { geographic: {} },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(result[0].subtitle).toBe('Default Subtitle');
+    assert.equal(result[0].subtitle, 'Default Subtitle');
   });
 
   it('decodes HTML entities in subtitle', () => {
-    util.decodeHTML.mockReturnValue('NASA & GSFC');
-    buildLayerFacetProps.mockReturnValue([
+    util.decodeHTML.mock.mockImplementation(() => 'NASA & GSFC');
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         subtitle: 'NASA &amp; GSFC',
         projections: { geographic: {} },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     const result = getLayersForProjection(state);
-    expect(util.decodeHTML).toHaveBeenCalledWith('NASA &amp; GSFC');
-    expect(result[0].subtitle).toBe('NASA & GSFC');
+    assertCalledWith(util.decodeHTML, 'NASA &amp; GSFC');
+    assert.equal(result[0].subtitle, 'NASA & GSFC');
   });
 
   it('does not call decodeHTML when subtitle has no HTML entities', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       {
         id: 'layer1',
         subtitle: 'Plain Subtitle',
         projections: { geographic: {} },
       },
-    ]);
+    ]));
     const state = makeState({ config: { layerOrder: ['layer1'] } });
     getLayersForProjection(state);
-    expect(util.decodeHTML).not.toHaveBeenCalled();
+    assert.equal(util.decodeHTML.mock.callCount(), 0);
   });
 
   it('handles null proj gracefully by returning empty array', () => {
-    buildLayerFacetProps.mockReturnValue([
+    buildLayerFacetProps.mock.mockImplementation(returns([
       { id: 'layer1', projections: { geographic: {} } },
-    ]);
+    ]));
     const state = makeState({ proj: null });
     const result = getLayersForProjection(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('passes config and selectedDate to buildLayerFacetProps', () => {
-    buildLayerFacetProps.mockReturnValue([]);
+    buildLayerFacetProps.mock.mockImplementation(returns([]));
     const state = makeState();
     getLayersForProjection(state);
-    expect(buildLayerFacetProps).toHaveBeenCalledWith(state.config, selectedDate);
+    assertCalledWith(buildLayerFacetProps, state.config, selectedDate);
   });
 });
 
 describe('getSourcesForProjection', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('returns undefined when no measurement matches selectedMeasurement', () => {
@@ -195,7 +209,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'non-existent' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toBeUndefined();
+    assert.equal(result, undefined);
   });
 
   it('returns sources sorted by title for the active projection', () => {
@@ -218,8 +232,8 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result[0].title).toBe('Alpha Source');
-    expect(result[1].title).toBe('Zebra Source');
+    assert.equal(result[0].title, 'Alpha Source');
+    assert.equal(result[1].title, 'Zebra Source');
   });
 
   it('excludes sources with no layers in the active projection', () => {
@@ -240,7 +254,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('excludes orbital track layers for non-track measurement groups', () => {
@@ -261,7 +275,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('includes orbital track layers when measurement is the orbital-track group', () => {
@@ -282,8 +296,8 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'orbital-track' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toHaveLength(1);
-    expect(result[0].title).toBe('Orbit Source');
+    assert.equal(result.length, 1);
+    assert.equal(result[0].title, 'Orbit Source');
   });
 
   it('returns undefined when sources is falsy (no current measurement)', () => {
@@ -295,7 +309,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toBeUndefined();
+    assert.equal(result, undefined);
   });
 
   it('skips layers that are missing from config.layers', () => {
@@ -316,7 +330,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toHaveLength(1);
+    assert.equal(result.length, 1);
   });
 
   it('skips layers that have no projections property', () => {
@@ -337,7 +351,7 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('includes non-orbital-track layers in geographic projection', () => {
@@ -358,8 +372,8 @@ describe('getSourcesForProjection', () => {
       productPicker: { selectedMeasurement: 'measure-1' },
     });
     const result = getSourcesForProjection(state);
-    expect(result).toHaveLength(1);
-    expect(result[0].title).toBe('Normal Source');
+    assert.equal(result.length, 1);
+    assert.equal(result[0].title, 'Normal Source');
   });
 });
 
@@ -374,7 +388,7 @@ describe('getCategoryConfig', () => {
       productPicker: { categoryType: 'measurements' },
     });
     const result = getCategoryConfig(state);
-    expect(result).toBe(scienceCategory);
+    assert.equal(result, scienceCategory);
   });
 
   it('returns categories[categoryType] when categoryType is not "measurements"', () => {
@@ -387,7 +401,7 @@ describe('getCategoryConfig', () => {
       productPicker: { categoryType: 'hazards' },
     });
     const result = getCategoryConfig(state);
-    expect(result).toBe(hazardsCategory);
+    assert.equal(result, hazardsCategory);
   });
 
   it('returns undefined when categoryType does not match any category key', () => {
@@ -399,7 +413,7 @@ describe('getCategoryConfig', () => {
       productPicker: { categoryType: 'nonexistent' },
     });
     const result = getCategoryConfig(state);
-    expect(result).toBeUndefined();
+    assert.equal(result, undefined);
   });
 
   it('returns featured category when categoryType is "featured"', () => {
@@ -412,7 +426,7 @@ describe('getCategoryConfig', () => {
       productPicker: { categoryType: 'featured' },
     });
     const result = getCategoryConfig(state);
-    expect(result).toBe(featuredCategory);
+    assert.equal(result, featuredCategory);
   });
 
   it('uses the first entry of categoryGroupOrder as firstTab', () => {
@@ -425,6 +439,6 @@ describe('getCategoryConfig', () => {
       productPicker: { categoryType: 'measurements' },
     });
     const result = getCategoryConfig(state);
-    expect(result).toBe(firstTabCategory);
+    assert.equal(result, firstTabCategory);
   });
 });

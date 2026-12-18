@@ -1,3 +1,7 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { returns } from '#test/mock';
 import {
   changeTab,
   toggleSidebarCollapse,
@@ -16,80 +20,80 @@ import {
 
 describe('changeTab', () => {
   it('dispatches CHANGE_TAB when activeTab differs from str', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ sidebar: { activeTab: 'home' } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ sidebar: { activeTab: 'home' } }));
 
     changeTab('settings')(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: CHANGE_TAB, activeTab: 'settings' });
+    assertCalledWith(dispatch, { type: CHANGE_TAB, activeTab: 'settings' });
   });
 
   it('does not dispatch when activeTab equals str', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ sidebar: { activeTab: 'settings' } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ sidebar: { activeTab: 'settings' } }));
 
     changeTab('settings')(dispatch, getState);
 
-    expect(dispatch).not.toHaveBeenCalled();
+    assert.equal(dispatch.mock.callCount(), 0);
   });
 });
 
 describe('toggleSidebarCollapse', () => {
   it('dispatches TOGGLE_MOBILE_COLLAPSE on mobile', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: true } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: true } }));
 
     toggleSidebarCollapse()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: TOGGLE_MOBILE_COLLAPSE });
+    assertCalledWith(dispatch, { type: TOGGLE_MOBILE_COLLAPSE });
   });
 
   it('dispatches TOGGLE_COLLAPSE on desktop', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: false } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: false } }));
 
     toggleSidebarCollapse()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: TOGGLE_COLLAPSE });
+    assertCalledWith(dispatch, { type: TOGGLE_COLLAPSE });
   });
 });
 
 describe('collapseSidebar', () => {
   it('dispatches MOBILE_COLLAPSE_SIDEBAR on mobile', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: true } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: true } }));
 
     collapseSidebar()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: MOBILE_COLLAPSE_SIDEBAR });
+    assertCalledWith(dispatch, { type: MOBILE_COLLAPSE_SIDEBAR });
   });
 
   it('dispatches COLLAPSE_SIDEBAR on desktop', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: false } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: false } }));
 
     collapseSidebar()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: COLLAPSE_SIDEBAR });
+    assertCalledWith(dispatch, { type: COLLAPSE_SIDEBAR });
   });
 });
 
 describe('expandSidebar', () => {
   it('dispatches MOBILE_EXPAND_SIDEBAR on mobile', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: true } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: true } }));
 
     expandSidebar()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: MOBILE_EXPAND_SIDEBAR });
+    assertCalledWith(dispatch, { type: MOBILE_EXPAND_SIDEBAR });
   });
 
   it('dispatches EXPAND_SIDEBAR on desktop', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn().mockReturnValue({ screenSize: { isMobileDevice: false } });
+    const dispatch = mock.fn();
+    const getState = mock.fn(returns({ screenSize: { isMobileDevice: false } }));
 
     expandSidebar()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({ type: EXPAND_SIDEBAR });
+    assertCalledWith(dispatch, { type: EXPAND_SIDEBAR });
   });
 });

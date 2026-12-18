@@ -1,4 +1,6 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render } from '@testing-library/react';
 import Pick from './pick';
 
@@ -21,17 +23,17 @@ describe('Pick', () => {
     );
 
     const groupElement = container.querySelector('g');
-    expect(groupElement).toBeDefined();
-    expect(groupElement.getAttribute('transform')).toBe('translate(50,30)');
+    assert.notEqual(groupElement, undefined);
+    assert.equal(groupElement.getAttribute('transform'), 'translate(50,30)');
 
     const pathElement = container.querySelector('path');
-    expect(pathElement).toBeDefined();
-    expect(pathElement.getAttribute('d')).toBe(defaultProps.path);
-    expect(pathElement.getAttribute('style')).toContain('visibility: visible');
-    expect(pathElement.getAttribute('style')).toContain('fill: #ff0000');
+    assert.notEqual(pathElement, undefined);
+    assert.equal(pathElement.getAttribute('d'), defaultProps.path);
+    assert.ok(pathElement.getAttribute('style').includes('visibility: visible'));
+    assert.ok(pathElement.getAttribute('style').includes('fill: #ff0000'));
 
     const textElement = container.querySelector('text');
-    expect(textElement).toBeNull();
+    assert.equal(textElement, null);
   });
 
   it('renders text when text prop is provided', () => {
@@ -42,9 +44,9 @@ describe('Pick', () => {
     );
 
     const textElement = container.querySelector('text');
-    expect(textElement).toBeDefined();
-    expect(textElement.textContent).toBe('Pick Label');
-    expect(textElement.getAttribute('style')).toContain('visibility: visible');
+    assert.notEqual(textElement, undefined);
+    assert.equal(textElement.textContent, 'Pick Label');
+    assert.ok(textElement.getAttribute('style').includes('visibility: visible'));
   });
 
   it('applies hidden visibility when position is less than 0', () => {
@@ -55,10 +57,10 @@ describe('Pick', () => {
     );
 
     const pathElement = container.querySelector('path');
-    expect(pathElement.getAttribute('style')).toContain('visibility: hidden');
+    assert.ok(pathElement.getAttribute('style').includes('visibility: hidden'));
 
     const textElement = container.querySelector('text');
-    expect(textElement.getAttribute('style')).toContain('visibility: hidden');
+    assert.ok(textElement.getAttribute('style').includes('visibility: hidden'));
   });
 
   it('applies hidden visibility when position is greater than max', () => {
@@ -69,7 +71,7 @@ describe('Pick', () => {
     );
 
     const pathElement = container.querySelector('path');
-    expect(pathElement.getAttribute('style')).toContain('visibility: hidden');
+    assert.ok(pathElement.getAttribute('style').includes('visibility: hidden'));
   });
 
   it('handles rendering with minimal props', () => {
@@ -88,7 +90,7 @@ describe('Pick', () => {
     );
 
     const pathElement = container.querySelector('path');
-    expect(pathElement).toBeDefined();
-    expect(pathElement.getAttribute('style')).not.toContain('fill:');
+    assert.notEqual(pathElement, undefined);
+    assert.ok(!pathElement.getAttribute('style').includes('fill:'));
   });
 });

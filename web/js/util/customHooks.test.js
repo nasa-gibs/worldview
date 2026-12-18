@@ -1,10 +1,12 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { renderHook } from '@testing-library/react';
 import usePrevious from './customHooks';
 
 describe('usePrevious', () => {
   it('returns undefined on the first render', () => {
     const { result } = renderHook(() => usePrevious('initial'));
-    expect(result.current).toBeUndefined();
+    assert.equal(result.current, undefined);
   });
 
   it('returns the previous string value after an update', () => {
@@ -13,7 +15,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: 'second' });
-    expect(result.current).toBe('first');
+    assert.equal(result.current, 'first');
   });
 
   it('returns the previous value after a second update', () => {
@@ -23,7 +25,7 @@ describe('usePrevious', () => {
 
     rerender({ value: 'second' });
     rerender({ value: 'third' });
-    expect(result.current).toBe('second');
+    assert.equal(result.current, 'second');
   });
 
   it('works with numeric values', () => {
@@ -32,7 +34,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: 2 });
-    expect(result.current).toBe(1);
+    assert.equal(result.current, 1);
   });
 
   it('works with object values', () => {
@@ -44,7 +46,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: obj2 });
-    expect(result.current).toBe(obj1);
+    assert.equal(result.current, obj1);
   });
 
   it('works with boolean values', () => {
@@ -53,7 +55,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: true });
-    expect(result.current).toBe(false);
+    assert.equal(result.current, false);
   });
 
   it('works with null values', () => {
@@ -62,7 +64,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: 'something' });
-    expect(result.current).toBeNull();
+    assert.equal(result.current, null);
   });
 
   it('works with undefined values', () => {
@@ -71,7 +73,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: 'defined' });
-    expect(result.current).toBeUndefined();
+    assert.equal(result.current, undefined);
   });
 
   it('does not update previous value when re-rendered with the same value', () => {
@@ -81,7 +83,7 @@ describe('usePrevious', () => {
 
     rerender({ value: 'changed' });
     rerender({ value: 'changed' }); // same value again
-    expect(result.current).toBe('changed');
+    assert.equal(result.current, 'changed');
   });
 
   it('tracks multiple successive updates correctly', () => {
@@ -90,13 +92,13 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: 1 });
-    expect(result.current).toBe(0);
+    assert.equal(result.current, 0);
 
     rerender({ value: 2 });
-    expect(result.current).toBe(1);
+    assert.equal(result.current, 1);
 
     rerender({ value: 3 });
-    expect(result.current).toBe(2);
+    assert.equal(result.current, 2);
   });
 
   it('works with array values', () => {
@@ -108,7 +110,7 @@ describe('usePrevious', () => {
     });
 
     rerender({ value: arr2 });
-    expect(result.current).toEqual([1, 2, 3]);
-    expect(result.current).toBe(arr1);
+    assert.deepEqual(result.current, [1, 2, 3]);
+    assert.equal(result.current, arr1);
   });
 });

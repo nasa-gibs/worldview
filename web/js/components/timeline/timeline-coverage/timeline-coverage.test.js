@@ -1,77 +1,117 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasClass, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import {
   render, fireEvent, act, waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import googleTagManager from 'googleTagManager';
-import { toggleCustomContent } from '../../../modules/modal/actions';
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      capturedMapDispatch = mapDispatch;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, className }) => (
+      <span data-testid={`icon-${icon}`} className={className} />
+    ),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
+  },
+});
+mock.module('googleTagManager', { cache: true, exports: { pushEvent: mock.fn() } });
+mock.module('../../../modules/date/constants', {
+  cache: true,
+  exports: {
+    timeScaleOptions: {
+      day: { timeAxis: { gridWidth: 12 } },
+      month: { timeAxis: { gridWidth: 24 } },
+      year: { timeAxis: { gridWidth: 50 } },
+    },
+  },
+});
+mock.module('../../../modules/date/util', {
+  cache: true,
+  exports: {
+    filterProjLayersWithStartDate: mock.fn((layers) => layers),
+  },
+});
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn((state) => state.layers?.active || []),
+  },
+});
+mock.module('../../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    toggleCustomContent: mock.fn((key, config) => ({ type: 'TOGGLE_CUSTOM_CONTENT', key, config })),
+  },
+});
+mock.module('../../util/scrollbar', {
+  cache: true,
+  exports: {
+    default: function MockScrollbars({ children, style }) {
+      return <div data-testid="scrollbars" style={style}>{children}</div>;
+    },
+  },
+});
+mock.module('../../util/switch', {
+  cache: true,
+  exports: {
+    default: function MockSwitch(props) {
+      capturedSwitchProps = props;
+      return <div data-testid="switch" data-active={String(props.active)} />;
+    },
+  },
+});
+mock.module('./info-modal', {
+  cache: true,
+  exports: {
+    default: function MockInfoModal() {
+      return <div data-testid="info-modal" />;
+    },
+  },
+});
+mock.module('./coverage-item-list', {
+  cache: true,
+  exports: {
+    default: function MockCoverageItemList(props) {
+      capturedItemListProps = props;
+      return <div data-testid="coverage-item-list" />;
+    },
+  },
+});
+
+const googleTagManager = require('googleTagManager');
+const { toggleCustomContent } = require('../../../modules/modal/actions');
 
 // TDZ-safe Redux capture; component loaded in beforeAll to avoid TDZ.
 let capturedMapState;
+
 let capturedMapDispatch;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    capturedMapDispatch = mapDispatch;
-    return (Component) => Component;
-  },
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, className }) => (
-    <span data-testid={`icon-${icon}`} className={className} />
-  ),
-}));
-
-jest.mock('reactstrap', () => ({
-  UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
-}));
-
-jest.mock('googleTagManager', () => ({ pushEvent: jest.fn() }));
-
-jest.mock('../../../modules/date/constants', () => ({
-  timeScaleOptions: {
-    day: { timeAxis: { gridWidth: 12 } },
-    month: { timeAxis: { gridWidth: 24 } },
-    year: { timeAxis: { gridWidth: 50 } },
-  },
-}));
-
-jest.mock('../../../modules/date/util', () => ({
-  filterProjLayersWithStartDate: jest.fn((layers) => layers),
-}));
-
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn((state) => state.layers?.active || []),
-}));
-
-jest.mock('../../../modules/modal/actions', () => ({
-  toggleCustomContent: jest.fn((key, config) => ({ type: 'TOGGLE_CUSTOM_CONTENT', key, config })),
-}));
-
-jest.mock('../../util/scrollbar', () => function MockScrollbars({ children, style }) {
-  return <div data-testid="scrollbars" style={style}>{children}</div>;
-});
 
 let capturedSwitchProps = null;
-jest.mock('../../util/switch', () => function MockSwitch(props) {
-  capturedSwitchProps = props;
-  return <div data-testid="switch" data-active={String(props.active)} />;
-});
-
-jest.mock('./info-modal', () => function MockInfoModal() {
-  return <div data-testid="info-modal" />;
-});
 
 let capturedItemListProps = null;
-jest.mock('./coverage-item-list', () => function MockCoverageItemList(props) {
-  capturedItemListProps = props;
-  return <div data-testid="coverage-item-list" />;
-});
 
 let TimelineLayerCoveragePanel;
-beforeAll(() => {
+
+before(() => {
   TimelineLayerCoveragePanel = require('./timeline-coverage').default;
 });
 
@@ -99,14 +139,14 @@ const defaultProps = {
   frontDate: '2020-01-01T00:00:00.000Z',
   isTimelineLayerCoveragePanelOpen: false,
   isProductPickerOpen: false,
-  onInfoClick: jest.fn(),
+  onInfoClick: mock.fn(),
   parentOffset: 100,
   positionTransformX: 0,
   projection: 'geographic',
-  setMatchingTimelineCoverage: jest.fn(),
+  setMatchingTimelineCoverage: mock.fn(),
   timelineStartDateLimit: '2000-01-01T00:00:00.000Z',
   timeScale: 'day',
-  toggleLayerCoveragePanel: jest.fn(),
+  toggleLayerCoveragePanel: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -115,7 +155,7 @@ const renderComponent = (props = {}) => render(
 
 describe('TimelineLayerCoveragePanel', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     capturedItemListProps = null;
     capturedSwitchProps = null;
   });
@@ -125,78 +165,74 @@ describe('TimelineLayerCoveragePanel', () => {
   describe('rendering — panel closed', () => {
     it('renders the panel handle button', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#timeline-layer-coverage-panel-handle')).toBeInTheDocument();
+      assertInDocument(container.querySelector('#timeline-layer-coverage-panel-handle'));
     });
 
     it('renders the container div with timeline-layer-coverage-closed class', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.timeline-layer-coverage-container'))
-        .toHaveClass('timeline-layer-coverage-closed');
+      assertHasClass(container.querySelector('.timeline-layer-coverage-container'), 'timeline-layer-coverage-closed');
     });
 
     it('does not render CoverageItemList when panel is closed', () => {
       const { queryByTestId } = renderComponent();
-      expect(queryByTestId('coverage-item-list')).not.toBeInTheDocument();
+      assertNotInDocument(queryByTestId('coverage-item-list'));
     });
 
     it('panel handle aria-label says "Show layer coverage panel" when closed', () => {
       const { getByRole } = renderComponent({ isTimelineLayerCoveragePanelOpen: false });
-      expect(getByRole('button', { name: 'Show layer coverage panel' })).toBeInTheDocument();
+      assertInDocument(getByRole('button', { name: 'Show layer coverage panel' }));
     });
 
     it('chevron div has closed class', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: false });
-      expect(container.querySelector('.timeline-layer-coverage-panel-handle-chevron'))
-        .toHaveClass('timeline-layer-coverage-panel-handle-chevron-closed');
+      assertHasClass(container.querySelector('.timeline-layer-coverage-panel-handle-chevron'), 'timeline-layer-coverage-panel-handle-chevron-closed');
     });
   });
 
   describe('rendering — panel open', () => {
     it('renders with timeline-layer-coverage-open class when open', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(container.querySelector('.timeline-layer-coverage-container'))
-        .toHaveClass('timeline-layer-coverage-open');
+      assertHasClass(container.querySelector('.timeline-layer-coverage-container'), 'timeline-layer-coverage-open');
     });
 
     it('renders CoverageItemList when panel is open', () => {
       const { getByTestId } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByTestId('coverage-item-list')).toBeInTheDocument();
+      assertInDocument(getByTestId('coverage-item-list'));
     });
 
     it('renders Scrollbars when panel is open', () => {
       const { getByTestId } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByTestId('scrollbars')).toBeInTheDocument();
+      assertInDocument(getByTestId('scrollbars'));
     });
 
     it('renders "LAYER COVERAGE" header title', () => {
       const { getByText } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByText('LAYER COVERAGE')).toBeInTheDocument();
+      assertInDocument(getByText('LAYER COVERAGE'));
     });
 
     it('renders info button', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(container.querySelector('#layer-coverage-info-button')).toBeInTheDocument();
+      assertInDocument(container.querySelector('#layer-coverage-info-button'));
     });
 
     it('renders "Include Hidden Layers" Switch', () => {
       const { getByTestId } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByTestId('switch')).toBeInTheDocument();
+      assertInDocument(getByTestId('switch'));
     });
 
     it('Switch active=false by default', () => {
       const { getByTestId } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByTestId('switch').dataset.active).toBe('false');
+      assert.equal(getByTestId('switch').dataset.active, 'false');
     });
 
     it('panel handle aria-label says "Collapse layer coverage panel" when open', () => {
       const { getByRole } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByRole('button', { name: 'Collapse layer coverage panel' })).toBeInTheDocument();
+      assertInDocument(getByRole('button', { name: 'Collapse layer coverage panel' }));
     });
 
     it('chevron div has open class when panel is open', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(container.querySelector('.timeline-layer-coverage-panel-handle-chevron'))
-        .toHaveClass('timeline-layer-coverage-panel-handle-chevron-open');
+      assertHasClass(container.querySelector('.timeline-layer-coverage-panel-handle-chevron'), 'timeline-layer-coverage-panel-handle-chevron-open');
     });
   });
 
@@ -205,24 +241,24 @@ describe('TimelineLayerCoveragePanel', () => {
   describe('stopPropagation', () => {
     it('calls stopImmediatePropagation, stopPropagation, and preventDefault', () => {
       const e = {
-        nativeEvent: { stopImmediatePropagation: jest.fn() },
-        stopPropagation: jest.fn(),
-        preventDefault: jest.fn(),
+        nativeEvent: { stopImmediatePropagation: mock.fn() },
+        stopPropagation: mock.fn(),
+        preventDefault: mock.fn(),
       };
       TimelineLayerCoveragePanel.stopPropagation(e);
-      expect(e.nativeEvent.stopImmediatePropagation).toHaveBeenCalled();
-      expect(e.stopPropagation).toHaveBeenCalled();
-      expect(e.preventDefault).toHaveBeenCalled();
+      assert.ok(e.nativeEvent.stopImmediatePropagation.mock.callCount() > 0);
+      assert.ok(e.stopPropagation.mock.callCount() > 0);
+      assert.ok(e.preventDefault.mock.callCount() > 0);
     });
 
     it('wheel event on container calls stopPropagation on the native event', () => {
       const { container } = renderComponent();
       const coverageContainer = container.querySelector('.timeline-layer-coverage-container');
-      const stopPropagation = jest.fn();
+      const stopPropagation = mock.fn();
       const wheelEvent = new Event('wheel');
       wheelEvent.stopPropagation = stopPropagation;
       coverageContainer.dispatchEvent(wheelEvent);
-      expect(stopPropagation).toHaveBeenCalled();
+      assert.ok(stopPropagation.mock.callCount() > 0);
     });
   });
 
@@ -230,23 +266,23 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('togglePanelOpenClose', () => {
     it('calls toggleLayerCoveragePanel(true) when panel is closed', () => {
-      const toggleLayerCoveragePanel = jest.fn();
+      const toggleLayerCoveragePanel = mock.fn();
       const { container } = renderComponent({
         isTimelineLayerCoveragePanelOpen: false,
         toggleLayerCoveragePanel,
       });
       fireEvent.click(container.querySelector('#timeline-layer-coverage-panel-handle'));
-      expect(toggleLayerCoveragePanel).toHaveBeenCalledWith(true);
+      assertCalledWith(toggleLayerCoveragePanel, true);
     });
 
     it('calls toggleLayerCoveragePanel(false) when panel is open', () => {
-      const toggleLayerCoveragePanel = jest.fn();
+      const toggleLayerCoveragePanel = mock.fn();
       const { container } = renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
         toggleLayerCoveragePanel,
       });
       fireEvent.click(container.querySelector('#timeline-layer-coverage-panel-handle'));
-      expect(toggleLayerCoveragePanel).toHaveBeenCalledWith(false);
+      assertCalledWith(toggleLayerCoveragePanel, false);
     });
   });
 
@@ -254,18 +290,18 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('renderInfoButton', () => {
     it('info button click calls onInfoClick', () => {
-      const onInfoClick = jest.fn();
+      const onInfoClick = mock.fn();
       const { container } = renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
         onInfoClick,
       });
       fireEvent.click(container.querySelector('#layer-coverage-info-button'));
-      expect(onInfoClick).toHaveBeenCalledTimes(1);
+      assert.equal(onInfoClick.mock.callCount(), 1);
     });
 
     it('renders question-circle icon inside info button', () => {
       const { getByTestId } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
-      expect(getByTestId('icon-question-circle')).toBeInTheDocument();
+      assertInDocument(getByTestId('icon-question-circle'));
     });
   });
 
@@ -278,37 +314,37 @@ describe('TimelineLayerCoveragePanel', () => {
         axisWidth: 800,
       });
       const el = container.querySelector('.timeline-layer-coverage-container');
-      expect(el.style.width).toBe('801px');
+      assert.equal(el.style.width, '801px');
     });
 
     it('container display is "none" when panel is closed', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: false });
       const el = container.querySelector('.timeline-layer-coverage-container');
-      expect(el.style.display).toBe('none');
+      assert.equal(el.style.display, 'none');
     });
 
     it('container display is "block" when panel is open', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
       const el = container.querySelector('.timeline-layer-coverage-container');
-      expect(el.style.display).toBe('block');
+      assert.equal(el.style.display, 'block');
     });
 
     it('panel handle has top: -19px when closed', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: false });
       const handle = container.querySelector('#timeline-layer-coverage-panel-handle');
-      expect(handle.style.top).toBe('-19px');
+      assert.equal(handle.style.top, '-19px');
     });
 
     it('panel handle top offset is not -19px when open', () => {
       const { container } = renderComponent({ isTimelineLayerCoveragePanelOpen: true });
       const handle = container.querySelector('#timeline-layer-coverage-panel-handle');
-      expect(handle.style.top).not.toBe('-19px');
+      assert.notEqual(handle.style.top, '-19px');
     });
 
     it('container left offset uses parentOffset', () => {
       const { container } = renderComponent({ parentOffset: 200 });
       const el = container.querySelector('.timeline-layer-coverage-container');
-      expect(el.style.left).toBe('190px'); // 200 - 10
+      assert.equal(el.style.left, '190px'); // 200 - 10
     });
   });
 
@@ -316,15 +352,15 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('getActiveLayers — shouldIncludeHiddenLayers', () => {
     it('filters out invisible layers by default (shouldIncludeHiddenLayers=false)', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
         activeLayers: [visibleLayer, hiddenLayer],
         setMatchingTimelineCoverage,
       });
       await waitFor(() => {
-        expect(capturedItemListProps.activeLayers).toHaveLength(1);
-        expect(capturedItemListProps.activeLayers[0].id).toBe('layer1');
+        assert.equal(capturedItemListProps.activeLayers.length, 1);
+        assert.equal(capturedItemListProps.activeLayers[0].id, 'layer1');
       });
     });
 
@@ -332,26 +368,26 @@ describe('TimelineLayerCoveragePanel', () => {
       renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
         activeLayers: [visibleLayer, hiddenLayer],
-        setMatchingTimelineCoverage: jest.fn(),
+        setMatchingTimelineCoverage: mock.fn(),
       });
       await act(async () => {
         capturedSwitchProps.toggle();
       });
       await waitFor(() => {
-        expect(capturedItemListProps.activeLayers).toHaveLength(2);
+        assert.equal(capturedItemListProps.activeLayers.length, 2);
       });
     });
 
     it('Switch active becomes true after toggle', async () => {
       const { getByTestId } = renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
-        setMatchingTimelineCoverage: jest.fn(),
+        setMatchingTimelineCoverage: mock.fn(),
       });
       await act(async () => {
         capturedSwitchProps.toggle();
       });
       await waitFor(() => {
-        expect(getByTestId('switch').dataset.active).toBe('true');
+        assert.equal(getByTestId('switch').dataset.active, 'true');
       });
     });
   });
@@ -360,31 +396,28 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('addMatchingCoverageToTimeline', () => {
     it('calls setMatchingTimelineCoverage on mount', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage).toHaveBeenCalled();
+        assert.ok(setMatchingTimelineCoverage.mock.callCount() > 0);
       });
     });
 
     it('passes dateRange and isChecked to setMatchingTimelineCoverage', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage, activeLayers: [visibleLayer] });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            expect.objectContaining({ startDate: visibleLayer.startDate }),
-          ]),
-          false, // shouldIncludeHiddenLayers default
-        );
+        assertCalledWith(setMatchingTimelineCoverage, match.arrayContaining([
+          match.objectContaining({ startDate: visibleLayer.startDate }),
+        ]), false);
       });
     });
 
     it('passes undefined when no active layers', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage, activeLayers: [] });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage).toHaveBeenCalledWith(undefined, false);
+        assertCalledWith(setMatchingTimelineCoverage, undefined, false);
       });
     });
   });
@@ -393,26 +426,26 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('getNewMatchingDatesRange', () => {
     it('returns array of {startDate, endDate} for normal layers', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({
         setMatchingTimelineCoverage,
         activeLayers: [visibleLayer],
       });
       await waitFor(() => {
-        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls;
-        expect(dateRange[0].startDate).toBe(visibleLayer.startDate);
-        expect(dateRange[0].endDate).toBe(visibleLayer.endDate);
+        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls.map((call) => call.arguments);
+        assert.equal(dateRange[0].startDate, visibleLayer.startDate);
+        assert.equal(dateRange[0].endDate, visibleLayer.endDate);
       });
     });
 
     it('uses appNow when endDate is absent', async () => {
       const appNow = new Date('2021-06-01T00:00:00.000Z');
       const noEndLayer = { ...visibleLayer, endDate: undefined };
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage, activeLayers: [noEndLayer], appNow });
       await waitFor(() => {
-        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls;
-        expect(dateRange[0].endDate).toBe(appNow);
+        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls.map((call) => call.arguments);
+        assert.equal(dateRange[0].endDate, appNow);
       });
     });
 
@@ -424,21 +457,21 @@ describe('TimelineLayerCoveragePanel', () => {
           ['2020-07-01T00:00:00.000Z', '2020-12-31T00:00:00.000Z'],
         ],
       };
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage, activeLayers: [granuleLayer] });
       await waitFor(() => {
-        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls;
-        expect(dateRange).toHaveLength(2);
-        expect(dateRange[0]).toEqual({ startDate: '2020-01-01T00:00:00.000Z', endDate: '2020-06-30T00:00:00.000Z' });
-        expect(dateRange[1]).toEqual({ startDate: '2020-07-01T00:00:00.000Z', endDate: '2020-12-31T00:00:00.000Z' });
+        const [[dateRange]] = setMatchingTimelineCoverage.mock.calls.map((call) => call.arguments);
+        assert.equal(dateRange.length, 2);
+        assert.deepEqual(dateRange[0], { startDate: '2020-01-01T00:00:00.000Z', endDate: '2020-06-30T00:00:00.000Z' });
+        assert.deepEqual(dateRange[1], { startDate: '2020-07-01T00:00:00.000Z', endDate: '2020-12-31T00:00:00.000Z' });
       });
     });
 
     it('returns undefined for empty activeLayers', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       renderComponent({ setMatchingTimelineCoverage, activeLayers: [] });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage).toHaveBeenCalledWith(undefined, false);
+        assertCalledWith(setMatchingTimelineCoverage, undefined, false);
       });
     });
   });
@@ -448,7 +481,7 @@ describe('TimelineLayerCoveragePanel', () => {
   describe('getMatchingCoverageLineDimensions', () => {
     const renderOpen = (props = {}) => renderComponent({
       isTimelineLayerCoveragePanelOpen: true,
-      setMatchingTimelineCoverage: jest.fn(),
+      setMatchingTimelineCoverage: mock.fn(),
       ...props,
     });
 
@@ -459,7 +492,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(
         visibleLayer, null, null,
       );
-      expect(result[0].visible).toBe(true);
+      assert.equal(result[0].visible, true);
     });
 
     it('returns visible=false when layerStart is after backDate', () => {
@@ -467,7 +500,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const futureLayer = { ...visibleLayer, startDate: '2022-01-01T00:00:00.000Z', endDate: '2022-12-31T00:00:00.000Z' };
       const result = capturedItemListProps
         .getMatchingCoverageLineDimensions(futureLayer, null, null);
-      expect(result[0].visible).toBe(false);
+      assert.equal(result[0].visible, false);
     });
 
     it('returns visible=false when layerEnd is before frontDate', () => {
@@ -475,7 +508,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const pastLayer = { ...visibleLayer, startDate: '2018-01-01T00:00:00.000Z', endDate: '2019-01-01T00:00:00.000Z' };
       const result = capturedItemListProps
         .getMatchingCoverageLineDimensions(pastLayer, null, null);
-      expect(result[0].visible).toBe(false);
+      assert.equal(result[0].visible, false);
     });
 
     it('leftOffset=0 when layer starts before axisFrontDate', () => {
@@ -483,8 +516,8 @@ describe('TimelineLayerCoveragePanel', () => {
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(
         visibleLayer, null, null,
       );
-      expect(result[0].leftOffset).toBe(0);
-      expect(result[0].layerStartBeforeAxisFront).toBe(true);
+      assert.equal(result[0].leftOffset, 0);
+      assert.equal(result[0].layerStartBeforeAxisFront, true);
     });
 
     it('computes leftOffset via diff when layer starts after axisFrontDate', () => {
@@ -496,8 +529,8 @@ describe('TimelineLayerCoveragePanel', () => {
         ongoing: false,
       };
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(midLayer, null, null);
-      expect(result[0].leftOffset).toBeGreaterThan(0);
-      expect(result[0].layerStartBeforeAxisFront).toBe(false);
+      assert.ok(result[0].leftOffset > 0);
+      assert.equal(result[0].layerStartBeforeAxisFront, false);
     });
 
     it('computes width when layerEnd is before axisBackDate', () => {
@@ -506,8 +539,8 @@ describe('TimelineLayerCoveragePanel', () => {
         visibleLayer, null, null,
       );
       // Dec 31 2020 < Jan 1 2021, so layerEndBeforeAxisBack=true → width is calculated
-      expect(result[0].layerEndBeforeAxisBack).toBe(true);
-      expect(result[0].width).toBeLessThan(1000 * 5);
+      assert.equal(result[0].layerEndBeforeAxisBack, true);
+      assert.ok(result[0].width < 1000 * 5);
     });
 
     it('width is axisWidth*5 when layerEnd exceeds axisBackDate', () => {
@@ -519,8 +552,8 @@ describe('TimelineLayerCoveragePanel', () => {
       };
       const result = capturedItemListProps
         .getMatchingCoverageLineDimensions(extendedLayer, null, null);
-      expect(result[0].width).toBe(500 * 5);
-      expect(result[0].layerEndBeforeAxisBack).toBe(false);
+      assert.equal(result[0].width, 500 * 5);
+      assert.equal(result[0].layerEndBeforeAxisBack, false);
     });
 
     it('uses timelineStartDateLimit when no rangeStart and no startDate', () => {
@@ -535,7 +568,7 @@ describe('TimelineLayerCoveragePanel', () => {
         noStartLayer, null, null,
       );
       // timelineStartDateLimit = Jan 1 2000, so layerStart well before axisFrontDate
-      expect(result[0].layerStartBeforeAxisFront).toBe(true);
+      assert.equal(result[0].layerStartBeforeAxisFront, true);
     });
 
     it('uses rangeStart when provided', () => {
@@ -544,7 +577,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(
         noStartLayer, '2020-06-01T00:00:00.000Z', null,
       );
-      expect(result[0].visible).toBe(true);
+      assert.equal(result[0].visible, true);
     });
 
     it('uses rangeEnd when provided', () => {
@@ -552,7 +585,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(
         visibleLayer, null, '2020-06-01T00:00:00.000Z',
       );
-      expect(result[0].layerEndBeforeAxisBack).toBe(true);
+      assert.equal(result[0].layerEndBeforeAxisBack, true);
     });
 
     it('uses endDate for futureTime ongoing layer', () => {
@@ -567,7 +600,7 @@ describe('TimelineLayerCoveragePanel', () => {
         futureTimeLayer, null, null,
       );
       // futureTime + endDate → layerEnd = 2025, which is after axisBackDate
-      expect(result[0].layerEndBeforeAxisBack).toBe(false);
+      assert.equal(result[0].layerEndBeforeAxisBack, false);
     });
 
     it('uses appNow for ongoing layer with no futureTime', () => {
@@ -581,7 +614,7 @@ describe('TimelineLayerCoveragePanel', () => {
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(
         ongoingLayer, null, null,
       );
-      expect(result).toHaveLength(1);
+      assert.equal(result.length, 1);
     });
 
     it('isWidthGreaterThanRendered=true when layer spans beyond axis', () => {
@@ -593,7 +626,7 @@ describe('TimelineLayerCoveragePanel', () => {
         ongoing: false,
       };
       const result = capturedItemListProps.getMatchingCoverageLineDimensions(bigLayer, null, null);
-      expect(result[0].isWidthGreaterThanRendered).toBe(true);
+      assert.equal(result[0].isWidthGreaterThanRendered, true);
     });
 
     describe('granuleDateRanges path', () => {
@@ -610,7 +643,7 @@ describe('TimelineLayerCoveragePanel', () => {
         const result = capturedItemListProps.getMatchingCoverageLineDimensions(
           granuleLayer, null, null,
         );
-        expect(result).toHaveLength(2);
+        assert.equal(result.length, 2);
       });
 
       it('computes visible for each granule range', () => {
@@ -626,8 +659,8 @@ describe('TimelineLayerCoveragePanel', () => {
         const result = capturedItemListProps.getMatchingCoverageLineDimensions(
           granuleLayer, null, null,
         );
-        expect(result[0].visible).toBe(true);
-        expect(result[1].visible).toBe(false);
+        assert.equal(result[0].visible, true);
+        assert.equal(result[1].visible, false);
       });
 
       it('uses timelineStartDateLimit in granule path when no startDate in tuple', () => {
@@ -643,7 +676,7 @@ describe('TimelineLayerCoveragePanel', () => {
           granuleLayer, null, null,
         );
         // startDate=null, rangeStart=null → use timelineStartDateLimit (Jan 1 2000)
-        expect(result[0].layerStartBeforeAxisFront).toBe(true);
+        assert.equal(result[0].layerStartBeforeAxisFront, true);
       });
 
       it('uses positionTransformX in leftOffset calc for granule layers', () => {
@@ -658,7 +691,7 @@ describe('TimelineLayerCoveragePanel', () => {
         const result = capturedItemListProps.getMatchingCoverageLineDimensions(
           granuleLayer, null, null,
         );
-        expect(result[0].leftOffset).toBeGreaterThan(0);
+        assert.ok(result[0].leftOffset > 0);
       });
     });
   });
@@ -667,9 +700,9 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('shouldComponentUpdate', () => {
     it('prevents re-render when timeScale changes but front/backDate are unchanged', () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       act(() => {
         rerender(
@@ -681,13 +714,13 @@ describe('TimelineLayerCoveragePanel', () => {
         );
       });
       // SCU returned false → componentDidUpdate skipped → no additional calls
-      expect(setMatchingTimelineCoverage.mock.calls.length).toBe(countAfterMount);
+      assert.equal(setMatchingTimelineCoverage.mock.callCount(), countAfterMount);
     });
 
     it('allows re-render when timeScale changes and frontDate also changes', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       await act(async () => {
         rerender(
@@ -702,13 +735,13 @@ describe('TimelineLayerCoveragePanel', () => {
       // SCU returned true (frontDate changed) → componentDidUpdate fired
       // But none of the 4 update triggers are hit (no layer/projection/appNow/toggle changes)
       // So the count stays the same — just verify no crash
-      expect(setMatchingTimelineCoverage.mock.calls.length).toBeGreaterThanOrEqual(countAfterMount);
+      assert.ok(setMatchingTimelineCoverage.mock.callCount() >= countAfterMount);
     });
 
     it('allows re-render when timeScale is unchanged', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       await act(async () => {
         rerender(
@@ -721,7 +754,7 @@ describe('TimelineLayerCoveragePanel', () => {
       });
       // SCU returns true (timeScale unchanged) → componentDidUpdate fires → projectionChange=true
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage.mock.calls.length).toBeGreaterThan(countAfterMount);
+        assert.ok(setMatchingTimelineCoverage.mock.callCount() > countAfterMount);
       });
     });
   });
@@ -730,7 +763,7 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('componentDidUpdate', () => {
     it('toggles panel closed when product picker opens while panel is open', async () => {
-      const toggleLayerCoveragePanel = jest.fn();
+      const toggleLayerCoveragePanel = mock.fn();
       const { rerender } = renderComponent({
         isTimelineLayerCoveragePanelOpen: true,
         isProductPickerOpen: false,
@@ -747,13 +780,13 @@ describe('TimelineLayerCoveragePanel', () => {
           />,
         );
       });
-      expect(toggleLayerCoveragePanel).toHaveBeenCalledWith(false);
+      assertCalledWith(toggleLayerCoveragePanel, false);
     });
 
     it('updates on projection change', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       await act(async () => {
         rerender(
@@ -765,14 +798,14 @@ describe('TimelineLayerCoveragePanel', () => {
         );
       });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage.mock.calls.length).toBeGreaterThan(countAfterMount);
+        assert.ok(setMatchingTimelineCoverage.mock.callCount() > countAfterMount);
       });
     });
 
     it('updates on appNow change', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       await act(async () => {
         rerender(
@@ -784,17 +817,17 @@ describe('TimelineLayerCoveragePanel', () => {
         );
       });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage.mock.calls.length).toBeGreaterThan(countAfterMount);
+        assert.ok(setMatchingTimelineCoverage.mock.callCount() > countAfterMount);
       });
     });
 
     it('updates on active layers change', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({
         setMatchingTimelineCoverage,
         activeLayers: [visibleLayer],
       });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       const newLayer = { ...visibleLayer, id: 'layer-new' };
       await act(async () => {
@@ -807,14 +840,14 @@ describe('TimelineLayerCoveragePanel', () => {
         );
       });
       await waitFor(() => {
-        expect(setMatchingTimelineCoverage.mock.calls.length).toBeGreaterThan(countAfterMount);
+        assert.ok(setMatchingTimelineCoverage.mock.callCount() > countAfterMount);
       });
     });
 
     it('does not update when isProductPickerOpen=false (no other changes)', async () => {
-      const setMatchingTimelineCoverage = jest.fn();
+      const setMatchingTimelineCoverage = mock.fn();
       const { rerender } = renderComponent({ setMatchingTimelineCoverage });
-      const countAfterMount = setMatchingTimelineCoverage.mock.calls.length;
+      const countAfterMount = setMatchingTimelineCoverage.mock.callCount();
 
       await act(async () => {
         rerender(
@@ -826,7 +859,7 @@ describe('TimelineLayerCoveragePanel', () => {
         );
       });
       // no change in any of the 4 tracked conditions
-      expect(setMatchingTimelineCoverage.mock.calls.length).toBe(countAfterMount);
+      assert.equal(setMatchingTimelineCoverage.mock.callCount(), countAfterMount);
     });
   });
 
@@ -845,38 +878,38 @@ describe('TimelineLayerCoveragePanel', () => {
     });
 
     beforeEach(() => {
-      getActiveLayers.mockReturnValue([visibleLayer]);
-      filterProjLayersWithStartDate.mockImplementation((layers) => layers);
+      getActiveLayers.mock.mockImplementation(returns([visibleLayer]));
+      filterProjLayersWithStartDate.mock.mockImplementation((layers) => layers);
     });
 
     it('maps appNow from date.appNow', () => {
       const appNow = new Date('2021-06-01T00:00:00.000Z');
       const result = capturedMapState(makeState({ date: { appNow } }));
-      expect(result.appNow).toBe(appNow);
+      assert.equal(result.appNow, appNow);
     });
 
     it('maps projection from proj.id', () => {
       const result = capturedMapState(makeState({ proj: { id: 'arctic' } }));
-      expect(result.projection).toBe('arctic');
+      assert.equal(result.projection, 'arctic');
     });
 
     it('maps activeLayers via getActiveLayers and filterProjLayersWithStartDate', () => {
       const result = capturedMapState(makeState());
-      expect(result.activeLayers).toEqual([visibleLayer]);
+      assert.deepEqual(result.activeLayers, [visibleLayer]);
     });
 
     it('isProductPickerOpen=true when modal is open with LAYER_PICKER_COMPONENT id', () => {
       const result = capturedMapState(makeState({
         modal: { isOpen: true, id: 'LAYER_PICKER_COMPONENT' },
       }));
-      expect(result.isProductPickerOpen).toBe(true);
+      assert.equal(result.isProductPickerOpen, true);
     });
 
     it('isProductPickerOpen=false when modal id does not match', () => {
       const result = capturedMapState(makeState({
         modal: { isOpen: true, id: 'OTHER_MODAL' },
       }));
-      expect(result.isProductPickerOpen).toBe(false);
+      assert.equal(result.isProductPickerOpen, false);
     });
   });
 
@@ -884,27 +917,25 @@ describe('TimelineLayerCoveragePanel', () => {
 
   describe('mapDispatchToProps', () => {
     it('onInfoClick dispatches toggleCustomContent with correct key', () => {
-      const dispatch = jest.fn();
+      const dispatch = mock.fn();
       const { onInfoClick } = capturedMapDispatch(dispatch);
       onInfoClick();
-      expect(dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'TOGGLE_CUSTOM_CONTENT', key: 'TIMELINE_LAYER_COVERAGE_INFO_MODAL' }),
-      );
+      assertCalledWith(dispatch, match.objectContaining({ type: 'TOGGLE_CUSTOM_CONTENT', key: 'TIMELINE_LAYER_COVERAGE_INFO_MODAL' }));
     });
 
     it('onInfoClick calls googleTagManager.pushEvent', () => {
-      const dispatch = jest.fn();
+      const dispatch = mock.fn();
       const { onInfoClick } = capturedMapDispatch(dispatch);
       onInfoClick();
-      expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'layer_coverage_panel_info' });
+      assertCalledWith(googleTagManager.pushEvent, { event: 'layer_coverage_panel_info' });
     });
 
     it('onInfoClick passes LayerCoverageInfoModal as bodyComponent', () => {
-      const dispatch = jest.fn();
+      const dispatch = mock.fn();
       const { onInfoClick } = capturedMapDispatch(dispatch);
       onInfoClick();
-      const [, config] = toggleCustomContent.mock.calls[0];
-      expect(config.bodyComponent).toBeDefined();
+      const [, config] = toggleCustomContent.mock.calls[0].arguments;
+      assert.notEqual(config.bodyComponent, undefined);
     });
   });
 });

@@ -1,3 +1,7 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
@@ -6,65 +10,83 @@ import configureMockStore from 'redux-mock-store';
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('ol/extent', () => ({
-  containsCoordinate: jest.fn(() => true),
-}));
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn((coords) => coords),
-}));
-
-jest.mock('lodash', () => ({
-  each: jest.fn((arr, fn) => { if (arr) arr.forEach(fn); }),
-  debounce: jest.fn((fn) => {
-    const debounced = (...args) => fn(...args);
-    debounced.cancel = jest.fn();
-    return debounced;
-  }),
-}));
-
-jest.mock('./cluster', () => ({
-  getClusters: jest.fn(() => ({
-    clusters: [],
-    firstClusterObj: {},
-    secondClusterObj: {},
-  })),
-}));
-
-jest.mock('./util', () => ({
-  getTrackLines: jest.fn(() => ({ getId: jest.fn(() => 'track-line-1'), getPosition: jest.fn(() => [0, 0]) })),
-  getTrackPoint: jest.fn(() => ({ getId: jest.fn(() => 'track-point-1'), getPosition: jest.fn(() => [0, 0]) })),
-  getArrows: jest.fn(() => ({ getId: jest.fn(() => 'arrow-1'), getPosition: jest.fn(() => [0, 0]) })),
-  getClusterPointEl: jest.fn(() => ({ getId: jest.fn(() => 'cluster-1'), getPosition: jest.fn(() => [0, 0]) })),
-}));
-
-jest.mock('../../modules/natural-events/actions', () => ({
-  selectEvent: jest.fn((id, date) => ({ type: 'SELECT_EVENT', id, date })),
-  highlightEvent: jest.fn((id, date) => ({ type: 'HIGHLIGHT_EVENT', id, date })),
-  unHighlightEvent: jest.fn(() => ({ type: 'UN_HIGHLIGHT_EVENT' })),
-}));
-
-jest.mock('../../modules/natural-events/selectors', () => ({
-  getFilteredEvents: jest.fn((state) => state.events.filteredEvents || []),
-}));
-
-jest.mock('../../modules/natural-events/util', () => ({
-  getDefaultEventDate: jest.fn(() => '2023-01-01'),
-}));
-
-jest.mock('../../modules/map/constants', () => ({
-  CRS: { GEOGRAPHIC: 'EPSG:4326' },
-}));
-
-jest.mock('../../util/customHooks', () => jest.fn((val) => val));
+mock.module('ol/extent', {
+  cache: true,
+  exports: {
+    containsCoordinate: mock.fn(() => true),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn((coords) => coords),
+  },
+});
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    each: mock.fn((arr, fn) => { if (arr) arr.forEach(fn); }),
+    debounce: mock.fn((fn) => {
+      const debounced = (...args) => fn(...args);
+      debounced.cancel = mock.fn();
+      return debounced;
+    }),
+  },
+});
+mock.module('./cluster', {
+  cache: true,
+  exports: {
+    getClusters: mock.fn(() => ({
+      clusters: [],
+      firstClusterObj: {},
+      secondClusterObj: {},
+    })),
+  },
+});
+mock.module('./util', {
+  cache: true,
+  exports: {
+    getTrackLines: mock.fn(() => ({ getId: mock.fn(() => 'track-line-1'), getPosition: mock.fn(() => [0, 0]) })),
+    getTrackPoint: mock.fn(() => ({ getId: mock.fn(() => 'track-point-1'), getPosition: mock.fn(() => [0, 0]) })),
+    getArrows: mock.fn(() => ({ getId: mock.fn(() => 'arrow-1'), getPosition: mock.fn(() => [0, 0]) })),
+    getClusterPointEl: mock.fn(() => ({ getId: mock.fn(() => 'cluster-1'), getPosition: mock.fn(() => [0, 0]) })),
+  },
+});
+mock.module('../../modules/natural-events/actions', {
+  cache: true,
+  exports: {
+    selectEvent: mock.fn((id, date) => ({ type: 'SELECT_EVENT', id, date })),
+    highlightEvent: mock.fn((id, date) => ({ type: 'HIGHLIGHT_EVENT', id, date })),
+    unHighlightEvent: mock.fn(() => ({ type: 'UN_HIGHLIGHT_EVENT' })),
+  },
+});
+mock.module('../../modules/natural-events/selectors', {
+  cache: true,
+  exports: {
+    getFilteredEvents: mock.fn((state) => state.events.filteredEvents || []),
+  },
+});
+mock.module('../../modules/natural-events/util', {
+  cache: true,
+  exports: {
+    getDefaultEventDate: mock.fn(() => '2023-01-01'),
+  },
+});
+mock.module('../../modules/map/constants', {
+  cache: true,
+  exports: {
+    CRS: { GEOGRAPHIC: 'EPSG:4326' },
+  },
+});
+mock.module('../../util/customHooks', { cache: true, exports: { default: mock.fn((val) => val) } });
 
 // ---------------------------------------------------------------------------
 // Imports
 // ---------------------------------------------------------------------------
-import EventTrack from './event-track';
-import { getClusters } from './cluster';
-import { getTrackLines, getTrackPoint, getArrows } from './util';
-import * as olExtent from 'ol/extent';
+const { default: EventTrack } = require('./event-track');
+const { getClusters } = require('./cluster');
+const { getTrackLines, getTrackPoint, getArrows } = require('./util');
+const olExtent = require('ol/extent');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -73,8 +95,8 @@ import * as olExtent from 'ol/extent';
 const mockStore = configureMockStore([]);
 
 const buildOverlay = (id, position = [0, 0]) => ({
-  getId: jest.fn(() => id),
-  getPosition: jest.fn(() => position),
+  getId: mock.fn(() => id),
+  getPosition: mock.fn(() => position),
 });
 
 /**
@@ -85,17 +107,17 @@ const buildOverlay = (id, position = [0, 0]) => ({
 const buildMap = (overlays = []) => {
   const overlayList = [...overlays];
   const view = {
-    on: jest.fn(),
-    un: jest.fn(),
-    calculateExtent: jest.fn(() => [-180, -90, 180, 90]),
+    on: mock.fn(),
+    un: mock.fn(),
+    calculateExtent: mock.fn(() => [-180, -90, 180, 90]),
   };
   return {
-    addOverlay: jest.fn(),
-    removeOverlay: jest.fn(),
-    getOverlayById: jest.fn((id) => overlayList.find((o) => o.getId() === id) || null),
-    getOverlays: jest.fn(() => ({ forEach: jest.fn((fn) => overlayList.forEach(fn)) })),
+    addOverlay: mock.fn(),
+    removeOverlay: mock.fn(),
+    getOverlayById: mock.fn((id) => overlayList.find((o) => o.getId() === id) || null),
+    getOverlays: mock.fn(() => ({ forEach: mock.fn((fn) => overlayList.forEach(fn)) })),
     // Always return the same view instance
-    getView: jest.fn(() => view),
+    getView: mock.fn(() => view),
   };
 };
 
@@ -147,7 +169,7 @@ const renderWithStore = (state = defaultState()) => {
 
 describe('EventTrack', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   // -------------------------------------------------------------------------
@@ -156,7 +178,7 @@ describe('EventTrack', () => {
   describe('rendering', () => {
     it('renders null into the DOM', () => {
       const { container } = renderWithStore();
-      expect(container.innerHTML).toBe('');
+      assert.equal(container.innerHTML, '');
     });
   });
 
@@ -169,12 +191,12 @@ describe('EventTrack', () => {
       const view = map.getView(); // capture the single shared view instance
       const state = defaultState({ map: { ui: { selected: map }, extent: [0, 0, 10, 10] } });
       renderWithStore(state);
-      expect(view.on).toHaveBeenCalledWith('propertychange', expect.any(Function));
+      assertCalledWith(view.on, 'propertychange', match.any(Function));
     });
 
     it('does not throw when map is null', () => {
       const state = defaultState({ map: { ui: { selected: null }, extent: [0, 0, 10, 10] } });
-      expect(() => renderWithStore(state)).not.toThrow();
+      assert.doesNotThrow(() => renderWithStore(state));
     });
   });
 
@@ -188,7 +210,7 @@ describe('EventTrack', () => {
       const state = defaultState({ map: { ui: { selected: map }, extent: [0, 0, 10, 10] } });
       const { unmount } = renderWithStore(state);
       act(() => { unmount(); });
-      expect(view.un).toHaveBeenCalledWith('propertychange', expect.any(Function));
+      assertCalledWith(view.un, 'propertychange', match.any(Function));
     });
 
     it('calls removeAllTracks on unmount when showAllTracks is true', () => {
@@ -203,7 +225,7 @@ describe('EventTrack', () => {
       });
       const { unmount } = renderWithStore(state);
       act(() => { unmount(); });
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -213,19 +235,19 @@ describe('EventTrack', () => {
   describe('addOverlayIfIsVisible()', () => {
     it('adds a point overlay to the map when the position is within the extent', () => {
       const map = buildMap();
-      olExtent.containsCoordinate.mockReturnValue(true);
+      olExtent.containsCoordinate.mock.mockImplementation(() => true);
 
       const point = buildOverlay('point-1', [5, 5]);
-      getTrackPoint.mockReturnValue(point);
+      getTrackPoint.mock.mockImplementation(returns(point));
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [{
           geometry: { coordinates: [5, 5] },
           properties: { date: '2023-01-01', cluster: false },
         }],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -238,28 +260,28 @@ describe('EventTrack', () => {
 
       renderWithStore(state);
       // addOverlay is called at least once (for the point overlay)
-      expect(map.addOverlay).toHaveBeenCalled();
+      assert.ok(map.addOverlay.mock.callCount() > 0);
     });
 
     it('does NOT add a point overlay when the position is outside the extent', () => {
       const map = buildMap();
       // containsCoordinate returns false so addOverlayIfIsVisible skips the call
-      olExtent.containsCoordinate.mockReturnValue(false);
+      olExtent.containsCoordinate.mock.mockImplementation(() => false);
 
       const point = buildOverlay('point-1', [200, 200]);
-      getTrackPoint.mockReturnValue(point);
+      getTrackPoint.mock.mockImplementation(returns(point));
 
       // getTrackLines returns undefined so the track addOverlay branch is skipped too
-      getTrackLines.mockReturnValue(undefined);
+      getTrackLines.mock.mockImplementation(() => undefined);
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [{
           geometry: { coordinates: [200, 200] },
           properties: { date: '2023-01-01', cluster: false },
         }],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -271,7 +293,7 @@ describe('EventTrack', () => {
       });
 
       renderWithStore(state);
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
   });
 
@@ -291,7 +313,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalled();
+      assert.ok(getClusters.mock.callCount() > 0);
     });
 
     it('does not call getClusters when selectedEvent has no id', () => {
@@ -305,7 +327,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).not.toHaveBeenCalled();
+      assert.equal(getClusters.mock.callCount(), 0);
     });
 
     it('does not call getClusters when the event is not found in eventsData', () => {
@@ -319,7 +341,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).not.toHaveBeenCalled();
+      assert.equal(getClusters.mock.callCount(), 0);
     });
 
     it('does not build a track for single-geometry events', () => {
@@ -336,7 +358,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).not.toHaveBeenCalled();
+      assert.equal(getClusters.mock.callCount(), 0);
     });
   });
 
@@ -357,7 +379,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalledTimes(events.length);
+      assert.equal(getClusters.mock.callCount(), events.length);
     });
 
     it('skips single-geometry events when building all tracks', () => {
@@ -379,7 +401,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalledTimes(1);
+      assert.equal(getClusters.mock.callCount(), 1);
     });
   });
 
@@ -389,15 +411,15 @@ describe('EventTrack', () => {
   describe('getTracksAndPoints()', () => {
     it('creates arrow overlays between consecutive cluster points', () => {
       const map = buildMap();
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
           { geometry: { coordinates: [1, 1] }, properties: { date: '2022-12-31', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
-      getArrows.mockReturnValue(buildOverlay('arrow-1'));
+      }));
+      getArrows.mock.mockImplementation(returns(buildOverlay('arrow-1')));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -408,20 +430,20 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getArrows).toHaveBeenCalled();
+      assert.ok(getArrows.mock.callCount() > 0);
     });
 
     it('transforms coordinates for polar projections', () => {
       const olProj = require('ol/proj');
       const map = buildMap();
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
           { geometry: { coordinates: [1, 1] }, properties: { date: '2022-12-31', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -433,20 +455,20 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(olProj.transform).toHaveBeenCalled();
+      assert.ok(olProj.transform.mock.callCount() > 0);
     });
 
     it('calls getTrackLines with correct arguments', () => {
       const map = buildMap();
       const event = buildEvent();
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
           { geometry: { coordinates: [1, 1] }, properties: { date: '2022-12-31', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -457,13 +479,14 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getTrackLines).toHaveBeenCalledWith(
+      assertCalledWith(
+        getTrackLines,
         map,
-        expect.any(Array),
+        match.any(Array),
         event.id,
-        expect.any(String),
-        expect.any(Function),
-        expect.any(Object),
+        match.any(String),
+        match.any(Function),
+        match.any(Object),
       );
     });
   });
@@ -474,21 +497,21 @@ describe('EventTrack', () => {
   describe('removeTrack() and removeAllTracks()', () => {
     it('does not throw when called with a null map', () => {
       const state = defaultState({ map: { ui: { selected: null }, extent: [0, 0, 10, 10] } });
-      expect(() => renderWithStore(state)).not.toThrow();
+      assert.doesNotThrow(() => renderWithStore(state));
     });
 
     it('calls map.removeOverlay when removing a track that exists in the overlay mapping', () => {
       const trackOverlay = buildOverlay('track-id-1');
       const map = buildMap([trackOverlay]);
 
-      getTrackLines.mockReturnValue(trackOverlay);
-      getClusters.mockReturnValue({
+      getTrackLines.mock.mockImplementation(returns(trackOverlay));
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -502,7 +525,7 @@ describe('EventTrack', () => {
 
       const { unmount } = renderWithStore(state);
       act(() => { unmount(); });
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -513,15 +536,15 @@ describe('EventTrack', () => {
     it('does not add overlays when isAnimatingToEvent is true', () => {
       const map = buildMap();
       const point = buildOverlay('point-1', [5, 5]);
-      getTrackPoint.mockReturnValue(point);
-      getTrackLines.mockReturnValue(undefined);
-      getClusters.mockReturnValue({
+      getTrackPoint.mock.mockImplementation(returns(point));
+      getTrackLines.mock.mockImplementation(() => undefined);
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [5, 5] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -533,7 +556,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(map.addOverlay).not.toHaveBeenCalled();
+      assert.equal(map.addOverlay.mock.callCount(), 0);
     });
   });
 
@@ -553,7 +576,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).not.toHaveBeenCalled();
+      assert.equal(getClusters.mock.callCount(), 0);
     });
   });
 
@@ -574,7 +597,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalledTimes(events.length);
+      assert.equal(getClusters.mock.callCount(), events.length);
     });
 
     it('does not call getClusters when showAllTracks is false and selectedEvent has no id', () => {
@@ -589,7 +612,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).not.toHaveBeenCalled();
+      assert.equal(getClusters.mock.callCount(), 0);
     });
   });
 
@@ -611,7 +634,7 @@ describe('EventTrack', () => {
         },
       });
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalled();
+      assert.ok(getClusters.mock.callCount() > 0);
     });
   });
 
@@ -626,13 +649,13 @@ describe('EventTrack', () => {
       const map = buildMap([overlay1, overlay2]);
 
       const track = buildOverlay(sharedId);
-      getTrackLines.mockReturnValue(track);
+      getTrackLines.mock.mockImplementation(returns(track));
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -649,33 +672,35 @@ describe('EventTrack', () => {
       // removeTrackById finds the shared-id group in the mapping and iterates
       // it — verify removeOverlay was called and that the calls used overlays
       // from the mapped group (overlay1 and/or overlay2)
-      expect(map.removeOverlay).toHaveBeenCalled();
-      const removedArgs = map.removeOverlay.mock.calls.map((call) => call[0]);
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
+      const removedArgs = map.removeOverlay.mock.calls.map((call) => call.arguments).map(
+        (call) => call[0],
+      );
       const removedIds = removedArgs.map((o) => o.getId());
-      expect(removedIds.every((id) => id === sharedId)).toBe(true);
+      assert.equal(removedIds.every((id) => id === sharedId), true);
     });
   });
 
   describe('removePointOverlays() - overlay exists in overlayMapping (lines 29-34)', () => {
     it('removes sub-overlays from the mapping when the point overlay id is found', () => {
       const pointId = 'point-overlay-1';
-      const subOverlay = { getId: jest.fn(() => pointId), getPosition: jest.fn(() => [0, 0]) };
+      const subOverlay = { getId: mock.fn(() => pointId), getPosition: mock.fn(() => [0, 0]) };
       const map = buildMap([subOverlay]);
 
       // getOverlayById returns the overlay so the branch is entered
-      map.getOverlayById = jest.fn((id) => (id === pointId ? subOverlay : null));
+      map.getOverlayById = mock.fn((id) => (id === pointId ? subOverlay : null));
 
-      const point = { getId: jest.fn(() => pointId), getPosition: jest.fn(() => [0, 0]) };
-      getTrackPoint.mockReturnValue(point);
-      getTrackLines.mockReturnValue(undefined);
+      const point = { getId: mock.fn(() => pointId), getPosition: mock.fn(() => [0, 0]) };
+      getTrackPoint.mock.mockImplementation(returns(point));
+      getTrackLines.mock.mockImplementation(() => undefined);
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -689,7 +714,7 @@ describe('EventTrack', () => {
 
       const { unmount } = renderWithStore(state);
       act(() => { unmount(); });
-      expect(map.removeOverlay).toHaveBeenCalledWith(subOverlay);
+      assertCalledWith(map.removeOverlay, subOverlay);
     });
   });
 
@@ -700,18 +725,18 @@ describe('EventTrack', () => {
 
       // getOverlayById returns the overlay (so condition passes) but overlayMapping
       // will be empty so the else branch (removeOverlay(pointsAndArrows)) is hit
-      const point = { getId: jest.fn(() => pointId), getPosition: jest.fn(() => [0, 0]) };
-      map.getOverlayById = jest.fn((id) => (id === pointId ? point : null));
-      getTrackPoint.mockReturnValue(point);
-      getTrackLines.mockReturnValue(undefined);
+      const point = { getId: mock.fn(() => pointId), getPosition: mock.fn(() => [0, 0]) };
+      map.getOverlayById = mock.fn((id) => (id === pointId ? point : null));
+      getTrackPoint.mock.mockImplementation(returns(point));
+      getTrackLines.mock.mockImplementation(() => undefined);
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -725,7 +750,7 @@ describe('EventTrack', () => {
 
       const { unmount } = renderWithStore(state);
       act(() => { unmount(); });
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -734,15 +759,15 @@ describe('EventTrack', () => {
       const map = buildMap();
       const view = map.getView();
       let capturedHandler;
-      view.on = jest.fn((evt, handler) => { capturedHandler = handler; });
+      view.on = mock.fn((evt, handler) => { capturedHandler = handler; });
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       // Render once to build the track and populate trackDetails.id
       const state = defaultState({
@@ -756,7 +781,7 @@ describe('EventTrack', () => {
       });
       renderWithStore(state);
 
-      map.removeOverlay.mockClear();
+      map.removeOverlay.mock.resetCalls();
       return { map, capturedHandler: () => capturedHandler };
     };
 
@@ -766,7 +791,7 @@ describe('EventTrack', () => {
         const handler = capturedHandler();
         if (handler) handler({ key: 'resolution' });
       });
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -791,13 +816,13 @@ describe('EventTrack', () => {
 
       const map = buildMap();
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: date1, cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const event = buildEvent({
         geometry: [
@@ -841,7 +866,7 @@ describe('EventTrack', () => {
         );
       });
 
-      expect(newCaseEl.className).toContain('track-marker-case-selected');
+      assert.ok(newCaseEl.className.includes('track-marker-case-selected'));
 
       document.body.removeChild(oldSelected);
       document.body.removeChild(newCaseEl);
@@ -857,14 +882,14 @@ describe('EventTrack', () => {
       const existing = document.getElementById('track-marker-2023-01-02');
       if (existing) existing.parentNode.removeChild(existing);
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
           { geometry: { coordinates: [1, 1] }, properties: { date: '2023-01-02', cluster: true } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       const state = defaultState({
         map: { ui: { selected: map }, extent: [0, 0, 10, 10] },
@@ -881,7 +906,7 @@ describe('EventTrack', () => {
       });
 
       renderWithStore(state);
-      expect(getClusters).toHaveBeenCalled();
+      assert.ok(getClusters.mock.callCount() > 0);
     });
   });
 
@@ -923,7 +948,7 @@ describe('EventTrack', () => {
         );
       });
 
-      expect(view2.on).toHaveBeenCalledWith('propertychange', expect.any(Function));
+      assertCalledWith(view2.on, 'propertychange', match.any(Function));
     });
   });
 
@@ -931,13 +956,13 @@ describe('EventTrack', () => {
     it('calls removeOverlay when showAllTracks transitions from true to false', () => {
       const map = buildMap();
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       // Initial render with showAllTracks=true to populate allTrackDetails
       const stateWithTracks = defaultState({
@@ -957,7 +982,7 @@ describe('EventTrack', () => {
         </Provider>,
       );
 
-      map.removeOverlay.mockClear();
+      map.removeOverlay.mock.resetCalls();
 
       // Re-render with showAllTracks=false to trigger the removal branch
       const stateWithoutTracks = defaultState({
@@ -979,7 +1004,7 @@ describe('EventTrack', () => {
         );
       });
 
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 
@@ -987,13 +1012,13 @@ describe('EventTrack', () => {
     it('calls removeOverlay when event is deselected and showAllTracks is false', () => {
       const map = buildMap();
 
-      getClusters.mockReturnValue({
+      getClusters.mock.mockImplementation(returns({
         clusters: [
           { geometry: { coordinates: [0, 0] }, properties: { date: '2023-01-01', cluster: false } },
         ],
         firstClusterObj: {},
         secondClusterObj: {},
-      });
+      }));
 
       // First render: event is selected, builds a track
       const selectedState = defaultState({
@@ -1013,7 +1038,7 @@ describe('EventTrack', () => {
         </Provider>,
       );
 
-      map.removeOverlay.mockClear();
+      map.removeOverlay.mock.resetCalls();
 
       // Second render: event is deselected (no id)
       const deselectedState = defaultState({
@@ -1035,7 +1060,7 @@ describe('EventTrack', () => {
         );
       });
 
-      expect(map.removeOverlay).toHaveBeenCalled();
+      assert.ok(map.removeOverlay.mock.callCount() > 0);
     });
   });
 });

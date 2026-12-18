@@ -34,7 +34,7 @@ playwright/.cache/
 !/config/default
 config/default/release/gc
 config/default/release/layer-metadata
-# Jest
+# Unit test coverage
 /coverage
 /tasks/temp
 /test-results/

@@ -1,4 +1,46 @@
-import {
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, esModule, returns } from '#test/mock';
+
+mock.module('./util', {
+  cache: true,
+  exports: {
+    getMinValue: mock.fn(),
+    getMaxValue: mock.fn(),
+    selectedStyleFunction: mock.fn(),
+  },
+});
+mock.module('../palettes/selectors', {
+  cache: true,
+  exports: {
+    isActive: mock.fn(),
+    getLookup: mock.fn(),
+  },
+});
+mock.module('ol-mapbox-style', {
+  cache: true,
+  exports: {
+    stylefunction: mock.fn(),
+  },
+});
+mock.module('ol/extent', {
+  cache: true,
+  exports: {
+    containsCoordinate: mock.fn(),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      hexToRGBA: mock.fn(),
+    },
+  }),
+});
+mock.module('immutability-helper', { cache: true, exports: { default: mock.fn((obj) => obj) } });
+
+const {
   getVectorLayers,
   getAllVectorStyles,
   getVectorStyle,
@@ -9,51 +51,17 @@ import {
   getKey,
   clearStyleFunction,
   applyStyle,
-} from './selectors';
-import {
-  getMinValue,
-  getMaxValue,
-} from './util';
-import {
-  isActive as isPaletteActive,
-  getLookup as getPaletteLookup,
-} from '../palettes/selectors';
-import { stylefunction } from 'ol-mapbox-style';
-import util from '../../util/util';
-
-jest.mock('./util', () => ({
-  getMinValue: jest.fn(),
-  getMaxValue: jest.fn(),
-  selectedStyleFunction: jest.fn(),
-}));
-
-jest.mock('../palettes/selectors', () => ({
-  isActive: jest.fn(),
-  getLookup: jest.fn(),
-}));
-
-jest.mock('ol-mapbox-style', () => ({
-  stylefunction: jest.fn(),
-}));
-
-jest.mock('ol/extent', () => ({
-  containsCoordinate: jest.fn(),
-}));
-
-jest.mock('../../util/util', () => ({
-  __esModule: true,
-  default: {
-    hexToRGBA: jest.fn(),
-  },
-}));
-
-jest.mock('immutability-helper', () => jest.fn((obj) => obj));
+} = require('./selectors');
+const { getMinValue, getMaxValue } = require('./util');
+const { isActive: isPaletteActive, getLookup: getPaletteLookup } = require('../palettes/selectors');
+const { stylefunction } = require('ol-mapbox-style');
+const { default: util } = require('../../util/util');
 
 const makeLayer = (overrides = {}) => ({
   isWMS: false,
   getLayers: null,
-  setStyle: jest.fn(),
-  getExtent: jest.fn().mockReturnValue([0, -90, 180, 90]),
+  setStyle: mock.fn(),
+  getExtent: mock.fn(returns([0, -90, 180, 90])),
   ...overrides,
 });
 
@@ -88,7 +96,7 @@ const makeBaseOpts = (overrides = {}) => ({
 
 describe('selectors.js', () => {
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('getVectorLayers', () => {
@@ -96,21 +104,21 @@ describe('selectors.js', () => {
       const vectorLayer = { isVector: true };
       const vectorLayerGroup = {
         wv: { def: { type: 'vector' } },
-        getLayersArray: jest.fn().mockReturnValue([vectorLayer]),
+        getLayersArray: mock.fn(returns([vectorLayer])),
       };
       const nonVectorLayerGroup = { wv: { def: { type: 'wms' } } };
       const state = {
         map: {
           ui: {
             selected: {
-              getLayers: jest.fn().mockReturnValue({
-                getArray: jest.fn().mockReturnValue([vectorLayerGroup, nonVectorLayerGroup]),
-              }),
+              getLayers: mock.fn(returns({
+                getArray: mock.fn(returns([vectorLayerGroup, nonVectorLayerGroup])),
+              })),
             },
           },
         },
       };
-      expect(getVectorLayers(state)).toEqual([vectorLayer]);
+      assert.deepEqual(getVectorLayers(state), [vectorLayer]);
     });
 
     it('should return an empty array when no vector layers exist', () => {
@@ -118,14 +126,14 @@ describe('selectors.js', () => {
         map: {
           ui: {
             selected: {
-              getLayers: jest.fn().mockReturnValue({
-                getArray: jest.fn().mockReturnValue([{ wv: { def: { type: 'wms' } } }]),
-              }),
+              getLayers: mock.fn(returns({
+                getArray: mock.fn(returns([{ wv: { def: { type: 'wms' } } }])),
+              })),
             },
           },
         },
       };
-      expect(getVectorLayers(state)).toEqual([]);
+      assert.deepEqual(getVectorLayers(state), []);
     });
 
     it('should accumulate layers from multiple vector layer groups', () => {
@@ -137,14 +145,14 @@ describe('selectors.js', () => {
         map: {
           ui: {
             selected: {
-              getLayers: jest.fn().mockReturnValue({
-                getArray: jest.fn().mockReturnValue([groupA, groupB]),
-              }),
+              getLayers: mock.fn(returns({
+                getArray: mock.fn(returns([groupA, groupB])),
+              })),
             },
           },
         },
       };
-      expect(getVectorLayers(state)).toEqual([layerA, layerB]);
+      assert.deepEqual(getVectorLayers(state), [layerA, layerB]);
     });
   });
 
@@ -155,7 +163,7 @@ describe('selectors.js', () => {
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
         vectorStyles: { custom: { 'style-1': style } },
       };
-      expect(getAllVectorStyles('layer-1', undefined, state)).toBe(style);
+      assert.equal(getAllVectorStyles('layer-1', undefined, state), style);
     });
 
     it('should throw when the vectorStyle name is not found in custom', () => {
@@ -163,9 +171,7 @@ describe('selectors.js', () => {
         config: { layers: { 'layer-1': { vectorStyle: { id: 'missing' } } } },
         vectorStyles: { custom: {} },
       };
-      expect(() => getAllVectorStyles('layer-1', undefined, state)).toThrow(
-        'missing Is not a rendered vectorStyle',
-      );
+      assert.throws(() => getAllVectorStyles('layer-1', undefined, state), /missing Is not a rendered vectorStyle/);
     });
 
     it('should return a sub-layer by index when vectorStyle has a layers array', () => {
@@ -175,7 +181,7 @@ describe('selectors.js', () => {
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
         vectorStyles: { custom: { 'style-1': style } },
       };
-      expect(getAllVectorStyles('layer-1', 0, state)).toBe(subLayer);
+      assert.equal(getAllVectorStyles('layer-1', 0, state), subLayer);
     });
 
     it('should return the top-level style when index is undefined and no layers array exists', () => {
@@ -184,7 +190,7 @@ describe('selectors.js', () => {
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
         vectorStyles: { custom: { 'style-1': style } },
       };
-      expect(getAllVectorStyles('layer-1', undefined, state)).toBe(style);
+      assert.equal(getAllVectorStyles('layer-1', undefined, state), style);
     });
 
     it('should return the top-level style without descending when layers array is absent for a given index', () => {
@@ -193,7 +199,7 @@ describe('selectors.js', () => {
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
         vectorStyles: { custom: { 'style-1': style } },
       };
-      expect(getAllVectorStyles('layer-1', 0, state)).toBe(style);
+      assert.equal(getAllVectorStyles('layer-1', 0, state), style);
     });
   });
 
@@ -204,7 +210,7 @@ describe('selectors.js', () => {
         vectorStyles: { 'layer-1': { layers: [renderedStyle] }, custom: {} },
         config: { layers: {} },
       };
-      expect(getVectorStyle('layer-1', 0, state)).toBe(renderedStyle);
+      assert.equal(getVectorStyle('layer-1', 0, state), renderedStyle);
     });
 
     it('should fall back to getAllVectorStyles when no rendered style is found', () => {
@@ -213,7 +219,7 @@ describe('selectors.js', () => {
         vectorStyles: { custom: { 'style-1': style } },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getVectorStyle('layer-1', 0, state)).toBe(style);
+      assert.equal(getVectorStyle('layer-1', 0, state), style);
     });
 
     it('should default index to 0 when indexInt is undefined', () => {
@@ -222,7 +228,7 @@ describe('selectors.js', () => {
         vectorStyles: { 'layer-1': { layers: [renderedStyle] }, custom: {} },
         config: { layers: {} },
       };
-      expect(getVectorStyle('layer-1', undefined, state)).toBe(renderedStyle);
+      assert.equal(getVectorStyle('layer-1', undefined, state), renderedStyle);
     });
 
     it('should use the provided index to select the correct rendered layer', () => {
@@ -232,7 +238,7 @@ describe('selectors.js', () => {
         vectorStyles: { 'layer-1': { layers: [style0, style1] }, custom: {} },
         config: { layers: {} },
       };
-      expect(getVectorStyle('layer-1', 1, state)).toBe(style1);
+      assert.equal(getVectorStyle('layer-1', 1, state), style1);
     });
   });
 
@@ -246,33 +252,33 @@ describe('selectors.js', () => {
     });
 
     beforeEach(() => {
-      getMinValue.mockImplementation((v) => v.min);
-      getMaxValue.mockImplementation((v) => v.max);
+      getMinValue.mock.mockImplementation((v) => v.min);
+      getMaxValue.mock.mockImplementation((v) => v.max);
     });
 
     it('should find the index for a matching min value', () => {
       const state = buildState([{ min: 1, max: 10 }, { min: 20, max: 30 }]);
-      expect(findIndex('layer-1', 'min', 20, 0, state)).toBe(1);
+      assert.equal(findIndex('layer-1', 'min', 20, 0, state), 1);
     });
 
     it('should find the index for a matching max value', () => {
       const state = buildState([{ min: 0, max: 10 }, { min: 20, max: 30 }]);
-      expect(findIndex('layer-1', 'max', 10, 0, state)).toBe(0);
+      assert.equal(findIndex('layer-1', 'max', 10, 0, state), 0);
     });
 
     it('should return undefined when no match is found', () => {
       const state = buildState([{ min: 1, max: 10 }]);
-      expect(findIndex('layer-1', 'min', 99, 0, state)).toBeUndefined();
+      assert.equal(findIndex('layer-1', 'min', 99, 0, state), undefined);
     });
 
     it('should default index to 0 when indexInt is not provided', () => {
       const state = buildState([{ min: 5, max: 15 }]);
-      expect(findIndex('layer-1', 'min', 5, undefined, state)).toBe(0);
+      assert.equal(findIndex('layer-1', 'min', 5, undefined, state), 0);
     });
 
     it('should return the first matching index and stop iterating', () => {
       const state = buildState([{ min: 5, max: 10 }, { min: 5, max: 20 }]);
-      expect(findIndex('layer-1', 'min', 5, 0, state)).toBe(0);
+      assert.equal(findIndex('layer-1', 'min', 5, 0, state), 0);
     });
   });
 
@@ -283,15 +289,15 @@ describe('selectors.js', () => {
       const index = 0;
       const palettes = { some: 'palette' };
       const state = { some: 'state' };
-      expect(setRange(layerId, props, index, palettes, state)).toEqual({
+      assert.deepEqual(setRange(layerId, props, index, palettes, state), {
         layerId, props, index, palettes, state,
       });
     });
 
     it('should handle undefined index and palettes', () => {
       const result = setRange('layer-1', {}, undefined, undefined, {});
-      expect(result.index).toBeUndefined();
-      expect(result.palettes).toBeUndefined();
+      assert.equal(result.index, undefined);
+      assert.equal(result.palettes, undefined);
     });
   });
 
@@ -304,7 +310,7 @@ describe('selectors.js', () => {
           active: { 'layer-1': { styleId: 'style-1' } },
         },
       };
-      expect(isActive('layer-1', 'active', state)).toEqual({ styleId: 'style-1' });
+      assert.deepEqual(isActive('layer-1', 'active', state), { styleId: 'style-1' });
     });
 
     it('should return undefined when layer is not in custom', () => {
@@ -312,7 +318,7 @@ describe('selectors.js', () => {
         compare: { activeString: 'active' },
         vectorStyles: { custom: {}, active: {} },
       };
-      expect(isActive('layer-1', 'active', state)).toBeUndefined();
+      assert.equal(isActive('layer-1', 'active', state), undefined);
     });
 
     it('should fall back to compare.activeString when groupObj is falsy', () => {
@@ -323,7 +329,7 @@ describe('selectors.js', () => {
           activeB: { 'layer-1': { styleId: 'style-B' } },
         },
       };
-      expect(isActive('layer-1', null, state)).toEqual({ styleId: 'style-B' });
+      assert.deepEqual(isActive('layer-1', null, state), { styleId: 'style-B' });
     });
 
     it('should return undefined when group entry for layer does not exist', () => {
@@ -334,7 +340,7 @@ describe('selectors.js', () => {
           active: {},
         },
       };
-      expect(isActive('layer-1', 'active', state)).toBeUndefined();
+      assert.equal(isActive('layer-1', 'active', state), undefined);
     });
   });
 
@@ -344,7 +350,7 @@ describe('selectors.js', () => {
         compare: { activeString: 'active' },
         vectorStyles: { custom: {}, active: {} },
       };
-      expect(getKey('layer-1', 'active', state)).toBe('');
+      assert.equal(getKey('layer-1', 'active', state), '');
     });
 
     it('should return a style key when def.custom is set', () => {
@@ -357,7 +363,7 @@ describe('selectors.js', () => {
         },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getKey('layer-1', 'active', state)).toContain('style=palette-1');
+      assert.ok(getKey('layer-1', 'active', state).includes('style=palette-1'));
     });
 
     it('should return a min key when def.min is a non-zero truthy value', () => {
@@ -370,7 +376,7 @@ describe('selectors.js', () => {
         },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getKey('layer-1', 'active', state)).toContain('min=5');
+      assert.ok(getKey('layer-1', 'active', state).includes('min=5'));
     });
 
     it('should return a max key when def.max is set', () => {
@@ -383,7 +389,7 @@ describe('selectors.js', () => {
         },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getKey('layer-1', 'active', state)).toContain('max=100');
+      assert.ok(getKey('layer-1', 'active', state).includes('max=100'));
     });
 
     it('should return comma-joined keys for all matching fields', () => {
@@ -396,7 +402,7 @@ describe('selectors.js', () => {
         },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getKey('layer-1', 'active', state)).toBe('style=palette-1,min=5,max=50');
+      assert.equal(getKey('layer-1', 'active', state), 'style=palette-1,min=5,max=50');
     });
 
     it('should use compare.activeString when group is not provided', () => {
@@ -404,7 +410,7 @@ describe('selectors.js', () => {
         compare: { activeString: 'active' },
         vectorStyles: { custom: {}, active: {} },
       };
-      expect(getKey('layer-1', null, state)).toBe('');
+      assert.equal(getKey('layer-1', null, state), '');
     });
 
     it('should return an empty string when no key fields are present on def', () => {
@@ -417,49 +423,50 @@ describe('selectors.js', () => {
         },
         config: { layers: { 'layer-1': { vectorStyle: { id: 'style-1' } } } },
       };
-      expect(getKey('layer-1', 'active', state)).toBe('');
+      assert.equal(getKey('layer-1', 'active', state), '');
     });
   });
 
   describe('setStyleFunction', () => {
     beforeEach(() => {
-      stylefunction.mockReturnValue(jest.fn());
-      isPaletteActive.mockReturnValue(false);
+      stylefunction.mock.mockImplementation(returns(mock.fn()));
+      isPaletteActive.mock.mockImplementation(() => false);
     });
 
     it('should return undefined when map is not present in state', () => {
       const opts = makeBaseOpts();
       opts.state.map.ui.selected = null;
-      expect(setStyleFunction(opts)).toBeUndefined();
+      assert.equal(setStyleFunction(opts), undefined);
     });
 
     it('should return undefined when layer is null', () => {
-      expect(setStyleFunction(makeBaseOpts({ layer: null }))).toBeUndefined();
+      assert.equal(setStyleFunction(makeBaseOpts({ layer: null })), undefined);
     });
 
     it('should return undefined when layer.isWMS is true', () => {
       const opts = makeBaseOpts({ layer: makeLayer({ isWMS: true }) });
-      expect(setStyleFunction(opts)).toBeUndefined();
+      assert.equal(setStyleFunction(opts), undefined);
     });
 
     it('should return undefined when glStyle is undefined for the resolved styleId', () => {
       const opts = makeBaseOpts({ vectorStyles: {} });
-      expect(setStyleFunction(opts)).toBeUndefined();
+      assert.equal(setStyleFunction(opts), undefined);
     });
 
     it('should call stylefunction and return vectorStyleId on a successful run', () => {
       const opts = makeBaseOpts();
-      expect(setStyleFunction(opts)).toBe('style-1');
-      expect(stylefunction).toHaveBeenCalled();
+      assert.equal(setStyleFunction(opts), 'style-1');
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should use resolutions from opts when provided', () => {
       const opts = makeBaseOpts({ resolutions: [8, 16, 32] });
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        stylefunction,
+        match.anything(),
+        match.anything(),
+        match.anything(),
         [8, 16, 32],
       );
     });
@@ -467,10 +474,11 @@ describe('selectors.js', () => {
     it('should fall back to proj.selected.resolutions when opts.resolutions is absent', () => {
       const opts = makeBaseOpts();
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        stylefunction,
+        match.anything(),
+        match.anything(),
+        match.anything(),
         [1, 2, 4],
       );
     });
@@ -478,23 +486,13 @@ describe('selectors.js', () => {
     it('should use vectorStyleSource as source when provided', () => {
       const opts = makeBaseOpts({ vectorStyleSource: 'custom-source' });
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        'custom-source',
-        expect.anything(),
-      );
+      assertCalledWith(stylefunction, match.anything(), match.anything(), 'custom-source', match.anything());
     });
 
     it('should use layerId as source when vectorStyleSource is not provided', () => {
       const opts = makeBaseOpts();
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        'layer-1',
-        expect.anything(),
-      );
+      assertCalledWith(stylefunction, match.anything(), match.anything(), 'layer-1', match.anything());
     });
 
     it('should use a proj-specific vectorStyle id when available on def', () => {
@@ -502,7 +500,7 @@ describe('selectors.js', () => {
       opts.def.vectorStyle = { id: 'fallback', geographic: { id: 'geo-style' } };
       opts.vectorStyles['geo-style'] = { layers: [{ paint: {} }] };
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalled();
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should apply customDefault style when no customPalette and styleSelection is false', () => {
@@ -510,7 +508,7 @@ describe('selectors.js', () => {
       const opts = makeBaseOpts();
       opts.state.vectorStyles.customDefault = { 'style-1': customDefaultStyle };
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalled();
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should not replace glStyle with customDefault when styleSelection is true', () => {
@@ -518,33 +516,34 @@ describe('selectors.js', () => {
       const opts = makeBaseOpts({ styleSelection: true });
       opts.state.vectorStyles.customDefault = { 'style-1': customDefaultStyle };
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalled();
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should apply a custom palette when customPalette is set and palettes state exists', () => {
       const opts = makeBaseOpts();
       opts.def.custom = 'custom-palette';
       opts.state.palettes = { custom: { 'custom-palette': { colors: ['#ff0000'] } } };
-      util.hexToRGBA.mockReturnValue([255, 0, 0, 1]);
+      util.hexToRGBA.mock.mockImplementation(returns([255, 0, 0, 1]));
       setStyleFunction(opts);
-      expect(util.hexToRGBA).toHaveBeenCalledWith('#ff0000');
+      assertCalledWith(util.hexToRGBA, '#ff0000');
     });
 
     it('should resolve the inner isVector layer when layer has getLayers', () => {
       const innerLayer = { isVector: true };
       const opts = makeBaseOpts({
         layer: makeLayer({
-          getLayers: jest.fn().mockReturnValue({
-            getArray: jest.fn().mockReturnValue([innerLayer]),
-          }),
+          getLayers: mock.fn(returns({
+            getArray: mock.fn(returns([innerLayer])),
+          })),
         }),
       });
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalledWith(
+      assertCalledWith(
+        stylefunction,
         innerLayer,
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+        match.anything(),
+        match.anything(),
+        match.anything(),
       );
     });
 
@@ -552,14 +551,14 @@ describe('selectors.js', () => {
       const opts = makeBaseOpts();
       opts.state.vectorStyles.selected = { 'layer-1': ['feature-1'] };
       setStyleFunction(opts);
-      expect(opts.layer.setStyle).toHaveBeenCalled();
+      assert.ok(opts.layer.setStyle.mock.callCount() > 0);
     });
 
     it('should not call layer.setStyle when selectedFeatures is empty', () => {
       const opts = makeBaseOpts();
       opts.state.vectorStyles.selected = {};
       setStyleFunction(opts);
-      expect(opts.layer.setStyle).not.toHaveBeenCalled();
+      assert.equal(opts.layer.setStyle.mock.callCount(), 0);
     });
 
     it('should not call layer.setStyle when glStyle name is Orbit Tracks even with selected features', () => {
@@ -567,14 +566,14 @@ describe('selectors.js', () => {
       opts.vectorStyles['style-1'] = { name: 'Orbit Tracks', layers: [{ paint: {} }] };
       opts.state.vectorStyles.selected = { 'layer-1': ['feature-1'] };
       setStyleFunction(opts);
-      expect(opts.layer.setStyle).not.toHaveBeenCalled();
+      assert.equal(opts.layer.setStyle.mock.callCount(), 0);
     });
 
     it('should delete glStyle.id before calling stylefunction', () => {
       const opts = makeBaseOpts();
       opts.vectorStyles['style-1'] = { id: 'should-be-deleted', layers: [{ paint: {} }] };
       setStyleFunction(opts);
-      expect(stylefunction).toHaveBeenCalled();
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should apply lookup via getPaletteLookup when isPaletteActive returns true', () => {
@@ -583,38 +582,38 @@ describe('selectors.js', () => {
       opts.vectorStyles['style-1'] = {
         layers: [{ paint: { 'circle-color': [] } }],
       };
-      isPaletteActive.mockReturnValue(true);
-      getPaletteLookup.mockReturnValue({});
+      isPaletteActive.mock.mockImplementation(() => true);
+      getPaletteLookup.mock.mockImplementation(returns({}));
       setStyleFunction(opts);
-      expect(getPaletteLookup).toHaveBeenCalled();
+      assert.ok(getPaletteLookup.mock.callCount() > 0);
     });
 
     it('should handle extentStartX === 180 producing the western acceptable extent', () => {
       const opts = makeBaseOpts({
-        layer: makeLayer({ getExtent: jest.fn().mockReturnValue([180, -90, 360, 90]) }),
+        layer: makeLayer({ getExtent: mock.fn(returns([180, -90, 360, 90])) }),
       });
       opts.state.vectorStyles.selected = { 'layer-1': ['feature-1'] };
       setStyleFunction(opts);
-      expect(opts.layer.setStyle).toHaveBeenCalled();
+      assert.ok(opts.layer.setStyle.mock.callCount() > 0);
     });
 
     it('should handle extentStartX === -250 producing the eastern acceptable extent', () => {
       const opts = makeBaseOpts({
-        layer: makeLayer({ getExtent: jest.fn().mockReturnValue([-250, -90, -110, 90]) }),
+        layer: makeLayer({ getExtent: mock.fn(returns([-250, -90, -110, 90])) }),
       });
       opts.state.vectorStyles.selected = { 'layer-1': ['feature-1'] };
       setStyleFunction(opts);
-      expect(opts.layer.setStyle).toHaveBeenCalled();
+      assert.ok(opts.layer.setStyle.mock.callCount() > 0);
     });
   });
 
   describe('clearStyleFunction', () => {
     beforeEach(() => {
-      stylefunction.mockReturnValue(jest.fn());
+      stylefunction.mock.mockImplementation(returns(mock.fn()));
     });
 
     const makeClearArgs = () => {
-      const mockLayer = { setStyle: jest.fn() };
+      const mockLayer = { setStyle: mock.fn() };
       const def = { id: 'layer-1' };
       const vectorStyleId = 'style-1';
       const vectorStyles = { 'layer-1': { name: 'Some Style', layers: [] } };
@@ -629,11 +628,7 @@ describe('selectors.js', () => {
         def, vectorStyleId, vectorStyles, mockLayer, state,
       } = makeClearArgs();
       clearStyleFunction(def, vectorStyleId, vectorStyles, mockLayer, state);
-      expect(stylefunction).toHaveBeenCalledWith(
-        mockLayer,
-        vectorStyles['layer-1'],
-        vectorStyleId,
-      );
+      assertCalledWith(stylefunction, mockLayer, vectorStyles['layer-1'], vectorStyleId);
     });
 
     it('should not call layer.setStyle for non-Orbit-Tracks layers', () => {
@@ -641,38 +636,34 @@ describe('selectors.js', () => {
         def, vectorStyleId, vectorStyles, mockLayer, state,
       } = makeClearArgs();
       clearStyleFunction(def, vectorStyleId, vectorStyles, mockLayer, state);
-      expect(mockLayer.setStyle).not.toHaveBeenCalled();
+      assert.equal(mockLayer.setStyle.mock.callCount(), 0);
     });
 
     it('should call layer.setStyle for Orbit Tracks layers', () => {
       const { def, vectorStyleId, mockLayer, state } = makeClearArgs();
       const orbitVectorStyles = { 'layer-1': { name: 'Orbit Tracks' } };
       clearStyleFunction(def, vectorStyleId, orbitVectorStyles, mockLayer, state);
-      expect(mockLayer.setStyle).toHaveBeenCalled();
+      assert.ok(mockLayer.setStyle.mock.callCount() > 0);
     });
 
     it('should find and reassign layer from olMap when a matching subLayer exists', () => {
       const { def, vectorStyleId, vectorStyles } = makeClearArgs();
-      const matchingSubLayer = { wv: { id: 'layer-1' }, setStyle: jest.fn() };
+      const matchingSubLayer = { wv: { id: 'layer-1' }, setStyle: mock.fn() };
       const state = {
         legacy: {
           map: {
             ui: {
               selected: {
-                getLayers: jest.fn().mockReturnValue({
-                  getArray: jest.fn().mockReturnValue([matchingSubLayer]),
-                }),
+                getLayers: mock.fn(returns({
+                  getArray: mock.fn(returns([matchingSubLayer])),
+                })),
               },
             },
           },
         },
       };
       clearStyleFunction(def, vectorStyleId, vectorStyles, null, state);
-      expect(stylefunction).toHaveBeenCalledWith(
-        matchingSubLayer,
-        expect.anything(),
-        expect.anything(),
-      );
+      assertCalledWith(stylefunction, matchingSubLayer, match.anything(), match.anything());
     });
 
     it('should not reassign layer when no subLayer id matches', () => {
@@ -683,20 +674,16 @@ describe('selectors.js', () => {
           map: {
             ui: {
               selected: {
-                getLayers: jest.fn().mockReturnValue({
-                  getArray: jest.fn().mockReturnValue([nonMatchingSubLayer]),
-                }),
+                getLayers: mock.fn(returns({
+                  getArray: mock.fn(returns([nonMatchingSubLayer])),
+                })),
               },
             },
           },
         },
       };
       clearStyleFunction(def, vectorStyleId, vectorStyles, mockLayer, state);
-      expect(stylefunction).toHaveBeenCalledWith(
-        mockLayer,
-        expect.anything(),
-        expect.anything(),
-      );
+      assertCalledWith(stylefunction, mockLayer, match.anything(), match.anything());
     });
 
     it('should return an updated vectorStyles object', () => {
@@ -704,14 +691,14 @@ describe('selectors.js', () => {
         def, vectorStyleId, vectorStyles, mockLayer, state,
       } = makeClearArgs();
       const result = clearStyleFunction(def, vectorStyleId, vectorStyles, mockLayer, state);
-      expect(result).toBeDefined();
+      assert.notEqual(result, undefined);
     });
   });
 
   describe('applyStyle', () => {
     beforeEach(() => {
-      stylefunction.mockReturnValue(jest.fn());
-      isPaletteActive.mockReturnValue(false);
+      stylefunction.mock.mockImplementation(returns(mock.fn()));
+      isPaletteActive.mock.mockImplementation(() => false);
     });
 
     const makeApplyState = (vectorStyles = { 'style-1': { layers: [{ paint: {} }] } }) => ({
@@ -734,7 +721,7 @@ describe('selectors.js', () => {
       const state = makeApplyState();
       const options = { group: 'active' };
       applyStyle(def, olVectorLayer, state, options);
-      expect(stylefunction).toHaveBeenCalled();
+      assert.ok(stylefunction.mock.callCount() > 0);
     });
 
     it('should return early when config.vectorStyles is falsy', () => {
@@ -743,7 +730,7 @@ describe('selectors.js', () => {
       const state = makeApplyState(null);
       state.config.vectorStyles = null;
       applyStyle(def, olVectorLayer, state, {});
-      expect(stylefunction).not.toHaveBeenCalled();
+      assert.equal(stylefunction.mock.callCount(), 0);
     });
 
     it('should return early when vectorStyleId is falsy', () => {
@@ -751,7 +738,7 @@ describe('selectors.js', () => {
       const olVectorLayer = makeLayer();
       const state = makeApplyState();
       applyStyle(def, olVectorLayer, state, {});
-      expect(stylefunction).not.toHaveBeenCalled();
+      assert.equal(stylefunction.mock.callCount(), 0);
     });
 
     it('should forward resolutions to setStyleFunction when provided', () => {
@@ -759,10 +746,11 @@ describe('selectors.js', () => {
       const olVectorLayer = makeLayer();
       const state = makeApplyState();
       applyStyle(def, olVectorLayer, state, { group: 'active' }, [2, 4, 8]);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        stylefunction,
+        match.anything(),
+        match.anything(),
+        match.anything(),
         [2, 4, 8],
       );
     });
@@ -772,10 +760,11 @@ describe('selectors.js', () => {
       const olVectorLayer = makeLayer();
       const state = makeApplyState();
       applyStyle(def, olVectorLayer, state, { group: 'active' }, null);
-      expect(stylefunction).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        expect.anything(),
+      assertCalledWith(
+        stylefunction,
+        match.anything(),
+        match.anything(),
+        match.anything(),
         [1, 2, 4],
       );
     });

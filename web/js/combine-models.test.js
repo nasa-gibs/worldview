@@ -1,46 +1,48 @@
-import combineModels from './combine-models';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
 
-jest.mock('./util/util', () => ({
-  events: 'mockEvents',
-}));
+mock.module('./util/util', {
+  cache: true,
+  exports: {
+    events: 'mockEvents',
+  },
+});
+mock.module('./map/model', { cache: true, exports: { default: mock.fn(() => 'mockMapModel') } });
 
-jest.mock('./map/model', () => jest.fn(() => 'mockMapModel'));
-
-import mapModel from './map/model';
+const { default: combineModels } = require('./combine-models');
+const mapModel = require('./map/model');
 
 describe('combineModels', () => {
   const config = { foo: 'bar' };
 
   it('returns a models object', () => {
     const models = combineModels(config);
-    expect(models).toBeDefined();
+    assert.notEqual(models, undefined);
   });
 
   it('includes wv.events from util', () => {
     const models = combineModels(config);
-    expect(models.wv.events).toBe('mockEvents');
+    assert.equal(models.wv.events, 'mockEvents');
   });
 
   it('includes map model', () => {
     const models = combineModels(config);
-    expect(models.map).toBe('mockMapModel');
+    assert.equal(models.map, 'mockMapModel');
   });
 
   it('calls mapModel with models and config', () => {
     combineModels(config);
-    expect(mapModel).toHaveBeenCalledWith(
-      expect.objectContaining({ wv: { events: 'mockEvents' } }),
-      config,
-    );
+    assertCalledWith(mapModel, match.objectContaining({ wv: { events: 'mockEvents' } }), config);
   });
 
   it('passes models reference containing wv to mapModel', () => {
     combineModels(config);
-    expect(mapModel.mock.calls[0][0].wv).toEqual({ events: 'mockEvents' });
+    assert.deepEqual(mapModel.mock.calls[0].arguments[0].wv, { events: 'mockEvents' });
   });
 
   it('passes config to mapModel', () => {
     combineModels(config);
-    expect(mapModel.mock.calls[0][1]).toBe(config);
+    assert.equal(mapModel.mock.calls[0].arguments[1], config);
   });
 });

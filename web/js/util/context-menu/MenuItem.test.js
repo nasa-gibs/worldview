@@ -1,27 +1,38 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import MenuItem from './MenuItem'; // Update path as needed
-import { hideMenu } from './actions';
-import { callIfExists, cssClasses, store } from './helpers';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('./actions', () => ({
-  hideMenu: jest.fn(),
-}));
-
-jest.mock('./helpers', () => ({
-  callIfExists: jest.fn((fn, ...args) => fn && fn(...args)),
-  cssClasses: {
-    menuItem: 'react-contextmenu-item',
-    menuItemDisabled: 'react-contextmenu-item--disabled',
-    menuItemDivider: 'react-contextmenu-item--divider',
-    menuItemSelected: 'react-contextmenu-item--selected',
+mock.module('./actions', {
+  cache: true,
+  exports: {
+    hideMenu: mock.fn(),
   },
-  store: { data: {}, target: null },
-}));
+});
+mock.module('./helpers', {
+  cache: true,
+  exports: {
+    callIfExists: mock.fn((fn, ...args) => fn && fn(...args)),
+    cssClasses: {
+      menuItem: 'react-contextmenu-item',
+      menuItemDisabled: 'react-contextmenu-item--disabled',
+      menuItemDivider: 'react-contextmenu-item--divider',
+      menuItemSelected: 'react-contextmenu-item--selected',
+    },
+    store: { data: {}, target: null },
+  },
+});
+
+const { default: MenuItem } = require('./MenuItem');
+// Update path as needed
+const { hideMenu } = require('./actions');
+const { callIfExists, cssClasses, store } = require('./helpers');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -44,41 +55,41 @@ function clickItem(element, button = 0) {
 // ---------------------------------------------------------------------------
 
 describe('MenuItem rendering', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('renders a div with role="menuitem"', () => {
     const { getByRole } = renderItem();
-    expect(getByRole('menuitem')).toBeTruthy();
+    assert.ok(getByRole('menuitem'));
   });
 
   it('renders children by default', () => {
     const { getByTestId } = renderItem();
-    expect(getByTestId('child')).toBeTruthy();
+    assert.ok(getByTestId('child'));
   });
 
   it('does not render children when divider is true', () => {
     const { queryByTestId } = renderItem({ divider: true });
-    expect(queryByTestId('child')).toBeNull();
+    assert.equal(queryByTestId('child'), null);
   });
 
   it('applies the base menuItem cssClass', () => {
     const { getByRole } = renderItem();
-    expect(getByRole('menuitem').className).toContain(cssClasses.menuItem);
+    assert.ok(getByRole('menuitem').className.includes(cssClasses.menuItem));
   });
 
   it('applies a custom className prop', () => {
     const { getByRole } = renderItem({ className: 'my-custom-class' });
-    expect(getByRole('menuitem').className).toContain('my-custom-class');
+    assert.ok(getByRole('menuitem').className.includes('my-custom-class'));
   });
 
   it('applies attributes.className', () => {
     const { getByRole } = renderItem({ attributes: { className: 'attr-class' } });
-    expect(getByRole('menuitem').className).toContain('attr-class');
+    assert.ok(getByRole('menuitem').className.includes('attr-class'));
   });
 
   it('applies disabled class when disabled is true', () => {
     const { getByRole } = renderItem({ disabled: true });
-    expect(getByRole('menuitem').className).toContain(cssClasses.menuItemDisabled);
+    assert.ok(getByRole('menuitem').className.includes(cssClasses.menuItemDisabled));
   });
 
   it('applies attributes.disabledClassName when disabled', () => {
@@ -86,17 +97,17 @@ describe('MenuItem rendering', () => {
       disabled: true,
       attributes: { disabledClassName: 'custom-disabled' },
     });
-    expect(getByRole('menuitem').className).toContain('custom-disabled');
+    assert.ok(getByRole('menuitem').className.includes('custom-disabled'));
   });
 
   it('does not apply disabled class when disabled is false', () => {
     const { getByRole } = renderItem({ disabled: false });
-    expect(getByRole('menuitem').className).not.toContain(cssClasses.menuItemDisabled);
+    assert.ok(!getByRole('menuitem').className.includes(cssClasses.menuItemDisabled));
   });
 
   it('applies divider class when divider is true', () => {
     const { getByRole } = renderItem({ divider: true });
-    expect(getByRole('menuitem').className).toContain(cssClasses.menuItemDivider);
+    assert.ok(getByRole('menuitem').className.includes(cssClasses.menuItemDivider));
   });
 
   it('applies attributes.dividerClassName when divider', () => {
@@ -104,17 +115,17 @@ describe('MenuItem rendering', () => {
       divider: true,
       attributes: { dividerClassName: 'custom-divider' },
     });
-    expect(getByRole('menuitem').className).toContain('custom-divider');
+    assert.ok(getByRole('menuitem').className.includes('custom-divider'));
   });
 
   it('does not apply divider class when divider is false', () => {
     const { getByRole } = renderItem({ divider: false });
-    expect(getByRole('menuitem').className).not.toContain(cssClasses.menuItemDivider);
+    assert.ok(!getByRole('menuitem').className.includes(cssClasses.menuItemDivider));
   });
 
   it('applies selected class when selected is true', () => {
     const { getByRole } = renderItem({ selected: true });
-    expect(getByRole('menuitem').className).toContain(cssClasses.menuItemSelected);
+    assert.ok(getByRole('menuitem').className.includes(cssClasses.menuItemSelected));
   });
 
   it('applies attributes.selectedClassName when selected', () => {
@@ -122,42 +133,42 @@ describe('MenuItem rendering', () => {
       selected: true,
       attributes: { selectedClassName: 'custom-selected' },
     });
-    expect(getByRole('menuitem').className).toContain('custom-selected');
+    assert.ok(getByRole('menuitem').className.includes('custom-selected'));
   });
 
   it('does not apply selected class when selected is false', () => {
     const { getByRole } = renderItem({ selected: false });
-    expect(getByRole('menuitem').className).not.toContain(cssClasses.menuItemSelected);
+    assert.ok(!getByRole('menuitem').className.includes(cssClasses.menuItemSelected));
   });
 
   it('sets aria-disabled to "true" when disabled', () => {
     const { getByRole } = renderItem({ disabled: true });
-    expect(getByRole('menuitem').getAttribute('aria-disabled')).toBe('true');
+    assert.equal(getByRole('menuitem').getAttribute('aria-disabled'), 'true');
   });
 
   it('sets aria-disabled to "false" when not disabled', () => {
     const { getByRole } = renderItem({ disabled: false });
-    expect(getByRole('menuitem').getAttribute('aria-disabled')).toBe('false');
+    assert.equal(getByRole('menuitem').getAttribute('aria-disabled'), 'false');
   });
 
   it('sets aria-orientation to "horizontal" when divider', () => {
     const { getByRole } = renderItem({ divider: true });
-    expect(getByRole('menuitem').getAttribute('aria-orientation')).toBe('horizontal');
+    assert.equal(getByRole('menuitem').getAttribute('aria-orientation'), 'horizontal');
   });
 
   it('does not set aria-orientation when not a divider', () => {
     const { getByRole } = renderItem({ divider: false });
-    expect(getByRole('menuitem').getAttribute('aria-orientation')).toBeNull();
+    assert.equal(getByRole('menuitem').getAttribute('aria-orientation'), null);
   });
 
   it('passes through extra attributes to the div', () => {
     const { getByRole } = renderItem({ attributes: { 'data-custom': 'value' } });
-    expect(getByRole('menuitem').getAttribute('data-custom')).toBe('value');
+    assert.equal(getByRole('menuitem').getAttribute('data-custom'), 'value');
   });
 
   it('renders null children when children prop is null', () => {
     const { getByRole } = renderItem({ children: null });
-    expect(getByRole('menuitem')).toBeTruthy();
+    assert.ok(getByRole('menuitem'));
   });
 });
 
@@ -166,35 +177,35 @@ describe('MenuItem rendering', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleClick() button guard', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('does not prevent default for left click (button 0)', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick });
     fireEvent.click(getByRole('menuitem'), { button: 0 });
-    expect(onClick).toHaveBeenCalled();
-    expect(hideMenu).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
+    assert.ok(hideMenu.mock.callCount() > 0);
   });
 
   it('calls onClick for middle click (button 1)', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick });
     fireEvent.click(getByRole('menuitem'), { button: 1 });
-    expect(onClick).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
   });
 
   it('calls hideMenu for middle click (button 1)', () => {
     const { getByRole } = renderItem();
     fireEvent.click(getByRole('menuitem'), { button: 1 });
-    expect(hideMenu).toHaveBeenCalled();
+    assert.ok(hideMenu.mock.callCount() > 0);
   });
 
   it('does not call onClick or hideMenu for button > 1 when disabled', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ disabled: true, onClick });
     fireEvent.click(getByRole('menuitem'), { button: 2 });
-    expect(onClick).not.toHaveBeenCalled();
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(onClick.mock.callCount(), 0);
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 });
 
@@ -203,32 +214,32 @@ describe('handleClick() button guard', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleClick() disabled and divider guards', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('does not call onClick when disabled', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ disabled: true, onClick });
     clickItem(getByRole('menuitem'));
-    expect(onClick).not.toHaveBeenCalled();
+    assert.equal(onClick.mock.callCount(), 0);
   });
 
   it('does not call hideMenu when disabled', () => {
     const { getByRole } = renderItem({ disabled: true });
     clickItem(getByRole('menuitem'));
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 
   it('does not call onClick when divider is true', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ divider: true, onClick });
     clickItem(getByRole('menuitem'));
-    expect(onClick).not.toHaveBeenCalled();
+    assert.equal(onClick.mock.callCount(), 0);
   });
 
   it('does not call hideMenu when divider is true', () => {
     const { getByRole } = renderItem({ divider: true });
     clickItem(getByRole('menuitem'));
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 });
 
@@ -237,25 +248,25 @@ describe('handleClick() disabled and divider guards', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleClick() preventClose', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('does not call hideMenu when preventClose is true', () => {
     const { getByRole } = renderItem({ preventClose: true });
     clickItem(getByRole('menuitem'));
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 
   it('still calls onClick when preventClose is true', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ preventClose: true, onClick });
     clickItem(getByRole('menuitem'));
-    expect(onClick).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
   });
 
   it('calls hideMenu when preventClose is false', () => {
     const { getByRole } = renderItem({ preventClose: false });
     clickItem(getByRole('menuitem'));
-    expect(hideMenu).toHaveBeenCalled();
+    assert.ok(hideMenu.mock.callCount() > 0);
   });
 });
 
@@ -265,69 +276,69 @@ describe('handleClick() preventClose', () => {
 
 describe('handleClick() data merging', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     store.data = {};
     store.target = null;
   });
 
   it('passes merged data and store.data to onClick', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     store.data = { storeKey: 'storeValue' };
 
     const { getByRole } = renderItem({ onClick, data: { itemKey: 'itemValue' } });
     clickItem(getByRole('menuitem'));
 
-    const dataArg = onClick.mock.calls[0][1];
-    expect(dataArg.itemKey).toBe('itemValue');
-    expect(dataArg.storeKey).toBe('storeValue');
+    const dataArg = onClick.mock.calls[0].arguments[1];
+    assert.equal(dataArg.itemKey, 'itemValue');
+    assert.equal(dataArg.storeKey, 'storeValue');
   });
 
   it('store.data properties override item data properties with same key', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     store.data = { key: 'fromStore' };
 
     const { getByRole } = renderItem({ onClick, data: { key: 'fromItem' } });
     clickItem(getByRole('menuitem'));
 
-    const dataArg = onClick.mock.calls[0][1];
-    expect(dataArg.key).toBe('fromStore');
+    const dataArg = onClick.mock.calls[0].arguments[1];
+    assert.equal(dataArg.key, 'fromStore');
   });
 
   it('passes store.target as the third argument to onClick', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const mockTarget = document.createElement('div');
     store.target = mockTarget;
 
     const { getByRole } = renderItem({ onClick });
     clickItem(getByRole('menuitem'));
 
-    expect(onClick.mock.calls[0][2]).toBe(mockTarget);
+    assert.equal(onClick.mock.calls[0].arguments[2], mockTarget);
   });
 
   it('passes the click event as the first argument to onClick', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick });
     clickItem(getByRole('menuitem'));
 
-    const eventArg = onClick.mock.calls[0][0];
-    expect(eventArg).toBeTruthy();
-    expect(typeof eventArg.preventDefault).toBe('function');
+    const eventArg = onClick.mock.calls[0].arguments[0];
+    assert.ok(eventArg);
+    assert.equal(typeof eventArg.preventDefault, 'function');
   });
 
   it('works when data prop is an empty object', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick, data: {} });
     clickItem(getByRole('menuitem'));
-    expect(onClick).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
   });
 
   it('works when store.data is empty', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     store.data = {};
     const { getByRole } = renderItem({ onClick, data: { key: 'value' } });
     clickItem(getByRole('menuitem'));
-    const dataArg = onClick.mock.calls[0][1];
-    expect(dataArg.key).toBe('value');
+    const dataArg = onClick.mock.calls[0].arguments[1];
+    assert.equal(dataArg.key, 'value');
   });
 });
 
@@ -336,30 +347,30 @@ describe('handleClick() data merging', () => {
 // ---------------------------------------------------------------------------
 
 describe('mouse event handlers', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls onMouseMove prop when mouse moves over item', () => {
-    const onMouseMove = jest.fn();
+    const onMouseMove = mock.fn();
     const { getByRole } = renderItem({ onMouseMove });
     fireEvent.mouseMove(getByRole('menuitem'));
-    expect(onMouseMove).toHaveBeenCalled();
+    assert.ok(onMouseMove.mock.callCount() > 0);
   });
 
   it('calls onMouseLeave prop when mouse leaves item', () => {
-    const onMouseLeave = jest.fn();
+    const onMouseLeave = mock.fn();
     const { getByRole } = renderItem({ onMouseLeave });
     fireEvent.mouseLeave(getByRole('menuitem'));
-    expect(onMouseLeave).toHaveBeenCalled();
+    assert.ok(onMouseLeave.mock.callCount() > 0);
   });
 
   it('does not throw when default onMouseMove is used', () => {
     const { getByRole } = renderItem();
-    expect(() => fireEvent.mouseMove(getByRole('menuitem'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseMove(getByRole('menuitem')));
   });
 
   it('does not throw when default onMouseLeave is used', () => {
     const { getByRole } = renderItem();
-    expect(() => fireEvent.mouseLeave(getByRole('menuitem'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseLeave(getByRole('menuitem')));
   });
 });
 
@@ -368,46 +379,45 @@ describe('mouse event handlers', () => {
 // ---------------------------------------------------------------------------
 
 describe('touch handler (onTouchEnd)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls onClick on touch end with button 0', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick });
     fireEvent.touchEnd(getByRole('menuitem'), { button: 0 });
-    expect(onClick).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
   });
 
   it('calls hideMenu on touch end by default', () => {
     const { getByRole } = renderItem();
     fireEvent.touchEnd(getByRole('menuitem'), { button: 0 });
-    expect(hideMenu).toHaveBeenCalled();
+    assert.ok(hideMenu.mock.callCount() > 0);
   });
 
   it('does not call onClick on touch end when disabled', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ disabled: true, onClick });
     fireEvent.touchEnd(getByRole('menuitem'), { button: 0 });
-    expect(onClick).not.toHaveBeenCalled();
+    assert.equal(onClick.mock.callCount(), 0);
   });
 
   it('does not call hideMenu on touch end when divider is true', () => {
     const { getByRole } = renderItem({ divider: true });
     fireEvent.touchEnd(getByRole('menuitem'), { button: 0 });
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 
   it('does not call hideMenu on touch end when preventClose is true', () => {
     const { getByRole } = renderItem({ preventClose: true });
     fireEvent.touchEnd(getByRole('menuitem'), { button: 0 });
-    expect(hideMenu).not.toHaveBeenCalled();
+    assert.equal(hideMenu.mock.callCount(), 0);
   });
 
   it('calls preventDefault for touch end with button > 1', () => {
     const { getByRole } = renderItem();
     // button 2 triggers the preventDefault branch
-    expect(() =>
-      fireEvent.touchEnd(getByRole('menuitem'), { button: 2 }),
-    ).not.toThrow();
+    assert.doesNotThrow(() =>
+      fireEvent.touchEnd(getByRole('menuitem'), { button: 2 }));
   });
 });
 
@@ -416,22 +426,17 @@ describe('touch handler (onTouchEnd)', () => {
 // ---------------------------------------------------------------------------
 
 describe('callIfExists integration', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls callIfExists with the onClick prop', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { getByRole } = renderItem({ onClick });
     clickItem(getByRole('menuitem'));
-    expect(callIfExists).toHaveBeenCalledWith(
-      onClick,
-      expect.anything(), // event
-      expect.anything(), // merged data
-      store.target,
-    );
+    assertCalledWith(callIfExists, onClick, match.anything(), match.anything(), store.target);
   });
 
   it('does not throw when onClick prop is not provided (uses default)', () => {
     const { getByRole } = renderItem();
-    expect(() => clickItem(getByRole('menuitem'))).not.toThrow();
+    assert.doesNotThrow(() => clickItem(getByRole('menuitem')));
   });
 });

@@ -1,3 +1,5 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import * as CONSTANTS from './constants';
@@ -22,9 +24,9 @@ test('toggleCompareOnOff dispatches two actions [compare-action-toggle-return-ac
   const secondResponse = store.getActions()[1];
   const thirdResponse = store.getActions()[2];
 
-  expect(firstResponse.type).toEqual(INIT_SECOND_LAYER_GROUP);
-  expect(secondResponse.type).toEqual(INIT_SECOND_DATE);
-  expect(thirdResponse.type).toEqual(CONSTANTS.TOGGLE_ON_OFF);
+  assert.deepEqual(firstResponse.type, INIT_SECOND_LAYER_GROUP);
+  assert.deepEqual(secondResponse.type, INIT_SECOND_DATE);
+  assert.deepEqual(thirdResponse.type, CONSTANTS.TOGGLE_ON_OFF);
 });
 
 test('toggleCompareOnOff with active=true exits compare mode and snapshots layer IDs [compare-action-toggle-exit]', () => {
@@ -42,10 +44,10 @@ test('toggleCompareOnOff with active=true exits compare mode and snapshots layer
   const actions = store.getActions();
   const toggleAction = actions.find((a) => a.type === CONSTANTS.TOGGLE_ON_OFF);
 
-  expect(actions.length).toBe(1);
-  expect(toggleAction).toBeDefined();
-  expect(toggleAction).toHaveProperty('lastExitALayerIds');
-  expect(Array.isArray(toggleAction.lastExitALayerIds)).toBe(true);
+  assert.equal(actions.length, 1);
+  assert.notEqual(toggleAction, undefined);
+  assert.ok('lastExitALayerIds' in toggleAction);
+  assert.equal(Array.isArray(toggleAction.lastExitALayerIds), true);
 });
 
 test('toggleCompareOnOff with bStatesInitiated=true dispatches syncSecondLayerGroup [compare-action-toggle-reentry]', () => {
@@ -66,10 +68,10 @@ test('toggleCompareOnOff with bStatesInitiated=true dispatches syncSecondLayerGr
   const syncAction = actions.find((a) => a.type === SYNC_SECOND_LAYER_GROUP);
   const toggleAction = actions.find((a) => a.type === CONSTANTS.TOGGLE_ON_OFF);
 
-  expect(syncAction).toBeDefined();
-  expect(toggleAction).toBeDefined();
-  expect(actions.find((a) => a.type === INIT_SECOND_LAYER_GROUP)).toBeUndefined();
-  expect(actions.find((a) => a.type === INIT_SECOND_DATE)).toBeUndefined();
+  assert.notEqual(syncAction, undefined);
+  assert.notEqual(toggleAction, undefined);
+  assert.equal(actions.find((a) => a.type === INIT_SECOND_LAYER_GROUP), undefined);
+  assert.equal(actions.find((a) => a.type === INIT_SECOND_DATE), undefined);
 });
 
 test('toggleCompareOnOff with active=false and bStatesInitiated=false does not include lastExitALayerIds in TOGGLE_ON_OFF [compare-action-toggle-no-exit-payload]', () => {
@@ -79,8 +81,8 @@ test('toggleCompareOnOff with active=false and bStatesInitiated=false does not i
   const actions = store.getActions();
   const toggleAction = actions.find((a) => a.type === CONSTANTS.TOGGLE_ON_OFF);
 
-  expect(toggleAction).toBeDefined();
-  expect(toggleAction).not.toHaveProperty('lastExitALayerIds');
+  assert.notEqual(toggleAction, undefined);
+  assert.ok(!('lastExitALayerIds' in toggleAction));
 });
 
 test(
@@ -93,8 +95,8 @@ test(
     const secondResponse = store.getActions()[1];
     const expectedFirst = { type: CLEAR_PRELOAD };
     const expectedSecond = { type: CONSTANTS.CHANGE_STATE };
-    expect(firstResponse).toEqual(expectedFirst);
-    expect(secondResponse).toEqual(expectedSecond);
+    assert.deepEqual(firstResponse, expectedFirst);
+    assert.deepEqual(secondResponse, expectedSecond);
   },
 );
 
@@ -105,12 +107,12 @@ test(
       type: CONSTANTS.CHANGE_VALUE,
       value: 3,
     };
-    expect(setValue(3)).toEqual(expectedAction);
+    assert.deepEqual(setValue(3), expectedAction);
   },
 );
 
 test('setValue handles zero [compare-action-set-value-zero]', () => {
-  expect(setValue(0)).toEqual({ type: CONSTANTS.CHANGE_VALUE, value: 0 });
+  assert.deepEqual(setValue(0), { type: CONSTANTS.CHANGE_VALUE, value: 0 });
 });
 
 test(
@@ -120,10 +122,10 @@ test(
       type: CONSTANTS.CHANGE_MODE,
       mode: 'some-mode',
     };
-    expect(changeMode('some-mode')).toEqual(expectedAction);
+    assert.deepEqual(changeMode('some-mode'), expectedAction);
   },
 );
 
 test('changeMode handles different mode strings [compare-action-change-mode-opacity]', () => {
-  expect(changeMode('opacity')).toEqual({ type: CONSTANTS.CHANGE_MODE, mode: 'opacity' });
+  assert.deepEqual(changeMode('opacity'), { type: CONSTANTS.CHANGE_MODE, mode: 'opacity' });
 });

@@ -1,19 +1,36 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../../modules/vector-styles/util', () => ({
-  isConditional: jest.fn(() => false),
-}));
-jest.mock('../../util/scrollbar', () => {
-  function MockScrollbar({ children }) {
-    return <div data-testid="scrollbar">{children}</div>;
-  }
-  return MockScrollbar;
+mock.module('../../../modules/vector-styles/util', {
+  cache: true,
+  exports: {
+    isConditional: mock.fn(() => false),
+  },
+});
+mock.module('../../util/scrollbar', {
+  cache: true,
+  exports: {
+    default: (() => {
+      function MockScrollbar({ children }) {
+        return <div data-testid="scrollbar">{children}</div>;
+      }
+      return MockScrollbar;
+    })(),
+  },
 });
 
-import VectorStyleSelect from './vector-style';
-import { isConditional } from '../../../modules/vector-styles/util';
+const { default: VectorStyleSelect } = require('./vector-style');
+const { isConditional } = require('../../../modules/vector-styles/util');
 
 const makeLayer = (id = 'fire-layer') => ({
   id,
@@ -29,10 +46,12 @@ const plainLayer = {
   'source-description': 'Fire Points',
   paint: { 'circle-color': '#ff0000' },
 };
+
 const lineLayer = {
   id: 'fire-layer-line',
   paint: { 'line-color': '#00ff00' },
 };
+
 const fillLayer = {
   id: 'fire-layer-fill',
   paint: { 'fill-color': '#0000ff' },
@@ -40,8 +59,8 @@ const fillLayer = {
 
 const defaultProps = {
   activeVectorStyle: 'fire-layer-plain',
-  clearStyle: jest.fn(),
-  setStyle: jest.fn(),
+  clearStyle: mock.fn(),
+  setStyle: mock.fn(),
   groupName: 'active',
   index: 0,
   layer: makeLayer(),
@@ -64,88 +83,88 @@ const renderStyle = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  isConditional.mockReturnValue(false);
+  clearAllMocks();
+  isConditional.mock.mockImplementation(() => false);
 });
 
 describe('VectorStyleSelect', () => {
   describe('layout', () => {
     it('renders the Vector Styles heading', () => {
       renderStyle();
-      expect(screen.getByText('Vector Styles')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Vector Styles'));
     });
 
     it('renders the scrollbar', () => {
       renderStyle();
-      expect(screen.getByTestId('scrollbar')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('scrollbar'));
     });
 
     it('renders a radio input for each unique style layer', () => {
       renderStyle();
-      expect(screen.getAllByRole('radio')).toHaveLength(1);
+      assert.equal(screen.getAllByRole('radio').length, 1);
     });
   });
 
   describe('single-style item rendering', () => {
     it('renders the source-description as the label when present', () => {
       renderStyle();
-      expect(screen.getByText('Fire Points')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Fire Points'));
     });
 
     it('falls back to layer id as label when source-description is absent', () => {
       renderStyle({ vectorStyles: makeVectorStyles([lineLayer]), activeVectorStyle: 'fire-layer-line' });
-      expect(screen.getByText('fire-layer-line')).toBeInTheDocument();
+      assertInDocument(screen.getByText('fire-layer-line'));
     });
 
     it('renders the item with "checked" class when it matches activeVectorStyle', () => {
       renderStyle({ activeVectorStyle: 'fire-layer-plain' });
-      expect(screen.getByRole('radio').closest('.wv-palette-selector-row')).toHaveClass('checked');
+      assertHasClass(screen.getByRole('radio').closest('.wv-palette-selector-row'), 'checked');
     });
 
     it('renders item without "checked" class when id does not match activeVectorStyle', () => {
       renderStyle({ activeVectorStyle: 'other-id' });
-      expect(screen.getByRole('radio').closest('.wv-palette-selector-row')).not.toHaveClass('checked');
+      assertNotHasClass(screen.getByRole('radio').closest('.wv-palette-selector-row'), 'checked');
     });
 
     it('renders using fill-color paint when present', () => {
       renderStyle({ vectorStyles: makeVectorStyles([fillLayer]), activeVectorStyle: 'fire-layer-fill' });
-      expect(screen.getByText('fire-layer-fill')).toBeInTheDocument();
+      assertInDocument(screen.getByText('fire-layer-fill'));
     });
   });
 
   describe('onChangeVectorStyle', () => {
     it('calls setStyle when a non-matching style is selected', () => {
-      jest.useFakeTimers();
-      const setStyle = jest.fn();
+      useFakeTimers();
+      const setStyle = mock.fn();
       renderStyle({ setStyle, activeVectorStyle: 'other-id' });
       fireEvent.click(screen.getByRole('radio'));
-      jest.runAllTimers();
-      expect(setStyle).toHaveBeenCalledWith(defaultProps.layer, 'fire-layer-plain', 'active');
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assertCalledWith(setStyle, defaultProps.layer, 'fire-layer-plain', 'active');
+      mock.timers.reset();
     });
 
     it('calls clearStyle when selected vectorStyleId matches the layer id', () => {
-      jest.useFakeTimers();
-      const clearStyle = jest.fn();
+      useFakeTimers();
+      const clearStyle = mock.fn();
       const layer = makeLayer('fire-layer-plain');
       renderStyle({ clearStyle, layer, activeVectorStyle: 'other' });
       fireEvent.click(screen.getByRole('radio'));
-      jest.runAllTimers();
-      expect(clearStyle).toHaveBeenCalledWith(layer, 'fire-layer-plain', 'active');
-      jest.useRealTimers();
+      mock.timers.runAll();
+      assertCalledWith(clearStyle, layer, 'fire-layer-plain', 'active');
+      mock.timers.reset();
     });
   });
 
   describe('duplicate style deduplication', () => {
     it('renders only unique style layers when duplicates exist', () => {
       renderStyle({ vectorStyles: makeVectorStyles([plainLayer, plainLayer]) });
-      expect(screen.getAllByRole('radio')).toHaveLength(1);
+      assert.equal(screen.getAllByRole('radio').length, 1);
     });
   });
 
   describe('conditional (multi-item) rendering', () => {
     it('renders no radio inputs for conditional styles', () => {
-      isConditional.mockReturnValue(true);
+      isConditional.mock.mockImplementation(() => true);
       const conditionalLayer = {
         id: 'cond-layer',
         paint: {
@@ -157,7 +176,7 @@ describe('VectorStyleSelect', () => {
         },
       };
       renderStyle({ vectorStyles: makeVectorStyles([conditionalLayer]), activeVectorStyle: 'cond-layer' });
-      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByRole('radio'));
     });
   });
 });

@@ -1,27 +1,37 @@
-import {
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
+
+mock.module('../../util/local-storage', {
+  cache: true,
+  exports: {
+    keys: { RECENT_LAYERS: 'RECENT_LAYERS' },
+    getItem: mock.fn(),
+    setItem: mock.fn(),
+    removeItem: mock.fn(),
+    enabled: true,
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    now: mock.fn(),
+  },
+});
+
+const {
   getRecentLayers,
   clearRecentLayers,
   clearSingleRecentLayer,
   updateRecentLayers,
   recentLayerInfo,
-} from './util';
-
-import safeLocalStorage from '../../util/local-storage';
-import util from '../../util/util';
-
-jest.mock('../../util/local-storage', () => ({
-  keys: { RECENT_LAYERS: 'RECENT_LAYERS' },
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  enabled: true,
-}));
-
-jest.mock('../../util/util', () => ({
-  now: jest.fn(),
-}));
+} = require('./util');
+const safeLocalStorage = require('../../util/local-storage');
+const util = require('../../util/util');
 
 const PROJ = 'geographic';
+
 const ALL_PROJECTIONS = ['geographic', 'arctic', 'antarctic'];
 
 function makeLayerEntry(id, count, dateAdded) {
@@ -38,33 +48,33 @@ function makeStoredLayers(overrides = {}) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   safeLocalStorage.enabled = true;
-  util.now.mockReturnValue({ valueOf: () => 1000 });
+  util.now.mock.mockImplementation(returns({ valueOf: () => 1000 }));
 });
 
 describe('recentLayerInfo', () => {
   it('is a non-empty string', () => {
-    expect(typeof recentLayerInfo).toBe('string');
-    expect(recentLayerInfo.length).toBeGreaterThan(0);
+    assert.equal(typeof recentLayerInfo, 'string');
+    assert.ok(recentLayerInfo.length > 0);
   });
 
   it('mentions frequency of use', () => {
-    expect(recentLayerInfo).toMatch(/frequency of use/i);
+    assert.match(recentLayerInfo, /frequency of use/i);
   });
 });
 
 describe('getRecentLayers', () => {
   it('returns empty array when localStorage returns null', () => {
-    safeLocalStorage.getItem.mockReturnValue(null);
+    safeLocalStorage.getItem.mock.mockImplementation(() => null);
     const result = getRecentLayers({}, PROJ);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('returns empty array when proj key does not exist in stored layers', () => {
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify({ arctic: [] }));
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify({ arctic: [] })));
     const result = getRecentLayers({}, PROJ);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('returns mapped layer objects sorted by count descending', () => {
@@ -75,16 +85,16 @@ describe('getRecentLayers', () => {
         makeLayerEntry('layer-c', 1, 600),
       ],
     });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
     const layerConfig = {
       'layer-a': { id: 'layer-a', title: 'Layer A' },
       'layer-b': { id: 'layer-b', title: 'Layer B' },
       'layer-c': { id: 'layer-c', title: 'Layer C' },
     };
     const result = getRecentLayers(layerConfig, PROJ);
-    expect(result[0].id).toBe('layer-b');
-    expect(result[1].id).toBe('layer-a');
-    expect(result[2].id).toBe('layer-c');
+    assert.equal(result[0].id, 'layer-b');
+    assert.equal(result[1].id, 'layer-a');
+    assert.equal(result[2].id, 'layer-c');
   });
 
   it('filters out layers not found in layerConfig', () => {
@@ -94,13 +104,13 @@ describe('getRecentLayers', () => {
         makeLayerEntry('layer-unknown', 3, 400),
       ],
     });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
     const layerConfig = {
       'layer-known': { id: 'layer-known', title: 'Known' },
     };
     const result = getRecentLayers(layerConfig, PROJ);
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('layer-known');
+    assert.equal(result.length, 1);
+    assert.equal(result[0].id, 'layer-known');
   });
 
   it('sorts by dateAdded ascending when counts are equal', () => {
@@ -110,21 +120,21 @@ describe('getRecentLayers', () => {
         makeLayerEntry('layer-older', 3, 200),
       ],
     });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
     const layerConfig = {
       'layer-newer': { id: 'layer-newer' },
       'layer-older': { id: 'layer-older' },
     };
     const result = getRecentLayers(layerConfig, PROJ);
-    expect(result[0].id).toBe('layer-older');
-    expect(result[1].id).toBe('layer-newer');
+    assert.equal(result[0].id, 'layer-older');
+    assert.equal(result[1].id, 'layer-newer');
   });
 });
 
 describe('clearRecentLayers', () => {
   it('calls safeLocalStorage.removeItem with the correct key', () => {
     clearRecentLayers();
-    expect(safeLocalStorage.removeItem).toHaveBeenCalledWith('RECENT_LAYERS');
+    assertCalledWith(safeLocalStorage.removeItem, 'RECENT_LAYERS');
   });
 });
 
@@ -134,7 +144,7 @@ describe('clearSingleRecentLayer', () => {
       geographic: [makeLayerEntry('layer-1', 1, 100), makeLayerEntry('layer-2', 2, 200)],
       arctic: [makeLayerEntry('layer-1', 1, 100)],
     });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
 
     const layer = {
       id: 'layer-1',
@@ -143,22 +153,22 @@ describe('clearSingleRecentLayer', () => {
 
     clearSingleRecentLayer(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
-    expect(saved.geographic.find((l) => l.id === 'layer-1')).toBeUndefined();
-    expect(saved.arctic.find((l) => l.id === 'layer-1')).toBeUndefined();
-    expect(saved.geographic.find((l) => l.id === 'layer-2')).toBeDefined();
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
+    assert.equal(saved.geographic.find((l) => l.id === 'layer-1'), undefined);
+    assert.equal(saved.arctic.find((l) => l.id === 'layer-1'), undefined);
+    assert.notEqual(saved.geographic.find((l) => l.id === 'layer-2'), undefined);
   });
 
   it('handles missing projection keys in storage gracefully', () => {
-    safeLocalStorage.getItem.mockReturnValue(null);
+    safeLocalStorage.getItem.mock.mockImplementation(() => null);
 
     const layer = {
       id: 'layer-1',
       projections: { geographic: {} },
     };
 
-    expect(() => clearSingleRecentLayer(layer, ALL_PROJECTIONS)).not.toThrow();
-    expect(safeLocalStorage.setItem).toHaveBeenCalled();
+    assert.doesNotThrow(() => clearSingleRecentLayer(layer, ALL_PROJECTIONS));
+    assert.ok(safeLocalStorage.setItem.mock.callCount() > 0);
   });
 });
 
@@ -167,38 +177,38 @@ describe('updateRecentLayers', () => {
     safeLocalStorage.enabled = false;
     const layer = { id: 'layer-1', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
-    expect(safeLocalStorage.setItem).not.toHaveBeenCalled();
+    assert.equal(safeLocalStorage.setItem.mock.callCount(), 0);
   });
 
   it('adds a new layer entry with count 1', () => {
     const stored = makeStoredLayers({ geographic: [] });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
-    util.now.mockReturnValue({ valueOf: () => 12345 });
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
+    util.now.mock.mockImplementation(returns({ valueOf: () => 12345 }));
 
     const layer = { id: 'layer-new', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
     const entry = saved.geographic.find((l) => l.id === 'layer-new');
-    expect(entry).toBeDefined();
-    expect(entry.count).toBe(1);
-    expect(entry.dateAdded).toBe(12345);
+    assert.notEqual(entry, undefined);
+    assert.equal(entry.count, 1);
+    assert.equal(entry.dateAdded, 12345);
   });
 
   it('increments count for an existing layer entry', () => {
     const stored = makeStoredLayers({
       geographic: [makeLayerEntry('layer-existing', 3, 500)],
     });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
-    util.now.mockReturnValue({ valueOf: () => 9999 });
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
+    util.now.mock.mockImplementation(returns({ valueOf: () => 9999 }));
 
     const layer = { id: 'layer-existing', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
     const entry = saved.geographic.find((l) => l.id === 'layer-existing');
-    expect(entry.count).toBe(4);
-    expect(entry.dateAdded).toBe(9999);
+    assert.equal(entry.count, 4);
+    assert.equal(entry.dateAdded, 9999);
   });
 
   it('evicts the oldest lowest-count entry when at MAX (20) layers', () => {
@@ -207,52 +217,52 @@ describe('updateRecentLayers', () => {
     layers[1] = makeLayerEntry('layer-1', 1, 100);
 
     const stored = makeStoredLayers({ geographic: layers });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
-    util.now.mockReturnValue({ valueOf: () => 99999 });
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
+    util.now.mock.mockImplementation(returns({ valueOf: () => 99999 }));
 
     const layer = { id: 'layer-new', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
-    expect(saved.geographic).toHaveLength(20);
-    expect(saved.geographic.find((l) => l.id === 'layer-0')).toBeUndefined();
-    expect(saved.geographic.find((l) => l.id === 'layer-new')).toBeDefined();
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
+    assert.equal(saved.geographic.length, 20);
+    assert.equal(saved.geographic.find((l) => l.id === 'layer-0'), undefined);
+    assert.notEqual(saved.geographic.find((l) => l.id === 'layer-new'), undefined);
   });
 
   it('handles null localStorage (initializes from default object) when adding new layer', () => {
-    safeLocalStorage.getItem.mockReturnValue(null);
-    util.now.mockReturnValue({ valueOf: () => 1 });
+    safeLocalStorage.getItem.mock.mockImplementation(() => null);
+    util.now.mock.mockImplementation(returns({ valueOf: () => 1 }));
 
     const layer = { id: 'layer-fresh', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
-    expect(saved.geographic.find((l) => l.id === 'layer-fresh')).toBeDefined();
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
+    assert.notEqual(saved.geographic.find((l) => l.id === 'layer-fresh'), undefined);
   });
 
   it('updates across multiple projections', () => {
     const stored = makeStoredLayers({ geographic: [], arctic: [] });
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(stored));
-    util.now.mockReturnValue({ valueOf: () => 777 });
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(stored)));
+    util.now.mock.mockImplementation(returns({ valueOf: () => 777 }));
 
     const layer = { id: 'multi-proj-layer', projections: { geographic: {}, arctic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
-    expect(saved.geographic.find((l) => l.id === 'multi-proj-layer')).toBeDefined();
-    expect(saved.arctic.find((l) => l.id === 'multi-proj-layer')).toBeDefined();
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
+    assert.notEqual(saved.geographic.find((l) => l.id === 'multi-proj-layer'), undefined);
+    assert.notEqual(saved.arctic.find((l) => l.id === 'multi-proj-layer'), undefined);
   });
 
   it('adds missing projection keys when stored object is incomplete', () => {
     const incomplete = { geographic: [] };
-    safeLocalStorage.getItem.mockReturnValue(JSON.stringify(incomplete));
-    util.now.mockReturnValue({ valueOf: () => 1 });
+    safeLocalStorage.getItem.mock.mockImplementation(returns(JSON.stringify(incomplete)));
+    util.now.mock.mockImplementation(returns({ valueOf: () => 1 }));
 
     const layer = { id: 'layer-x', projections: { geographic: {} } };
     updateRecentLayers(layer, ALL_PROJECTIONS);
 
-    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0][1]);
-    expect(saved.arctic).toBeDefined();
-    expect(saved.antarctic).toBeDefined();
+    const saved = JSON.parse(safeLocalStorage.setItem.mock.calls[0].arguments[1]);
+    assert.notEqual(saved.arctic, undefined);
+    assert.notEqual(saved.antarctic, undefined);
   });
 });

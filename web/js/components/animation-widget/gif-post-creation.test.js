@@ -1,60 +1,83 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, before, after, beforeEach, mock } from 'node:test';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import GifResults from './gif-post-creation';
-import FileSaver from 'file-saver';
-import googleTagManager from 'googleTagManager';
 
-jest.mock('file-saver', () => ({
-  saveAs: jest.fn(),
-}));
-
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
-
-jest.mock('util', () => ({
-  format: jest.fn().mockImplementation((fmt, start, end) => `nasa-worldview-${start}-to-${end}.gif`),
-}));
-
-jest.mock('lodash/capitalize', () => jest.fn((str) => str.charAt(0).toUpperCase() + str.slice(1)));
-
-jest.mock('../util/monospace-date', () => {
-  return function MockMonospaceDate({ date }) {
-    return <span data-testid={`date-${date}`}>{date}</span>;
-  };
+mock.module('file-saver', {
+  cache: true,
+  exports: {
+    saveAs: mock.fn(),
+  },
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+mock.module('util', {
+  cache: true,
+  exports: {
+    format: mock.fn((fmt, start, end) => `nasa-worldview-${start}-to-${end}.gif`),
+  },
+});
+mock.module('lodash/capitalize', {
+  cache: true,
+  exports: { default: mock.fn((str) => str.charAt(0).toUpperCase() + str.slice(1)) },
+});
+mock.module('../util/monospace-date', {
+  cache: true,
+  exports: {
+    default: (() => {
+      return function MockMonospaceDate({ date }) {
+        return <span data-testid={`date-${date}`}>{date}</span>;
+      };
+    })(),
+  },
+});
+mock.module('../util/button', {
+  cache: true,
+  exports: {
+    default: (() => {
+      return function MockButton({ text, onClick }) {
+        return (
+          <button data-testid="download-button" onClick={onClick}>
+            {text}
+          </button>
+        );
+      };
+    })(),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Modal: ({ children, style, className }) => <div data-testid="modal" className={className} style={style}>{children}</div>,
+    ModalHeader: ({ children }) => <div data-testid="modal-header">{children}</div>,
+    ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
+  },
 });
 
-jest.mock('../util/button', () => {
-  return function MockButton({ text, onClick }) {
-    return (
-      <button data-testid="download-button" onClick={onClick}>
-        {text}
-      </button>
-    );
-  };
-});
-
-jest.mock('reactstrap', () => ({
-  Modal: ({ children, style, className }) => <div data-testid="modal" className={className} style={style}>{children}</div>,
-  ModalHeader: ({ children }) => <div data-testid="modal-header">{children}</div>,
-  ModalBody: ({ children }) => <div data-testid="modal-body">{children}</div>,
-}));
+const { default: GifResults } = require('./gif-post-creation');
+const FileSaver = require('file-saver');
+const googleTagManager = require('googleTagManager');
 
 describe('GifResults Component', () => {
   let defaultProps;
 
-  beforeAll(() => {
-    global.URL.createObjectURL = jest.fn(() => 'mock-blob-url');
+  before(() => {
+    global.URL.createObjectURL = mock.fn(() => 'mock-blob-url');
   });
 
-  afterAll(() => {
-    global.URL.createObjectURL.mockRestore();
+  after(() => {
+    global.URL.createObjectURL.mock.restore();
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
 
     defaultProps = {
       speed: 10,
@@ -65,7 +88,7 @@ describe('GifResults Component', () => {
       boundaries: { x: 0, y: 0, x2: 1000, y2: 800 },
       screenWidth: 1920,
       screenHeight: 1080,
-      onClose: jest.fn(),
+      onClose: mock.fn(),
       closeBtn: <button>Close</button>,
     };
   });
@@ -73,20 +96,20 @@ describe('GifResults Component', () => {
   it('renders correctly with calculated styles and dimensions', () => {
     const { container } = render(<GifResults {...defaultProps} />);
 
-    expect(screen.getByTestId('modal')).toBeInTheDocument();
-    expect(screen.getByTestId('modal-header')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('modal'));
+    assertInDocument(screen.getByTestId('modal-header'));
 
     const img = container.querySelector('img');
-    expect(img).toHaveAttribute('src', 'mock-blob-url');
-    expect(img).toHaveAttribute('width', '1000');
-    expect(img).toHaveAttribute('height', '800');
+    assertHasAttribute(img, 'src', 'mock-blob-url');
+    assertHasAttribute(img, 'width', '1000');
+    assertHasAttribute(img, 'height', '800');
 
-    expect(screen.getByText('15 MB')).toBeInTheDocument();
-    expect(screen.getByText('10 fps')).toBeInTheDocument();
-    expect(screen.getByText('Days')).toBeInTheDocument();
+    assertInDocument(screen.getByText('15 MB'));
+    assertInDocument(screen.getByText('10 fps'));
+    assertInDocument(screen.getByText('Days'));
 
-    expect(screen.getByTestId('date-2026-05-01')).toBeInTheDocument();
-    expect(screen.getByTestId('date-2026-05-20')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('date-2026-05-01'));
+    assertInDocument(screen.getByTestId('date-2026-05-20'));
   });
 
   it('restricts image dimensions based on screen size', () => {
@@ -99,8 +122,8 @@ describe('GifResults Component', () => {
     const { container } = render(<GifResults {...smallScreenProps} />);
 
     const img = container.querySelector('img');
-    expect(img).toHaveAttribute('width', '802');
-    expect(img).toHaveAttribute('height', '680');
+    assertHasAttribute(img, 'width', '802');
+    assertHasAttribute(img, 'height', '680');
   });
 
   it('triggers download and pushes googleTagManager event for medium size', () => {
@@ -109,9 +132,9 @@ describe('GifResults Component', () => {
     const downloadBtn = screen.getByTestId('download-button');
     fireEvent.click(downloadBtn);
 
-    expect(FileSaver.saveAs).toHaveBeenCalledWith(defaultProps.gifObject.blob, 'nasa-worldview-2026-05-01-to-2026-05-20.gif');
+    assertCalledWith(FileSaver.saveAs, defaultProps.gifObject.blob, 'nasa-worldview-2026-05-01-to-2026-05-20.gif');
 
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+    assertCalledWith(googleTagManager.pushEvent, {
       event: 'GIF_download',
       GIF: {
         downloadSize: '5MB-25MB',
@@ -131,11 +154,9 @@ describe('GifResults Component', () => {
 
     fireEvent.click(screen.getByTestId('download-button'));
 
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        GIF: expect.objectContaining({ downloadSize: '<5MB' }),
-      }),
-    );
+    assertCalledWith(googleTagManager.pushEvent, match.objectContaining({
+      GIF: match.objectContaining({ downloadSize: '<5MB' }),
+    }));
   });
 
   it('pushes googleTagManager event with size range >25MB', () => {
@@ -148,10 +169,8 @@ describe('GifResults Component', () => {
 
     fireEvent.click(screen.getByTestId('download-button'));
 
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        GIF: expect.objectContaining({ downloadSize: '>25MB' }),
-      }),
-    );
+    assertCalledWith(googleTagManager.pushEvent, match.objectContaining({
+      GIF: match.objectContaining({ downloadSize: '>25MB' }),
+    }));
   });
 });

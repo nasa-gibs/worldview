@@ -1,69 +1,93 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, assertNotCalledWith, match } from '#test/assert';
+import {
+  clearAllMocks,
+  mockImplementationOnce,
+  rejects,
+  resolves,
+  returns,
+  useFakeTimers,
+} from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import TileMeasurement from './tile-measurement';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../../modules/date/actions', () => ({
-  selectDate: jest.fn((date) => ({ type: 'SELECT_DATE', date })),
-}));
-
-jest.mock('../../../../modules/ui/actions', () => ({
-  setEICMeasurementComplete: jest.fn(() => ({ type: 'SET_EIC_MEASUREMENT_COMPLETE' })),
-  setEICMeasurementAborted: jest.fn(() => ({ type: 'SET_EIC_MEASUREMENT_ABORTED' })),
-  toggleStaticMap: jest.fn((isActive) => ({ type: 'TOGGLE_STATIC_MAP', isActive })),
-}));
-
-jest.mock('../../../../modules/layers/actions', () => ({
-  toggleGroupVisibility: jest.fn((ids, visible) => ({ type: 'TOGGLE_GROUP_VISIBILITY', ids, visible })),
-}));
-
-jest.mock('../../../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => []),
-}));
-
-jest.mock('./utils/date-util', () => ({
-  getDates: jest.fn(() => ['2024-06-15', '2024-06-14', '2024-06-13']),
-}));
-
-jest.mock('./utils/image-api-request', () => jest.fn());
-jest.mock('./utils/calculate-pixels', () => jest.fn());
-
-jest.mock('./utils/layer-data-eic', () => ({
-  layersToMeasure: ['MODIS_Terra_CorrectedReflectance_TrueColor'],
-  layerPixelData: {
-    MODIS_Terra_CorrectedReflectance_TrueColor: { threshold: 0.70 },
+mock.module('../../../../modules/date/actions', {
+  cache: true,
+  exports: {
+    selectDate: mock.fn((date) => ({ type: 'SELECT_DATE', date })),
   },
-  bestDates: {
-    MODIS_Terra_CorrectedReflectance_TrueColor: { date: '2023-10-29' },
+});
+mock.module('../../../../modules/ui/actions', {
+  cache: true,
+  exports: {
+    setEICMeasurementComplete: mock.fn(() => ({ type: 'SET_EIC_MEASUREMENT_COMPLETE' })),
+    setEICMeasurementAborted: mock.fn(() => ({ type: 'SET_EIC_MEASUREMENT_ABORTED' })),
+    toggleStaticMap: mock.fn((isActive) => ({ type: 'TOGGLE_STATIC_MAP', isActive })),
   },
-}));
+});
+mock.module('../../../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    toggleGroupVisibility: mock.fn((ids, visible) => ({ type: 'TOGGLE_GROUP_VISIBILITY', ids, visible })),
+  },
+});
+mock.module('../../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => []),
+  },
+});
+mock.module('./utils/date-util', {
+  cache: true,
+  exports: {
+    getDates: mock.fn(() => ['2024-06-15', '2024-06-14', '2024-06-13']),
+  },
+});
+mock.module('./utils/image-api-request', { cache: true, exports: { default: mock.fn() } });
+mock.module('./utils/calculate-pixels', { cache: true, exports: { default: mock.fn() } });
+mock.module('./utils/layer-data-eic', {
+  cache: true,
+  exports: {
+    layersToMeasure: ['MODIS_Terra_CorrectedReflectance_TrueColor'],
+    layerPixelData: {
+      MODIS_Terra_CorrectedReflectance_TrueColor: { threshold: 0.70 },
+    },
+    bestDates: {
+      MODIS_Terra_CorrectedReflectance_TrueColor: { date: '2023-10-29' },
+    },
+  },
+});
+mock.module('./utils/verify-map-tiles', { cache: true, exports: { default: mock.fn() } });
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transformExtent: mock.fn((extent) => extent),
+  },
+});
 
-jest.mock('./utils/verify-map-tiles', () => jest.fn());
-
-jest.mock('ol/proj', () => ({
-  transformExtent: jest.fn((extent) => extent),
-}));
-
-import { getActiveLayers } from '../../../../modules/layers/selectors';
-import { getDates } from './utils/date-util';
-import fetchWMSImage from './utils/image-api-request';
-import calculatePixels from './utils/calculate-pixels';
-import countTilesForSpecifiedLayers from './utils/verify-map-tiles';
+const { default: TileMeasurement } = require('./tile-measurement');
+const { getActiveLayers } = require('../../../../modules/layers/selectors');
+const { getDates } = require('./utils/date-util');
+const fetchWMSImage = require('./utils/image-api-request');
+const calculatePixels = require('./utils/calculate-pixels');
+const countTilesForSpecifiedLayers = require('./utils/verify-map-tiles');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const mockStore = configureMockStore();
 
 const mockView = {
-  calculateExtent: jest.fn(() => [-180, -90, 180, 90]),
-  getSize: jest.fn(() => [800, 600]),
+  calculateExtent: mock.fn(() => [-180, -90, 180, 90]),
+  getSize: mock.fn(() => [800, 600]),
 };
 
 const mockSelected = {
-  getView: jest.fn(() => mockView),
-  getSize: jest.fn(() => [800, 600]),
+  getView: mock.fn(() => mockView),
+  getSize: mock.fn(() => [800, 600]),
 };
 
 const mockUi = { selected: mockSelected };
@@ -116,22 +140,22 @@ function renderComponent(store, ui = mockUi) {
 
 describe('TileMeasurement', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    clearAllMocks();
+    useFakeTimers();
+    mock.method(console, 'log', () => {});
+    mock.method(console, 'error', () => {});
 
-    getActiveLayers.mockReturnValue(mockActiveLayers);
-    getDates.mockReturnValue(['2024-06-15', '2024-06-14', '2024-06-13']);
-    fetchWMSImage.mockResolvedValue('blob:mock-url');
-    calculatePixels.mockResolvedValue(0.3);
-    countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult());
+    getActiveLayers.mock.mockImplementation(returns(mockActiveLayers));
+    getDates.mock.mockImplementation(returns(['2024-06-15', '2024-06-14', '2024-06-13']));
+    fetchWMSImage.mock.mockImplementation(resolves('blob:mock-url'));
+    calculatePixels.mock.mockImplementation(resolves(0.3));
+    countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult()));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    console.log.mockRestore();
-    console.error.mockRestore();
+    mock.timers.reset();
+    console.log.mock.restore();
+    console.error.mock.restore();
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -139,7 +163,7 @@ describe('TileMeasurement', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderComponent();
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -149,52 +173,52 @@ describe('TileMeasurement', () => {
     it('does NOT call calculateMeasurements when eic is falsy', async () => {
       const store = buildStore({ ui: { eic: '', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).not.toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.equal(fetchWMSImage.mock.callCount(), 0);
     });
 
     it('does NOT call calculateMeasurements when ui.selected is null', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store, { selected: null });
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).not.toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.equal(fetchWMSImage.mock.callCount(), 0);
     });
 
     it('does NOT call calculateMeasurements when activeLayers is falsy', async () => {
-      getActiveLayers.mockReturnValue(null);
+      getActiveLayers.mock.mockImplementation(() => null);
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).not.toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.equal(fetchWMSImage.mock.callCount(), 0);
     });
 
     it('does NOT call calculateMeasurements when both eicLegacy is false AND scenario is set', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: 'some-scenario' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).not.toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.equal(fetchWMSImage.mock.callCount(), 0);
     });
 
     it('calls calculateMeasurements when eicLegacy is true (regardless of scenario)', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: true, scenario: 'some-scenario' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.ok(fetchWMSImage.mock.callCount() > 0);
     });
 
     it('calls calculateMeasurements when scenario is empty string', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.ok(fetchWMSImage.mock.callCount() > 0);
     });
 
     it('only triggers calculateMeasurements once (measurementsStarted guard)', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).toHaveBeenCalledTimes(1);
+      await act(async () => { mock.timers.runAll(); });
+      await act(async () => { mock.timers.runAll(); });
+      assert.equal(fetchWMSImage.mock.callCount(), 1);
     });
   });
 
@@ -204,58 +228,46 @@ describe('TileMeasurement', () => {
     it('logs layer count when matching layers are found', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('EIC layer(s) found to measure'),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.log, match.stringContaining('EIC layer(s) found to measure'));
     });
 
     it('aborts and calls verifyTilesAndHandleErrors when no matching layers found', async () => {
-      getActiveLayers.mockReturnValue([{ id: 'NON_MATCHING_LAYER', period: 'daily' }]);
+      getActiveLayers.mock.mockImplementation(returns([{ id: 'NON_MATCHING_LAYER', period: 'daily' }]));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.error).toHaveBeenCalledWith(
-        'No layers found to be measured... Aborting...',
-      );
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.error, 'No layers found to be measured... Aborting...');
+      assert.ok(countTilesForSpecifiedLayers.mock.callCount() > 0);
     });
 
     it('filters layers by layersToMeasure', async () => {
-      getActiveLayers.mockReturnValue([
+      getActiveLayers.mock.mockImplementation(returns([
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor', period: 'daily' },
         { id: 'NON_EIC_LAYER', period: 'daily' },
-      ]);
+      ]));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).toHaveBeenCalledWith(
-        'MODIS_Terra_CorrectedReflectance_TrueColor',
-        expect.any(String),
-        expect.anything(),
-      );
-      expect(fetchWMSImage).not.toHaveBeenCalledWith(
-        'NON_EIC_LAYER',
-        expect.any(String),
-        expect.anything(),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(fetchWMSImage, 'MODIS_Terra_CorrectedReflectance_TrueColor', match.any(String), match.anything());
+      assertNotCalledWith(fetchWMSImage, 'NON_EIC_LAYER', match.any(String), match.anything());
     });
 
     it('uses "subdaily" period when any layer is subdaily', async () => {
-      getActiveLayers.mockReturnValue([
+      getActiveLayers.mock.mockImplementation(returns([
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor', period: 'subdaily' },
-      ]);
+      ]));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(getDates).toHaveBeenCalledWith(expect.anything(), 'subdaily');
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(getDates, match.anything(), 'subdaily');
     });
 
     it('uses "daily" period when no layers are subdaily', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(getDates).toHaveBeenCalledWith(expect.anything(), 'daily');
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(getDates, match.anything(), 'daily');
     });
   });
 
@@ -263,12 +275,12 @@ describe('TileMeasurement', () => {
 
   describe('findDateRange', () => {
     it('aborts when getDates returns falsy', async () => {
-      getDates.mockReturnValue(null);
+      getDates.mock.mockImplementation(() => null);
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.error).toHaveBeenCalledWith('No date range found... Aborting..');
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.error, 'No date range found... Aborting..');
+      assert.ok(countTilesForSpecifiedLayers.mock.callCount() > 0);
     });
 
     it('calls getDates with realTime from the store', async () => {
@@ -278,8 +290,8 @@ describe('TileMeasurement', () => {
         date: { appNow },
       });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(getDates).toHaveBeenCalledWith(appNow, expect.any(String));
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(getDates, appNow, match.any(String));
     });
   });
 
@@ -289,91 +301,71 @@ describe('TileMeasurement', () => {
     it('calls fetchWMSImage for each date until threshold is satisfied', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(fetchWMSImage).toHaveBeenCalledWith(
-        'MODIS_Terra_CorrectedReflectance_TrueColor',
-        '2024-06-15',
-        expect.anything(),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(fetchWMSImage, 'MODIS_Terra_CorrectedReflectance_TrueColor', '2024-06-15', match.anything());
     });
 
     it('dispatches SELECT_DATE with the full imagery date found', async () => {
-      calculatePixels.mockResolvedValue(0.3);
+      calculatePixels.mock.mockImplementation(resolves(0.3));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SELECT_DATE' }),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SELECT_DATE' }));
     });
 
     it('logs when a layer is BELOW the threshold', async () => {
-      calculatePixels.mockResolvedValue(0.3);
+      calculatePixels.mock.mockImplementation(resolves(0.3));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('BELOW the threshold'),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.log, match.stringContaining('BELOW the threshold'));
     });
 
     it('logs when a layer is BREAKING the threshold', async () => {
-      calculatePixels.mockResolvedValue(0.9);
-      getDates.mockReturnValue(['2024-06-15']);
+      calculatePixels.mock.mockImplementation(resolves(0.9));
+      getDates.mock.mockImplementation(returns(['2024-06-15']));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('BREAKING the threshold'),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.log, match.stringContaining('BREAKING the threshold'));
     });
 
     it('logs when all layers meet threshold for a date', async () => {
-      calculatePixels.mockResolvedValue(0.3);
+      calculatePixels.mock.mockImplementation(resolves(0.3));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('All layers meet thresholds'),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.log, match.stringContaining('All layers meet thresholds'));
     });
 
     it('returns the best date when fetchWMSImage throws', async () => {
-      fetchWMSImage.mockRejectedValue(new Error('WMS error'));
+      fetchWMSImage.mock.mockImplementation(rejects(new Error('WMS error')));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.error).toHaveBeenCalledWith(
-        expect.stringContaining('No WMS image tile available'),
-        expect.any(Error),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.error, match.stringContaining('No WMS image tile available'), match.any(Error));
     });
 
     it('falls back to best date when no date satisfies threshold', async () => {
-      calculatePixels.mockResolvedValue(0.9);
-      getDates.mockReturnValue(['2024-06-15']);
+      calculatePixels.mock.mockImplementation(resolves(0.9));
+      getDates.mock.mockImplementation(returns(['2024-06-15']));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
+      await act(async () => { mock.timers.runAll(); });
       const selectAction = store.getActions().find((a) => a.type === 'SELECT_DATE');
-      expect(selectAction).toBeDefined();
+      assert.notEqual(selectAction, undefined);
     });
 
     it('logs error when no best date exists for any layer', async () => {
-      calculatePixels.mockResolvedValue(0.9);
-      getDates.mockReturnValue(['2024-06-15']);
-      getActiveLayers.mockReturnValue([
+      calculatePixels.mock.mockImplementation(resolves(0.9));
+      getDates.mock.mockImplementation(returns(['2024-06-15']));
+      getActiveLayers.mock.mockImplementation(returns([
         { id: 'VIIRS_SNPP_NDVI_8Day', period: 'daily' },
-      ]);
-      jest.mock('./utils/layer-data-eic', () => ({
-        layersToMeasure: ['VIIRS_SNPP_NDVI_8Day'],
-        layerPixelData: { VIIRS_SNPP_NDVI_8Day: { threshold: 0.70 } },
-        bestDates: {},
-      }));
+      ]));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.error).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.ok(console.error.mock.callCount() > 0);
     });
   });
 
@@ -381,26 +373,26 @@ describe('TileMeasurement', () => {
 
   describe('updateDate', () => {
     it('dispatches SELECT_DATE with a daily date parsed as local noon', async () => {
-      calculatePixels.mockResolvedValue(0.3);
-      getDates.mockReturnValue(['2024-06-15']);
+      calculatePixels.mock.mockImplementation(resolves(0.3));
+      getDates.mock.mockImplementation(returns(['2024-06-15']));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
+      await act(async () => { mock.timers.runAll(); });
       const action = store.getActions().find((a) => a.type === 'SELECT_DATE');
-      expect(action.date).toEqual(new Date(2024, 5, 15, 12, 0, 0));
+      assert.deepEqual(action.date, new Date(2024, 5, 15, 12, 0, 0));
     });
 
     it('dispatches SELECT_DATE with a subdaily ISO date as UTC', async () => {
-      getActiveLayers.mockReturnValue([
+      getActiveLayers.mock.mockImplementation(returns([
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor', period: 'subdaily' },
-      ]);
-      getDates.mockReturnValue(['2024-06-15T14:30:00.000Z']);
-      calculatePixels.mockResolvedValue(0.3);
+      ]));
+      getDates.mock.mockImplementation(returns(['2024-06-15T14:30:00.000Z']));
+      calculatePixels.mock.mockImplementation(resolves(0.3));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
+      await act(async () => { mock.timers.runAll(); });
       const action = store.getActions().find((a) => a.type === 'SELECT_DATE');
-      expect(action.date).toEqual(new Date(Date.UTC(2024, 5, 15, 14, 30, 0)));
+      assert.deepEqual(action.date, new Date(Date.UTC(2024, 5, 15, 14, 30, 0)));
     });
   });
 
@@ -408,24 +400,22 @@ describe('TileMeasurement', () => {
 
   describe('calculateMeasurements: bestDate branch', () => {
     it('uses best date and calls verifyTiles when fullImageryDate equals bestDate', async () => {
-      calculatePixels.mockResolvedValue(0.9);
-      getDates.mockReturnValue(['2023-10-29']);
+      calculatePixels.mock.mockImplementation(resolves(0.9));
+      getDates.mock.mockImplementation(returns(['2023-10-29']));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SELECT_DATE' }),
-      );
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SELECT_DATE' }));
+      assert.ok(countTilesForSpecifiedLayers.mock.callCount() > 0);
     });
 
     it('uses best date when fullImageryDate is null/undefined', async () => {
-      fetchWMSImage.mockRejectedValue(new Error('fail'));
-      getDates.mockReturnValue(['2024-06-15']);
+      fetchWMSImage.mock.mockImplementation(rejects(new Error('fail')));
+      getDates.mock.mockImplementation(returns(['2024-06-15']));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.ok(countTilesForSpecifiedLayers.mock.callCount() > 0);
     });
   });
 
@@ -435,150 +425,143 @@ describe('TileMeasurement', () => {
     it('calls countTilesForSpecifiedLayers', async () => {
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalled();
+      await act(async () => { mock.timers.runAll(); });
+      assert.ok(countTilesForSpecifiedLayers.mock.callCount() > 0);
     });
 
     it('dispatches SET_EIC_MEASUREMENT_COMPLETE when eic is "da" and not aborted', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult());
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult()));
       const store = buildStore({ ui: { eic: 'da', eicLegacy: true, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }));
     });
 
     it('dispatches SET_EIC_MEASUREMENT_COMPLETE when eic is "sa" and not aborted', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult());
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult()));
       const store = buildStore({ ui: { eic: 'sa', eicLegacy: true, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }));
     });
 
     it('dispatches SET_EIC_MEASUREMENT_COMPLETE when tiles are loaded and not aborted', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult(
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult(
         { totalLoadedTileCount: 4 },
-      ));
+      )));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_EIC_MEASUREMENT_COMPLETE' }));
     });
 
     it('dispatches SET_EIC_MEASUREMENT_ABORTED when tiles loaded but abort is true', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult(
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult(
         { totalLoadedTileCount: 0 },
-      ));
+      )));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
       await act(async () => {
         await Promise.resolve();
-        jest.runAllTicks();
+        await new Promise(process.nextTick);
       });
 
       await act(async () => {
         for (let i = 0; i < 11; i += 1) {
-          jest.advanceTimersByTime(1000);
+          mock.timers.tick(1000);
           await Promise.resolve();
         }
       });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'SET_EIC_MEASUREMENT_ABORTED' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'SET_EIC_MEASUREMENT_ABORTED' }));
     });
 
     it('dispatches TOGGLE_STATIC_MAP(true) when no tiles found and aborted', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult(
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult(
         { totalLoadedTileCount: 0 },
-      ));
+      )));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
       await act(async () => {
         await Promise.resolve();
-        jest.runAllTicks();
+        await new Promise(process.nextTick);
       });
 
       await act(async () => {
         for (let i = 0; i < 11; i += 1) {
-          jest.advanceTimersByTime(1000);
+          mock.timers.tick(1000);
           await Promise.resolve();
         }
       });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'TOGGLE_STATIC_MAP', isActive: true }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'TOGGLE_STATIC_MAP', isActive: true }));
     });
 
     it('dispatches TOGGLE_GROUP_VISIBILITY with active layer ids and false when aborted with no tiles', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult(
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult(
         { totalLoadedTileCount: 0 },
-      ));
+      )));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
       await act(async () => {
         await Promise.resolve();
-        jest.runAllTicks();
+        await new Promise(process.nextTick);
       });
 
       await act(async () => {
         for (let i = 0; i < 11; i += 1) {
-          jest.advanceTimersByTime(1000);
+          mock.timers.tick(1000);
           await Promise.resolve();
         }
       });
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({
-          type: 'TOGGLE_GROUP_VISIBILITY',
-          ids: ['MODIS_Terra_CorrectedReflectance_TrueColor'],
-          visible: false,
-        }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({
+        type: 'TOGGLE_GROUP_VISIBILITY',
+        ids: ['MODIS_Terra_CorrectedReflectance_TrueColor'],
+        visible: false,
+      }));
     });
 
     it('retries up to 10 times when loadedTilesCount is 0', async () => {
-      countTilesForSpecifiedLayers.mockReturnValue(buildDefaultTileResult(
+      countTilesForSpecifiedLayers.mock.mockImplementation(returns(buildDefaultTileResult(
         { totalLoadedTileCount: 0 },
-      ));
+      )));
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
       await act(async () => {
         await Promise.resolve();
-        jest.runAllTicks();
+        await new Promise(process.nextTick);
       });
 
       await act(async () => {
         for (let i = 0; i < 11; i += 1) {
-          jest.advanceTimersByTime(1000);
+          mock.timers.tick(1000);
           await Promise.resolve();
         }
       });
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalledTimes(10);
+      assert.equal(countTilesForSpecifiedLayers.mock.callCount(), 10);
     });
 
     it('breaks out of retry loop when loadedTilesCount > 0', async () => {
-      countTilesForSpecifiedLayers
-        .mockReturnValueOnce(buildDefaultTileResult({ totalLoadedTileCount: 0 }))
-        .mockReturnValueOnce(buildDefaultTileResult({ totalLoadedTileCount: 4 }));
+      mockImplementationOnce(
+        countTilesForSpecifiedLayers,
+        returns(buildDefaultTileResult({ totalLoadedTileCount: 0 })),
+      );
+      mockImplementationOnce(
+        countTilesForSpecifiedLayers,
+        returns(buildDefaultTileResult({ totalLoadedTileCount: 4 })),
+      );
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
       await act(async () => {
         await Promise.resolve();
-        jest.runAllTicks();
+        await new Promise(process.nextTick);
       });
 
       await act(async () => {
         for (let i = 0; i < 11; i += 1) {
-          jest.advanceTimersByTime(1000);
+          mock.timers.tick(1000);
           await Promise.resolve();
         }
       });
-      expect(countTilesForSpecifiedLayers).toHaveBeenCalledTimes(2);
+      assert.equal(countTilesForSpecifiedLayers.mock.callCount(), 2);
     });
   });
 
@@ -586,14 +569,11 @@ describe('TileMeasurement', () => {
 
   describe('error handling', () => {
     it('logs "Error calculating measurements:" when calculateMeasurements throws', async () => {
-      getDates.mockImplementation(() => { throw new Error('unexpected'); });
+      getDates.mock.mockImplementation(() => { throw new Error('unexpected'); });
       const store = buildStore({ ui: { eic: 'si', eicLegacy: false, scenario: '' } });
       renderComponent(store);
-      await act(async () => { jest.runAllTimers(); });
-      expect(console.error).toHaveBeenCalledWith(
-        'Error calculating measurements:',
-        expect.any(Error),
-      );
+      await act(async () => { mock.timers.runAll(); });
+      assertCalledWith(console.error, 'Error calculating measurements:', match.any(Error));
     });
   });
 });

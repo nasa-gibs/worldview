@@ -1,38 +1,45 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, esModule, returns, useFakeTimers } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConnectedMouseMoveEvents from './mouseMoveEvents';
-import { MAP_MOUSE_MOVE, MAP_MOUSE_OUT } from '../../../util/constants';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../util/util', () => ({
-  __esModule: true,
-  default: {
-    events: {
-      on: jest.fn(),
-      off: jest.fn(),
+mock.module('../../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      events: {
+        on: mock.fn(),
+        off: mock.fn(),
+      },
     },
-  },
-}));
+  }),
+});
 
-import util from '../../../util/util';
+const { default: ConnectedMouseMoveEvents } = require('./mouseMoveEvents');
+const { MAP_MOUSE_MOVE, MAP_MOUSE_OUT } = require('../../../util/constants');
+const { default: util } = require('../../../util/util');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const mockStore = configureMockStore();
 
 const mockPixel = [100, 200];
+
 const mockCoords = [-77, 38];
 
 const mockRunningdata = {
-  newPoint: jest.fn(),
-  clearAll: jest.fn(),
+  newPoint: mock.fn(),
+  clearAll: mock.fn(),
 };
 
 const mockSelected = {
-  getCoordinateFromPixel: jest.fn(() => mockCoords),
+  getCoordinateFromPixel: mock.fn(() => mockCoords),
   proj: 'EPSG:4326',
 };
 
@@ -92,7 +99,9 @@ function renderComponent(props, store) {
 
 // Extract the registered handler for a given event from util.events.on mock calls
 function getHandler(eventName) {
-  const call = util.events.on.mock.calls.find(([event]) => event === eventName);
+  const call = util.events.on.mock.calls.map((call) => call.arguments).find(
+    ([event]) => event === eventName,
+  );
   return call ? call[1] : null;
 }
 
@@ -100,15 +109,15 @@ function getHandler(eventName) {
 
 describe('MouseMoveEvents', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
-    util.events.on = jest.fn();
-    mockSelected.getCoordinateFromPixel.mockReturnValue(mockCoords);
+    clearAllMocks();
+    useFakeTimers();
+    util.events.on = mock.fn();
+    mockSelected.getCoordinateFromPixel.mock.mockImplementation(returns(mockCoords));
     mockSelected.proj = 'EPSG:4326';
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -116,7 +125,7 @@ describe('MouseMoveEvents', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderComponent(buildProps());
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -125,17 +134,17 @@ describe('MouseMoveEvents', () => {
   describe('events.on registration', () => {
     it('registers a MAP_MOUSE_MOVE handler', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledWith(MAP_MOUSE_MOVE, expect.any(Function));
+      assertCalledWith(util.events.on, MAP_MOUSE_MOVE, match.any(Function));
     });
 
     it('registers a MAP_MOUSE_OUT handler', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledWith(MAP_MOUSE_OUT, expect.any(Function));
+      assertCalledWith(util.events.on, MAP_MOUSE_OUT, match.any(Function));
     });
 
     it('registers exactly two event handlers', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledTimes(2);
+      assert.equal(util.events.on.mock.callCount(), 2);
     });
   });
 
@@ -146,101 +155,101 @@ describe('MouseMoveEvents', () => {
       renderComponent(props, store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
     }
 
     it('calls newPoint when all conditions are satisfied', async () => {
       await triggerMouseMove(buildProps(), buildStore());
-      expect(mockRunningdata.newPoint).toHaveBeenCalledWith(mockPixel, mockSelected);
+      assertCalledWith(mockRunningdata.newPoint, mockPixel, mockSelected);
     });
 
     it('does NOT call newPoint when map.ui.selected is null', async () => {
       const store = buildStore({ map: { ui: { selected: null } } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when map.ui.selected.proj !== ui.selected.proj', async () => {
       const store = buildStore({ map: buildMockMap({ proj: 'EPSG:3413' }) });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when ui.mapIsbeingZoomed is true', async () => {
       const ui = buildMockUi({ mapIsbeingZoomed: true });
       await triggerMouseMove(buildProps({ ui }), buildStore());
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when ui.mapIsbeingDragged is true', async () => {
       const ui = buildMockUi({ mapIsbeingDragged: true });
       await triggerMouseMove(buildProps({ ui }), buildStore());
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when compareMapUi.dragging is true', async () => {
       const props = buildProps({ compareMapUi: { dragging: true } });
       await triggerMouseMove(props, buildStore());
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when isMobile is true', async () => {
       const store = buildStore({ screenSize: { isMobileDevice: true } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when isMeasureActive is true', async () => {
       const store = buildStore({ measure: { isActive: true } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when isCoordinateSearchActive is true', async () => {
       const store = buildStore({ locationSearch: { isCoordinateSearchActive: true } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when coords is null', async () => {
-      mockSelected.getCoordinateFromPixel.mockReturnValue(null);
+      mockSelected.getCoordinateFromPixel.mock.mockImplementation(() => null);
       await triggerMouseMove(buildProps(), buildStore());
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when isEventsTabActive is true', async () => {
       const store = buildStore({ events: { active: true } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when isMapAnimating is true', async () => {
       const store = buildStore({ animation: { isPlaying: true } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('does NOT call newPoint when sidebarActiveTab is "download"', async () => {
       const store = buildStore({ sidebar: { activeTab: 'download' } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('calls newPoint when compareMapUi is null', async () => {
       await triggerMouseMove(buildProps({ compareMapUi: null }), buildStore());
-      expect(mockRunningdata.newPoint).toHaveBeenCalled();
+      assert.ok(mockRunningdata.newPoint.mock.callCount() > 0);
     });
 
     it('calls newPoint when compareMapUi.dragging is false', async () => {
       await triggerMouseMove(buildProps({ compareMapUi: { dragging: false } }), buildStore());
-      expect(mockRunningdata.newPoint).toHaveBeenCalled();
+      assert.ok(mockRunningdata.newPoint.mock.callCount() > 0);
     });
 
     it('calls newPoint when sidebarActiveTab is "layers"', async () => {
       const store = buildStore({ sidebar: { activeTab: 'layers' } });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).toHaveBeenCalled();
+      assert.ok(mockRunningdata.newPoint.mock.callCount() > 0);
     });
 
     it('calls newPoint when sidebarActiveTab is "events" but isEventsTabActive is false', async () => {
@@ -249,7 +258,7 @@ describe('MouseMoveEvents', () => {
         events: { active: false },
       });
       await triggerMouseMove(buildProps(), store);
-      expect(mockRunningdata.newPoint).toHaveBeenCalled();
+      assert.ok(mockRunningdata.newPoint.mock.callCount() > 0);
     });
   });
 
@@ -260,7 +269,7 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), buildStore());
       const handler = getHandler(MAP_MOUSE_OUT);
       act(() => { handler({}); });
-      expect(mockRunningdata.clearAll).toHaveBeenCalledTimes(1);
+      assert.equal(mockRunningdata.clearAll.mock.callCount(), 1);
     });
   });
 
@@ -271,9 +280,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), buildStore());
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).toHaveBeenCalledWith(mockPixel, mockSelected);
+      assertCalledWith(mockRunningdata.newPoint, mockPixel, mockSelected);
     });
 
     it('calls newPoint with the correct pixel each time MAP_MOUSE_MOVE fires', async () => {
@@ -283,15 +292,15 @@ describe('MouseMoveEvents', () => {
       const handler = getHandler(MAP_MOUSE_MOVE);
 
       act(() => { handler({ pixel: pixelA }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
 
       act(() => { handler({ pixel: pixelB }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
 
-      expect(mockRunningdata.newPoint).toHaveBeenCalledWith(pixelA, mockSelected);
-      expect(mockRunningdata.newPoint).toHaveBeenCalledWith(pixelB, mockSelected);
+      assertCalledWith(mockRunningdata.newPoint, pixelA, mockSelected);
+      assertCalledWith(mockRunningdata.newPoint, pixelB, mockSelected);
     });
   });
 
@@ -303,9 +312,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).toHaveBeenCalled();
+      assert.ok(mockRunningdata.newPoint.mock.callCount() > 0);
     });
 
     it('sets isEventsTabActive to true when events.active is true', async () => {
@@ -313,9 +322,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('reads isMobileDevice from screenSize state', async () => {
@@ -323,9 +332,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('reads isActive from measure state', async () => {
@@ -333,9 +342,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('reads isPlaying from animation state', async () => {
@@ -343,9 +352,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('reads activeTab from sidebar state', async () => {
@@ -353,9 +362,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
 
     it('reads isCoordinateSearchActive from locationSearch state', async () => {
@@ -363,9 +372,9 @@ describe('MouseMoveEvents', () => {
       renderComponent(buildProps(), store);
       const handler = getHandler(MAP_MOUSE_MOVE);
       act(() => { handler({ pixel: mockPixel }); });
-      jest.advanceTimersByTime(300);
+      mock.timers.tick(300);
       await act(async () => {});
-      expect(mockRunningdata.newPoint).not.toHaveBeenCalled();
+      assert.equal(mockRunningdata.newPoint.mock.callCount(), 0);
     });
   });
 });

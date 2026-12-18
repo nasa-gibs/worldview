@@ -1,57 +1,90 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import CategoryLayerRow from './category-layer-row';
-import { selectMeasurement as selectMeasurementAction } from '../../../../modules/product-picker/actions';
 
-jest.mock('./measurement-layer-row', () => () => <div data-testid="measurement-layer-row" />);
-jest.mock('./measurement-metadata-detail', () => () => <div data-testid="measurement-metadata-detail" />);
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
-}));
-jest.mock('reactstrap', () => ({
-  TabContent: ({ children }) => <div>{children}</div>,
-  TabPane: ({ children }) => <div>{children}</div>,
-  Nav: ({ children }) => <nav>{children}</nav>,
-  NavItem: ({ children }) => <div>{children}</div>,
-  ListGroup: ({ children }) => <div data-testid="list-group">{children}</div>,
-}));
+mock.module('./measurement-layer-row', {
+  cache: true,
+  exports: { default: () => <div data-testid="measurement-layer-row" /> },
+});
+mock.module('./measurement-metadata-detail', {
+  cache: true,
+  exports: { default: () => <div data-testid="measurement-metadata-detail" /> },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    TabContent: ({ children }) => <div>{children}</div>,
+    TabPane: ({ children }) => <div>{children}</div>,
+    Nav: ({ children }) => <nav>{children}</nav>,
+    NavItem: ({ children }) => <div>{children}</div>,
+    ListGroup: ({ children }) => <div data-testid="list-group">{children}</div>,
+  },
+});
+mock.module('../../../../modules/layers/util', {
+  cache: true,
+  exports: {
+    getOrbitTrackTitle: mock.fn(() => 'Mock Orbit Title'),
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    selectMeasurement: mock.fn(() => ({ type: 'SELECT_MEASUREMENT' })),
+    selectSource: mock.fn(() => ({ type: 'SELECT_SOURCE' })),
+  },
+});
+mock.module('../../../../modules/product-picker/selectors', {
+  cache: true,
+  exports: {
+    getSourcesForProjection: mock.fn(() => [
+      {
+        id: 'source1',
+        title: 'Source 1',
+        settings: ['layer1'],
+        layergroup: 'Orbital Track',
+      },
+      {
+        id: 'source2',
+        title: 'Source 2',
+        settings: ['layer2'],
+        layergroup: 'Other',
+      },
+    ]),
+  },
+});
+mock.module('../../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    hasMeasurementSetting: mock.fn(() => true),
+  },
+});
 
-jest.mock('../../../../modules/layers/util', () => ({
-  getOrbitTrackTitle: jest.fn(() => 'Mock Orbit Title'),
-}));
-
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  selectMeasurement: jest.fn(() => ({ type: 'SELECT_MEASUREMENT' })),
-  selectSource: jest.fn(() => ({ type: 'SELECT_SOURCE' })),
-}));
-
-jest.mock('../../../../modules/product-picker/selectors', () => ({
-  getSourcesForProjection: jest.fn(() => [
-    {
-      id: 'source1',
-      title: 'Source 1',
-      settings: ['layer1'],
-      layergroup: 'Orbital Track',
-    },
-    {
-      id: 'source2',
-      title: 'Source 2',
-      settings: ['layer2'],
-      layergroup: 'Other',
-    },
-  ]),
-}));
-
-jest.mock('../../../../modules/layers/selectors', () => ({
-  hasMeasurementSetting: jest.fn(() => true),
-}));
+const { default: CategoryLayerRow } = require('./category-layer-row');
+const {
+  selectMeasurement: selectMeasurementAction,
+} = require('../../../../modules/product-picker/actions');
 
 const mockStore = configureStore([]);
-window.HTMLElement.prototype.scrollIntoView = jest.fn();
+
+window.HTMLElement.prototype.scrollIntoView = mock.fn();
 
 describe('CategoryLayerRow', () => {
   let store;
@@ -93,11 +126,11 @@ describe('CategoryLayerRow', () => {
       isSelected: false,
       categoryType: 'standard',
     };
-    window.HTMLElement.prototype.scrollIntoView.mockClear();
+    window.HTMLElement.prototype.scrollIntoView.mock.resetCalls();
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders correctly when not selected', () => {
@@ -107,12 +140,12 @@ describe('CategoryLayerRow', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Test Measurement Title')).toBeInTheDocument();
-    expect(screen.getByText('Test Subtitle')).toBeInTheDocument();
-    expect(screen.getByTestId('fa-icon-chevron-circle-right')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Test Measurement Title'));
+    assertInDocument(screen.getByText('Test Subtitle'));
+    assertInDocument(screen.getByTestId('fa-icon-chevron-circle-right'));
 
     const containerDiv = screen.getByText('Test Measurement Title').closest('.measurement-row');
-    expect(containerDiv).not.toHaveClass('selected');
+    assertNotHasClass(containerDiv, 'selected');
   });
 
   it('renders correctly when selected and hides subtitle', () => {
@@ -128,12 +161,12 @@ describe('CategoryLayerRow', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Test Measurement Title')).toBeInTheDocument();
-    expect(screen.queryByText('Test Subtitle')).not.toBeInTheDocument();
-    expect(screen.getByTestId('fa-icon-chevron-circle-down')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Test Measurement Title'));
+    assertNotInDocument(screen.queryByText('Test Subtitle'));
+    assertInDocument(screen.getByTestId('fa-icon-chevron-circle-down'));
 
     const containerDiv = screen.getByText('Test Measurement Title').closest('.measurement-row');
-    expect(containerDiv).toHaveClass('selected');
+    assertHasClass(containerDiv, 'selected');
   });
 
   it('scrolls into view on mount if selected and categoryType is not featured', () => {
@@ -158,7 +191,7 @@ describe('CategoryLayerRow', () => {
       </Provider>,
     );
 
-    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith(true);
+    assertCalledWith(window.HTMLElement.prototype.scrollIntoView, true);
   });
 
   it('does not scroll into view if categoryType is featured', () => {
@@ -174,7 +207,7 @@ describe('CategoryLayerRow', () => {
       </Provider>,
     );
 
-    expect(window.HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+    assert.equal(window.HTMLElement.prototype.scrollIntoView.mock.callCount(), 0);
   });
 
   it('dispatches selectMeasurement when header button is clicked', () => {
@@ -187,7 +220,7 @@ describe('CategoryLayerRow', () => {
     const button = screen.getByRole('button');
     fireEvent.click(button);
 
-    expect(selectMeasurementAction).toHaveBeenCalledWith('meas1');
-    expect(store.getActions()).toEqual([{ type: 'SELECT_MEASUREMENT' }]);
+    assertCalledWith(selectMeasurementAction, 'meas1');
+    assert.deepEqual(store.getActions(), [{ type: 'SELECT_MEASUREMENT' }]);
   });
 });

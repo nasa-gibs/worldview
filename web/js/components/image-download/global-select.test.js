@@ -1,33 +1,44 @@
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertChecked,
+  assertEmptyDOMElement,
+  assertInDocument,
+  assertNotChecked,
+} from '#test/dom';
+import { esModule, resetAllMocks, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../util/checkbox', () => ({
-  __esModule: true,
-  default: ({ onCheck, checked, id, label }) => (
-    <label htmlFor={id} data-testid="mock-checkbox">
-      <input
-        id={id}
-        type="checkbox"
-        checked={!!checked}
-        onChange={() => onCheck && onCheck()}
-        aria-label={label}
-      />
-      {label}
-    </label>
-  ),
-}));
+mock.module('../util/checkbox', {
+  cache: true,
+  exports: esModule({
+    default: ({ onCheck, checked, id, label }) => (
+      <label htmlFor={id} data-testid="mock-checkbox">
+        <input
+          id={id}
+          type="checkbox"
+          checked={!!checked}
+          onChange={() => onCheck && onCheck()}
+          aria-label={label}
+        />
+        {label}
+      </label>
+    ),
+  }),
+});
 
-import GlobalSelectCheckbox from './global-select';
+const { default: GlobalSelectCheckbox } = require('./global-select');
 
 describe('GlobalSelectCheckbox', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    useFakeTimers();
   });
 
   afterEach(() => {
-    jest.runOnlyPendingTimers();
-    jest.useRealTimers();
-    jest.resetAllMocks();
+    mock.timers.runAll();
+    mock.timers.reset();
+    resetAllMocks();
   });
 
   test('returns null when proj is not geographic', () => {
@@ -35,11 +46,11 @@ describe('GlobalSelectCheckbox', () => {
       <GlobalSelectCheckbox
         proj="fakeproj"
         geoLatLong={[[0, 0], [10, 10]]}
-        onLatLongChange={jest.fn()}
-        map={{ getView: () => ({ setCenter: jest.fn(), setZoom: jest.fn() }) }}
+        onLatLongChange={mock.fn()}
+        map={{ getView: () => ({ setCenter: mock.fn(), setZoom: mock.fn() }) }}
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   test('renders checkbox and reflects global selected state', () => {
@@ -50,21 +61,21 @@ describe('GlobalSelectCheckbox', () => {
       <GlobalSelectCheckbox
         proj="geographic"
         geoLatLong={geoLatLong}
-        onLatLongChange={jest.fn()}
-        map={{ getView: () => ({ setCenter: jest.fn(), setZoom: jest.fn() }) }}
+        onLatLongChange={mock.fn()}
+        map={{ getView: () => ({ setCenter: mock.fn(), setZoom: mock.fn() }) }}
       />,
     );
 
     const checkbox = screen.getByTestId('mock-checkbox').querySelector('input[type="checkbox"]');
-    expect(checkbox).toBeInTheDocument();
-    expect(checkbox).toBeChecked();
+    assertInDocument(checkbox);
+    assertChecked(checkbox);
   });
 
   test('clicking checkbox toggles and calls onLatLongChange after timeout and recenters map', () => {
     const initial = [[10, 20], [30, 40]];
-    const onLatLongChange = jest.fn();
-    const setCenter = jest.fn();
-    const setZoom = jest.fn();
+    const onLatLongChange = mock.fn();
+    const setCenter = mock.fn();
+    const setZoom = mock.fn();
     const map = { getView: () => ({ setCenter, setZoom }) };
 
     render(
@@ -78,15 +89,15 @@ describe('GlobalSelectCheckbox', () => {
 
     const checkboxLabel = screen.getByTestId('mock-checkbox');
     const checkbox = checkboxLabel.querySelector('input[type="checkbox"]');
-    expect(checkbox).not.toBeChecked();
+    assertNotChecked(checkbox);
 
     fireEvent.click(checkbox);
 
-    expect(setCenter).toHaveBeenCalledWith([0, 0]);
-    expect(setZoom).toHaveBeenCalledWith(0);
+    assertCalledWith(setCenter, [0, 0]);
+    assertCalledWith(setZoom, 0);
 
-    expect(onLatLongChange).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(50);
-    expect(onLatLongChange).toHaveBeenCalledWith([-180, -90, 180, 90]);
+    assert.equal(onLatLongChange.mock.callCount(), 0);
+    mock.timers.tick(50);
+    assertCalledWith(onLatLongChange, [-180, -90, 180, 90]);
   });
 });

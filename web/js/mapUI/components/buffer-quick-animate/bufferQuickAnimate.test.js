@@ -1,41 +1,55 @@
 /* eslint-disable no-promise-executor-return */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, rejects, resolves, returns } from '#test/mock';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 
-import ConnectedBufferQuickAnimate from './bufferQuickAnimate';
-
-import { getNumberStepsBetween, getNextDateTime } from '../../../modules/date/util';
-import { getSelectedDate } from '../../../modules/date/selectors';
-import { promiseImageryForTime } from '../../../modules/map/util';
-
 // ─── Mock Dependencies ────────────────────────────────────────────────────────
 
-jest.mock('../../../modules/date/util', () => ({
-  getNumberStepsBetween: jest.fn(),
-  getNextDateTime: jest.fn(),
-}));
+mock.module('../../../modules/date/util', {
+  cache: true,
+  exports: {
+    getNumberStepsBetween: mock.fn(),
+    getNextDateTime: mock.fn(),
+  },
+});
+mock.module('../../../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(),
+  },
+});
+mock.module('../../../modules/map/util', {
+  cache: true,
+  exports: {
+    promiseImageryForTime: mock.fn(),
+  },
+});
+mock.module('../../../modules/date/actions', {
+  cache: true,
+  exports: {
+    setPreload: mock.fn((preloaded, lastPreloadDate) => ({
+      type: 'SET_PRELOAD',
+      preloaded,
+      lastPreloadDate,
+    })),
+  },
+});
 
-jest.mock('../../../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(),
-}));
-
-jest.mock('../../../modules/map/util', () => ({
-  promiseImageryForTime: jest.fn(),
-}));
-
-jest.mock('../../../modules/date/actions', () => ({
-  setPreload: jest.fn((preloaded, lastPreloadDate) => ({
-    type: 'SET_PRELOAD',
-    preloaded,
-    lastPreloadDate,
-  })),
-}));
+const { default: ConnectedBufferQuickAnimate } = require('./bufferQuickAnimate');
+const { getNumberStepsBetween, getNextDateTime } = require('../../../modules/date/util');
+const { getSelectedDate } = require('../../../modules/date/selectors');
+const { promiseImageryForTime } = require('../../../modules/map/util');
 
 // ─── Shared Test Fixtures ─────────────────────────────────────────────────────
 
 const mockSelectedDate = new Date('2024-01-01');
+
 const mockLastPreloadDate = new Date('2024-01-05');
+
 const mockNextDate = new Date('2024-01-02');
 
 const mockStore = configureMockStore();
@@ -82,10 +96,10 @@ async function renderComponent(storeOverrides = {}, action = { value: null }) {
 
 describe('BufferQuickAnimate', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getSelectedDate.mockReturnValue(mockSelectedDate);
-    getNextDateTime.mockReturnValue(mockNextDate);
-    promiseImageryForTime.mockResolvedValue(undefined);
+    clearAllMocks();
+    getSelectedDate.mock.mockImplementation(returns(mockSelectedDate));
+    getNextDateTime.mock.mockImplementation(returns(mockNextDate));
+    promiseImageryForTime.mock.mockImplementation(resolves(undefined));
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -93,7 +107,7 @@ describe('BufferQuickAnimate', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', async () => {
       const { container } = await renderComponent();
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -102,22 +116,22 @@ describe('BufferQuickAnimate', () => {
   describe('useEffect action trigger', () => {
     it('does NOT call bufferQuickAnimate when action.value is null', async () => {
       await renderComponent({}, { value: null });
-      expect(promiseImageryForTime).not.toHaveBeenCalled();
+      assert.equal(promiseImageryForTime.mock.callCount(), 0);
     });
 
     it('does NOT call bufferQuickAnimate when action.value is an empty string', async () => {
       await renderComponent({}, { value: '' });
-      expect(promiseImageryForTime).not.toHaveBeenCalled();
+      assert.equal(promiseImageryForTime.mock.callCount(), 0);
     });
 
     it('calls bufferQuickAnimate when action.value is "right"', async () => {
       await renderComponent({}, { value: 'right' });
-      expect(promiseImageryForTime).toHaveBeenCalled();
+      assert.ok(promiseImageryForTime.mock.callCount() > 0);
     });
 
     it('calls bufferQuickAnimate when action.value is "left"', async () => {
       await renderComponent({}, { value: 'left' });
-      expect(promiseImageryForTime).toHaveBeenCalled();
+      assert.ok(promiseImageryForTime.mock.callCount() > 0);
     });
   });
 
@@ -125,31 +139,31 @@ describe('BufferQuickAnimate', () => {
 
   describe('Buffer size guard', () => {
     it('does NOT call promiseImageryForTime when currentBuffer >= BUFFER_SIZE (8)', async () => {
-      getNumberStepsBetween.mockReturnValue(8);
+      getNumberStepsBetween.mock.mockImplementation(() => 8);
       const { store } = await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(promiseImageryForTime).not.toHaveBeenCalled();
-      expect(store.getActions()).toHaveLength(0);
+      assert.equal(promiseImageryForTime.mock.callCount(), 0);
+      assert.equal(store.getActions().length, 0);
     });
 
     it('does NOT call promiseImageryForTime when currentBuffer > BUFFER_SIZE', async () => {
-      getNumberStepsBetween.mockReturnValue(10);
+      getNumberStepsBetween.mock.mockImplementation(() => 10);
       await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(promiseImageryForTime).not.toHaveBeenCalled();
+      assert.equal(promiseImageryForTime.mock.callCount(), 0);
     });
 
     it('proceeds when currentBuffer < BUFFER_SIZE', async () => {
-      getNumberStepsBetween.mockReturnValue(4);
+      getNumberStepsBetween.mock.mockImplementation(() => 4);
       await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(promiseImageryForTime).toHaveBeenCalled();
+      assert.ok(promiseImageryForTime.mock.callCount() > 0);
     });
   });
 
@@ -158,20 +172,12 @@ describe('BufferQuickAnimate', () => {
   describe('Direction logic', () => {
     it('uses direction 1 (forward) when action.value is "right"', async () => {
       await renderComponent({}, { value: 'right' });
-      expect(getNextDateTime).toHaveBeenCalledWith(
-        expect.anything(),
-        1,
-        expect.anything(),
-      );
+      assertCalledWith(getNextDateTime, match.anything(), 1, match.anything());
     });
 
     it('uses direction -1 (backward) when action.value is "left"', async () => {
       await renderComponent({}, { value: 'left' });
-      expect(getNextDateTime).toHaveBeenCalledWith(
-        expect.anything(),
-        -1,
-        expect.anything(),
-      );
+      assertCalledWith(getNextDateTime, match.anything(), -1, match.anything());
     });
   });
 
@@ -183,24 +189,16 @@ describe('BufferQuickAnimate', () => {
         { date: { preloaded: false, lastPreloadDate: null } },
         { value: 'right' },
       );
-      expect(getNextDateTime).toHaveBeenCalledWith(
-        expect.anything(),
-        1,
-        mockSelectedDate,
-      );
+      assertCalledWith(getNextDateTime, match.anything(), 1, mockSelectedDate);
     });
 
     it('uses lastPreloadDate as currentDate when preloaded is true', async () => {
-      getNumberStepsBetween.mockReturnValue(2);
+      getNumberStepsBetween.mock.mockImplementation(() => 2);
       await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(getNextDateTime).toHaveBeenCalledWith(
-        expect.anything(),
-        1,
-        mockLastPreloadDate,
-      );
+      assertCalledWith(getNextDateTime, match.anything(), 1, mockLastPreloadDate);
     });
 
     it('does NOT call getNumberStepsBetween when preloaded is false', async () => {
@@ -208,17 +206,18 @@ describe('BufferQuickAnimate', () => {
         { date: { preloaded: false, lastPreloadDate: null } },
         { value: 'right' },
       );
-      expect(getNumberStepsBetween).not.toHaveBeenCalled();
+      assert.equal(getNumberStepsBetween.mock.callCount(), 0);
     });
 
     it('calls getNumberStepsBetween when preloaded is true', async () => {
-      getNumberStepsBetween.mockReturnValue(2);
+      getNumberStepsBetween.mock.mockImplementation(() => 2);
       await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(getNumberStepsBetween).toHaveBeenCalledWith(
-        expect.objectContaining({ date: expect.anything() }),
+      assertCalledWith(
+        getNumberStepsBetween,
+        match.objectContaining({ date: match.anything() }),
         mockSelectedDate,
         mockLastPreloadDate,
       );
@@ -230,23 +229,20 @@ describe('BufferQuickAnimate', () => {
   describe('promiseImageryForTime calls', () => {
     it('calls promiseImageryForTime BUFFER_SIZE (8) times', async () => {
       await renderComponent({}, { value: 'right' });
-      expect(promiseImageryForTime).toHaveBeenCalledTimes(8);
+      assert.equal(promiseImageryForTime.mock.callCount(), 8);
     });
 
     it('calls promiseImageryForTime with promiseImageryState and a date each time', async () => {
       await renderComponent({}, { value: 'right' });
-      expect(promiseImageryForTime).toHaveBeenCalledWith(
-        expect.objectContaining({
-          map: expect.anything(),
-          proj: expect.anything(),
-        }),
-        expect.anything(),
-      );
+      assertCalledWith(promiseImageryForTime, match.objectContaining({
+        map: match.anything(),
+        proj: match.anything(),
+      }), match.anything());
     });
 
     it('calls getNextDateTime 8 times total (1 pre-loop + 7 in-loop)', async () => {
       await renderComponent({}, { value: 'right' });
-      expect(getNextDateTime).toHaveBeenCalledTimes(8);
+      assert.equal(getNextDateTime.mock.callCount(), 8);
     });
   });
 
@@ -256,8 +252,8 @@ describe('BufferQuickAnimate', () => {
     it('dispatches SET_PRELOAD with (true, nextDate) after all promises resolve', async () => {
       const { store } = await renderComponent({}, { value: 'right' });
       const actions = store.getActions();
-      expect(actions).toHaveLength(1);
-      expect(actions[0]).toMatchObject({
+      assert.equal(actions.length, 1);
+      assert.partialDeepStrictEqual(actions[0], {
         type: 'SET_PRELOAD',
         preloaded: true,
         lastPreloadDate: mockNextDate,
@@ -265,17 +261,17 @@ describe('BufferQuickAnimate', () => {
     });
 
     it('does NOT dispatch SET_PRELOAD when buffer is already full', async () => {
-      getNumberStepsBetween.mockReturnValue(8);
+      getNumberStepsBetween.mock.mockImplementation(() => 8);
       const { store } = await renderComponent(
         { date: { preloaded: true, lastPreloadDate: mockLastPreloadDate } },
         { value: 'right' },
       );
-      expect(store.getActions()).toHaveLength(0);
+      assert.equal(store.getActions().length, 0);
     });
 
     it('does NOT dispatch SET_PRELOAD when action.value is falsy', async () => {
       const { store } = await renderComponent({}, { value: null });
-      expect(store.getActions()).toHaveLength(0);
+      assert.equal(store.getActions().length, 0);
     });
   });
 
@@ -284,10 +280,10 @@ describe('BufferQuickAnimate', () => {
   describe('Promise rejection handling', () => {
     it('does not dispatch SET_PRELOAD if an imagery promise rejects', async () => {
       try {
-        promiseImageryForTime.mockRejectedValueOnce(new Error('Network error'));
+        mockImplementationOnce(promiseImageryForTime, rejects(new Error('Network error')));
       } catch {
         const { store } = await renderComponent({}, { value: 'right' });
-        expect(store.getActions()).toHaveLength(0);
+        assert.equal(store.getActions().length, 0);
       }
     });
   });

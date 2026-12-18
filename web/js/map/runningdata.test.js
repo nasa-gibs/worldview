@@ -1,49 +1,68 @@
 /* eslint-disable new-cap */
-import MapRunningData from './runningdata';
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, esModule, mockImplementationOnce, returns } from '#test/mock';
 
 // =============================================================================
 // Mocks
 // =============================================================================
 
-const mockTrigger = jest.fn();
-jest.mock('../util/util', () => ({
-  __esModule: true,
-  default: {
-    events: { trigger: (...args) => mockTrigger(...args) },
-    rgbaToHex: jest.fn((r, g, b, a) => `#${r}${g}${b}${a}`),
+const mockTrigger = mock.fn();
+
+const mockGetPalette = mock.fn();
+
+const mockIsFromActiveCompareRegion = mock.fn();
+
+const mockContainsCoordinate = mock.fn();
+
+mock.module('../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      events: { trigger: (...args) => mockTrigger(...args) },
+      rgbaToHex: mock.fn((r, g, b, a) => `#${r}${g}${b}${a}`),
+    },
+  }),
+});
+mock.module('../util/constants', {
+  cache: true,
+  exports: {
+    MAP_RUNNING_DATA: 'MAP_RUNNING_DATA',
   },
-}));
+});
+mock.module('../modules/palettes/selectors', {
+  cache: true,
+  exports: {
+    getPalette: (...args) => mockGetPalette(...args),
+  },
+});
+mock.module('../modules/compare/util', {
+  cache: true,
+  exports: {
+    isFromActiveCompareRegion: (...args) => mockIsFromActiveCompareRegion(...args),
+  },
+});
+mock.module('ol/extent', {
+  cache: true,
+  exports: {
+    containsCoordinate: (...args) => mockContainsCoordinate(...args),
+  },
+});
 
-jest.mock('../util/constants', () => ({
-  MAP_RUNNING_DATA: 'MAP_RUNNING_DATA',
-}));
-
-const mockGetPalette = jest.fn();
-jest.mock('../modules/palettes/selectors', () => ({
-  getPalette: (...args) => mockGetPalette(...args),
-}));
-
-const mockIsFromActiveCompareRegion = jest.fn();
-jest.mock('../modules/compare/util', () => ({
-  isFromActiveCompareRegion: (...args) => mockIsFromActiveCompareRegion(...args),
-}));
-
-const mockContainsCoordinate = jest.fn();
-jest.mock('ol/extent', () => ({
-  containsCoordinate: (...args) => mockContainsCoordinate(...args),
-}));
+const { default: MapRunningData } = require('./runningdata');
 
 // =============================================================================
 // Shared test helpers
 // =============================================================================
 
 const buildStore = (overrides = {}) => ({
-  getState: jest.fn().mockReturnValue({
+  getState: mock.fn(returns({
     proj: { id: 'geographic' },
     compare: { active: false },
     sidebar: { isCollapsed: false },
     ...overrides,
-  }),
+  })),
 });
 
 const buildMap = ({
@@ -51,9 +70,9 @@ const buildMap = ({
   layers = [],
   features = [],
 } = {}) => ({
-  getCoordinateFromPixel: jest.fn().mockReturnValue(coordinate),
-  getAllLayers: jest.fn().mockReturnValue(layers),
-  forEachFeatureAtPixel: jest.fn((pixel, cb) => {
+  getCoordinateFromPixel: mock.fn(returns(coordinate)),
+  getAllLayers: mock.fn(returns(layers)),
+  forEachFeatureAtPixel: mock.fn((pixel, cb) => {
     features.forEach(({ feature, layer }) => cb(feature, layer));
   }),
 });
@@ -69,8 +88,8 @@ const buildRasterLayer = ({
   granuleGroup = null,
 } = {}) => ({
   isVector,
-  getData: jest.fn().mockReturnValue(data),
-  get: jest.fn((key) => {
+  getData: mock.fn(returns(data)),
+  get: mock.fn((key) => {
     if (key === 'granuleGroup') return granuleGroup;
     if (key === 'extent') return [-180, -90, 180, 90];
     return null;
@@ -98,11 +117,11 @@ const buildVectorLayer = ({
   inCompareRegion = true,
   isCollapsed = false,
 } = {}) => {
-  mockContainsCoordinate.mockReturnValue(!featureOutside);
-  mockIsFromActiveCompareRegion.mockReturnValue(inCompareRegion);
+  mockContainsCoordinate.mock.mockImplementation(returns(!featureOutside));
+  mockIsFromActiveCompareRegion.mock.mockImplementation(returns(inCompareRegion));
   return {
     isVector: true,
-    get: jest.fn((key) => {
+    get: mock.fn((key) => {
       if (key === 'extent') return [-180, -90, 180, 90];
       return null;
     }),
@@ -121,7 +140,7 @@ const buildVectorLayer = ({
 };
 
 const buildFeature = (props = {}) => ({
-  getProperties: jest.fn().mockReturnValue(props),
+  getProperties: mock.fn(returns(props)),
 });
 
 const buildPaletteLegend = ({
@@ -136,31 +155,31 @@ const buildPaletteLegend = ({
 // =============================================================================
 
 describe('clearAll', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('does not trigger an event when dataObj is already empty', () => {
     const rd = MapRunningData(null, buildStore());
     rd.clearAll();
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('triggers MAP_RUNNING_DATA with an empty object when dataObj is non-empty', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const rd = MapRunningData(null, store);
 
     const layer = buildRasterLayer();
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    mockTrigger.mockClear();
+    mockTrigger.mock.resetCalls();
 
     rd.clearAll();
-    expect(mockTrigger).toHaveBeenCalledWith('MAP_RUNNING_DATA', {});
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', {});
   });
 
   test('does not trigger a second time if clearAll is called again on already-empty state', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const rd = MapRunningData(null, store);
 
     const layer = buildRasterLayer();
@@ -168,9 +187,9 @@ describe('clearAll', () => {
     rd.newPoint([0, 0], map);
 
     rd.clearAll();
-    mockTrigger.mockClear();
+    mockTrigger.mock.resetCalls();
     rd.clearAll();
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 });
 
@@ -179,30 +198,30 @@ describe('clearAll', () => {
 // =============================================================================
 
 describe('newPoint — compareUi / swipeOffset', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('reads swipeOffset from compareUi when compare is active', () => {
-    const compareUi = { getOffset: jest.fn().mockReturnValue(50.7) };
+    const compareUi = { getOffset: mock.fn(() => 50.7) };
     const store = buildStore({ compare: { active: true } });
     const rd = MapRunningData(compareUi, store);
     const map = buildMap();
     rd.newPoint([0, 0], map);
-    expect(compareUi.getOffset).toHaveBeenCalled();
+    assert.ok(compareUi.getOffset.mock.callCount() > 0);
   });
 
   test('does not call getOffset when compare is inactive', () => {
-    const compareUi = { getOffset: jest.fn() };
+    const compareUi = { getOffset: mock.fn() };
     const store = buildStore({ compare: { active: false } });
     const rd = MapRunningData(compareUi, store);
     const map = buildMap();
     rd.newPoint([0, 0], map);
-    expect(compareUi.getOffset).not.toHaveBeenCalled();
+    assert.equal(compareUi.getOffset.mock.callCount(), 0);
   });
 
   test('does not throw when compareUi is null and compare is inactive', () => {
     const store = buildStore({ compare: { active: false } });
     const rd = MapRunningData(null, store);
-    expect(() => rd.newPoint([0, 0], buildMap())).not.toThrow();
+    assert.doesNotThrow(() => rd.newPoint([0, 0], buildMap()));
   });
 });
 
@@ -211,41 +230,35 @@ describe('newPoint — compareUi / swipeOffset', () => {
 // =============================================================================
 
 describe('newPoint — raster layers', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('adds a raster layer entry and triggers MAP_RUNNING_DATA', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const rd = MapRunningData(null, store);
 
     const layer = buildRasterLayer({ id: 'my-layer', data: [255, 128, 0, 255] });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
 
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({ 'my-layer': expect.any(Object) }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({ 'my-layer': match.any(Object) }));
   });
 
   test('stores paletteLegends and paletteHex from rgbaToHex in the layer entry', () => {
     const store = buildStore();
     const paletteLegend = buildPaletteLegend();
-    mockGetPalette.mockReturnValue(paletteLegend);
+    mockGetPalette.mock.mockImplementation(returns(paletteLegend));
     const util = require('../util/util').default;
-    util.rgbaToHex.mockReturnValue('#ff0000ff');
+    util.rgbaToHex.mock.mockImplementation(() => '#ff0000ff');
     const rd = MapRunningData(null, store);
 
     const layer = buildRasterLayer({ id: 'my-layer', data: [255, 0, 0, 255] });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
 
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'my-layer': { paletteLegends: paletteLegend, paletteHex: '#ff0000ff' },
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'my-layer': { paletteLegends: paletteLegend, paletteHex: '#ff0000ff' },
+    }));
   });
 
   test('skips a raster layer when sidebar is collapsed', () => {
@@ -254,7 +267,7 @@ describe('newPoint — raster layers', () => {
     const layer = buildRasterLayer();
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips a raster layer when it has no palette', () => {
@@ -263,7 +276,7 @@ describe('newPoint — raster layers', () => {
     const layer = buildRasterLayer({ hasPalette: false });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips a raster layer when isVector is true', () => {
@@ -272,7 +285,7 @@ describe('newPoint — raster layers', () => {
     const layer = buildRasterLayer({ isVector: true });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips a raster layer of type granule that has no granuleGroup', () => {
@@ -281,17 +294,17 @@ describe('newPoint — raster layers', () => {
     const layer = buildRasterLayer({ type: 'granule', granuleGroup: null });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('does not skip a granule layer that has a granuleGroup', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const rd = MapRunningData(null, store);
     const layer = buildRasterLayer({ type: 'granule', granuleGroup: 'group1' });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('skips a raster layer when getData returns null', () => {
@@ -300,23 +313,23 @@ describe('newPoint — raster layers', () => {
     const layer = buildRasterLayer({ data: null });
     const map = buildMap({ layers: [layer] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('does not re-trigger when newPoint produces the same data object', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const util = require('../util/util').default;
-    util.rgbaToHex.mockReturnValue('#ff0000ff');
+    util.rgbaToHex.mock.mockImplementation(() => '#ff0000ff');
     const rd = MapRunningData(null, store);
 
     const layer = buildRasterLayer({ id: 'same-layer', data: [255, 0, 0, 255] });
     const map = buildMap({ layers: [layer] });
 
     rd.newPoint([0, 0], map);
-    mockTrigger.mockClear();
+    mockTrigger.mock.resetCalls();
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 });
 
@@ -325,15 +338,15 @@ describe('newPoint — raster layers', () => {
 // =============================================================================
 
 describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('skips vector layer when layer has no wv.def', () => {
     const store = buildStore();
     const rd = MapRunningData(null, store);
-    const layer = { isVector: true, get: jest.fn(), wv: {} };
+    const layer = { isVector: true, get: mock.fn(), wv: {} };
     const map = buildMap({ features: [{ feature: buildFeature(), layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips vector layer when sidebar is collapsed', () => {
@@ -342,7 +355,7 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
     const layer = buildVectorLayer({ isCollapsed: true });
     const map = buildMap({ features: [{ feature: buildFeature({ category: 'cat1' }), layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips vector layer when feature is outside extent', () => {
@@ -352,7 +365,7 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
     const feature = buildFeature({ category: 'cat1' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips vector layer when not in active compare region', () => {
@@ -362,7 +375,7 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
     const feature = buildFeature({ category: 'cat1' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('skips vector layer when palette is empty', () => {
@@ -372,12 +385,12 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
     const feature = buildFeature({ category: 'cat1' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('does not skip a valid vector layer in geographic projection with wrapadjacentdays', () => {
     const store = buildStore({ proj: { id: 'geographic' } });
-    mockGetPalette.mockReturnValue(buildPaletteLegend({ tooltips: ['cat1'] }));
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ tooltips: ['cat1'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({ wrapadjacentdays: true });
     const feature = buildFeature({ category: 'cat1' });
@@ -386,18 +399,18 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
       features: [{ feature, layer }],
     });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('does not skip a valid vector layer in non-geographic projection', () => {
     const store = buildStore({ proj: { id: 'arctic' } });
-    mockGetPalette.mockReturnValue(buildPaletteLegend({ tooltips: ['cat1'] }));
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ tooltips: ['cat1'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer();
     const feature = buildFeature({ category: 'cat1' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 });
 
@@ -406,44 +419,35 @@ describe('newPoint — vector layer guards (shouldNotProcessVectorLayer)', () =>
 // =============================================================================
 
 describe('newPoint — vector layer color resolution', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('early-returns when no identifier, not continuous, and legend has more than one color', () => {
     const store = buildStore();
     const layer = buildVectorLayer({ palette: { styleProperty: null } });
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ff0000ff', '00ff00ff'], tooltips: ['a', 'b'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ff0000ff', '00ff00ff'], tooltips: ['a', 'b'] })));
     const feature = buildFeature({});
     const map = buildMap({ features: [{ feature, layer }] });
     const rd = MapRunningData(null, store);
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('resolves color by identifier via tooltips.indexOf for a non-AERONET layer', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ff0000ff', '00ff00ff'], tooltips: ['cat1', 'cat2'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ff0000ff', '00ff00ff'], tooltips: ['cat1', 'cat2'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({ palette: { styleProperty: 'category' } });
     const feature = buildFeature({ category: 'cat2' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'vector-layer': expect.objectContaining({ paletteHex: '00ff00ff' }),
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'vector-layer': match.objectContaining({ paletteHex: '00ff00ff' }),
+    }));
   });
 
   test('uses palette.unclassified when featureProps value is falsy', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['aabbccff'], tooltips: ['unknown'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['aabbccff'], tooltips: ['unknown'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: 'category', unclassified: 'unknown' },
@@ -451,12 +455,12 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ category: '' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('early-returns when value is falsy and no unclassified fallback', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(buildPaletteLegend());
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend()));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: 'category', unclassified: null },
@@ -464,16 +468,14 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ category: '' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   // ── AERONET color resolution ──
 
   test('resolves AERONET color via tooltips.findIndex when color is found', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['aabbccff'], tooltips: ['ab'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['aabbccff'], tooltips: ['ab'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       id: 'AERONET_layer',
@@ -482,7 +484,7 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ value: 'ab' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('falls back to secondary getPalette call for AERONET when first color lookup misses', () => {
@@ -494,9 +496,8 @@ describe('newPoint — vector layer color resolution', () => {
         tooltips: ['0.0 – 0.5', '0.5 – 1.0'],
       },
     };
-    mockGetPalette
-      .mockReturnValueOnce(primaryLegend)
-      .mockReturnValueOnce(secondaryLegend);
+    mockImplementationOnce(mockGetPalette, returns(primaryLegend));
+    mockImplementationOnce(mockGetPalette, returns(secondaryLegend));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       id: 'AERONET_layer',
@@ -505,17 +506,15 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ value: '0.3' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockGetPalette).toHaveBeenCalledTimes(2);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.equal(mockGetPalette.mock.callCount(), 2);
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   // ── Continuous vector layer color resolution ──
 
   test('resolves color for continuous vector layer using ≥ tooltip', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['≥ 10'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['≥ 10'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -525,19 +524,14 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '15' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'vector-layer': expect.objectContaining({ paletteHex: 'ff0000ff' }),
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'vector-layer': match.objectContaining({ paletteHex: 'ff0000ff' }),
+    }));
   });
 
   test('resolves color for continuous vector layer using > tooltip', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['00ff00ff'], tooltips: ['> 5'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['00ff00ff'], tooltips: ['> 5'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -547,14 +541,12 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '10' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('resolves color for continuous vector layer using ≤ tooltip', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['0000ffff'], tooltips: ['≤ 20'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['0000ffff'], tooltips: ['≤ 20'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -564,14 +556,12 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '10' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('resolves color for continuous vector layer using < tooltip', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ffff00ff'], tooltips: ['< 50'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ffff00ff'], tooltips: ['< 50'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -581,14 +571,12 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '25' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalled();
+    assert.ok(mockTrigger.mock.callCount() > 0);
   });
 
   test('resolves color for continuous vector layer using range tooltip (n-m)', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['112233ff'], tooltips: ['10-20'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['112233ff'], tooltips: ['10-20'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -598,19 +586,14 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '15' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'vector-layer': expect.objectContaining({ paletteHex: '112233ff' }),
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'vector-layer': match.objectContaining({ paletteHex: '112233ff' }),
+    }));
   });
 
   test('early-returns for continuous vector layer when Value is not numeric', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['10-20'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['10-20'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -620,14 +603,12 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: 'not-a-number' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).not.toHaveBeenCalled();
+    assert.equal(mockTrigger.mock.callCount(), 0);
   });
 
   test('uses single color directly when legend has exactly one color and no identifier', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['abcdefff'], tooltips: [] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['abcdefff'], tooltips: [] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -637,19 +618,14 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({});
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'vector-layer': expect.objectContaining({ paletteHex: 'abcdefff' }),
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'vector-layer': match.objectContaining({ paletteHex: 'abcdefff' }),
+    }));
   });
 
   test('tooltip with no matching operator returns false (color resolves to undefined)', () => {
     const store = buildStore();
-    mockGetPalette.mockReturnValue(
-      buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['no match tooltip'] }),
-    );
+    mockGetPalette.mock.mockImplementation(returns(buildPaletteLegend({ colors: ['ff0000ff'], tooltips: ['no match tooltip'] })));
     const rd = MapRunningData(null, store);
     const layer = buildVectorLayer({
       palette: { styleProperty: null },
@@ -659,11 +635,8 @@ describe('newPoint — vector layer color resolution', () => {
     const feature = buildFeature({ Value: '5' });
     const map = buildMap({ features: [{ feature, layer }] });
     rd.newPoint([0, 0], map);
-    expect(mockTrigger).toHaveBeenCalledWith(
-      'MAP_RUNNING_DATA',
-      expect.objectContaining({
-        'vector-layer': expect.objectContaining({ paletteHex: undefined }),
-      }),
-    );
+    assertCalledWith(mockTrigger, 'MAP_RUNNING_DATA', match.objectContaining({
+      'vector-layer': match.objectContaining({ paletteHex: undefined }),
+    }));
   });
 });

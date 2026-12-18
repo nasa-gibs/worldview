@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import * as constants from './constants';
@@ -27,8 +29,8 @@ test(
   `changeFrameRate action returns ${constants.UPDATE_FRAME_RATE} action type and number value [animation-action-speed]`,
   () => {
     const response = changeFrameRate(2);
-    expect(response.type).toEqual(constants.UPDATE_FRAME_RATE);
-    expect(response.value).toEqual(2);
+    assert.deepEqual(response.type, constants.UPDATE_FRAME_RATE);
+    assert.deepEqual(response.value, 2);
   },
 );
 
@@ -40,12 +42,10 @@ test(
     store.dispatch(onActivate());
     const response1 = store.getActions()[0];
     const response2 = store.getActions()[1];
-    expect(response1.type).toEqual(constants.UPDATE_START_AND_END_DATE);
-    expect(response1.endDate).toEqual(state.date.selected);
-    expect(response1.startDate).toEqual(
-      util.dateAdd(state.date.selected, 'day', -10),
-    );
-    expect(response2.type).toEqual(constants.OPEN_ANIMATION);
+    assert.deepEqual(response1.type, constants.UPDATE_START_AND_END_DATE);
+    assert.deepEqual(response1.endDate, state.date.selected);
+    assert.deepEqual(response1.startDate, util.dateAdd(state.date.selected, 'day', -10));
+    assert.deepEqual(response2.type, constants.OPEN_ANIMATION);
   },
 );
 
@@ -59,8 +59,8 @@ test(
     };
     store.dispatch(changeCropBounds(mockBounds));
     const response = store.getActions()[0];
-    expect(response.type).toEqual(constants.UPDATE_CROP_BOUNDS);
-    expect(response.value).toEqual(mockBounds);
+    assert.deepEqual(response.type, constants.UPDATE_CROP_BOUNDS);
+    assert.deepEqual(response.value, mockBounds);
   },
 );
 
@@ -69,7 +69,7 @@ describe('Open, play, stop, close and toggle actions', () => {
     `onClose action returns ${constants.EXIT_ANIMATION} action type [animation-action-exit]`,
     () => {
       const expectedAction = { type: constants.EXIT_ANIMATION };
-      expect(onClose().type).toEqual(expectedAction.type);
+      assert.deepEqual(onClose().type, expectedAction.type);
     },
   );
 
@@ -77,7 +77,7 @@ describe('Open, play, stop, close and toggle actions', () => {
     `play action returns ${constants.PLAY_ANIMATION} action type [animation-action-play]`,
     () => {
       const expectedAction = { type: constants.PLAY_ANIMATION };
-      expect(play().type).toEqual(expectedAction.type);
+      assert.deepEqual(play().type, expectedAction.type);
     },
   );
 
@@ -85,7 +85,7 @@ describe('Open, play, stop, close and toggle actions', () => {
     `stop action returns ${constants.STOP_ANIMATION} action type [animation-action-stop]`,
     () => {
       const expectedAction = { type: constants.STOP_ANIMATION };
-      expect(stop().type).toEqual(expectedAction.type);
+      assert.deepEqual(stop().type, expectedAction.type);
     },
   );
 
@@ -93,7 +93,7 @@ describe('Open, play, stop, close and toggle actions', () => {
     `toggleLooping action returns ${constants.TOGGLE_LOOPING} action type [animation-action-loop]`,
     () => {
       const expectedAction = { type: constants.TOGGLE_LOOPING };
-      expect(toggleLooping().type).toEqual(expectedAction.type);
+      assert.deepEqual(toggleLooping().type, expectedAction.type);
     },
   );
 
@@ -101,21 +101,21 @@ describe('Open, play, stop, close and toggle actions', () => {
     `toggleComponentGifActive action returns ${constants.TOGGLE_GIF} action type [animation-action-gif]`,
     () => {
       const expectedAction = { type: constants.TOGGLE_GIF };
-      expect(toggleComponentGifActive().type).toEqual(expectedAction.type);
+      assert.deepEqual(toggleComponentGifActive().type, expectedAction.type);
     },
   );
 
   test(
     `toggleAnimationCollapse action returns ${constants.COLLAPSE_ANIMATION} action type [animation-action-collapse]`,
     () => {
-      expect(toggleAnimationCollapse().type).toEqual(constants.COLLAPSE_ANIMATION);
+      assert.deepEqual(toggleAnimationCollapse().type, constants.COLLAPSE_ANIMATION);
     },
   );
 
   test(
     `toggleAnimationAutoplay action returns ${constants.TOGGLE_AUTOPLAY} action type [animation-action-autoplay]`,
     () => {
-      expect(toggleAnimationAutoplay().type).toEqual(constants.TOGGLE_AUTOPLAY);
+      assert.deepEqual(toggleAnimationAutoplay().type, constants.TOGGLE_AUTOPLAY);
     },
   );
 });
@@ -129,8 +129,8 @@ describe('Animation Datechange actions', () => {
     () => {
       const expectedAction = { type: constants.UPDATE_START_DATE, value: now };
       const response = changeStartDate(now);
-      expect(response.type).toEqual(expectedAction.type);
-      expect(response.value).toEqual(now);
+      assert.deepEqual(response.type, expectedAction.type);
+      assert.deepEqual(response.value, now);
     },
   );
 
@@ -138,8 +138,8 @@ describe('Animation Datechange actions', () => {
     `changeEndDate action returns ${constants.UPDATE_END_DATE} action type and current date as value [animation-action-end-date]`,
     () => {
       const response = changeEndDate(now);
-      expect(response.type).toEqual(constants.UPDATE_END_DATE);
-      expect(response.value).toEqual(now);
+      assert.deepEqual(response.type, constants.UPDATE_END_DATE);
+      assert.deepEqual(response.value, now);
     },
   );
 
@@ -147,9 +147,9 @@ describe('Animation Datechange actions', () => {
     `changeStartAndEndDate action returns ${constants.UPDATE_START_AND_END_DATE} action type and current date as value [animation-action-start-and-end-date]`,
     () => {
       const response = changeStartAndEndDate(then, now);
-      expect(response.type).toEqual(constants.UPDATE_START_AND_END_DATE);
-      expect(response.startDate).toEqual(then);
-      expect(response.endDate).toEqual(now);
+      assert.deepEqual(response.type, constants.UPDATE_START_AND_END_DATE);
+      assert.deepEqual(response.startDate, then);
+      assert.deepEqual(response.endDate, now);
     },
   );
 });
@@ -162,9 +162,9 @@ describe('playKioskAnimation action', () => {
     `playKioskAnimation action returns ${constants.PLAY_KIOSK_ANIMATIONS} action type with startDate and endDate [animation-action-kiosk]`,
     () => {
       const response = playKioskAnimation(then, now);
-      expect(response.type).toEqual(constants.PLAY_KIOSK_ANIMATIONS);
-      expect(response.startDate).toEqual(then);
-      expect(response.endDate).toEqual(now);
+      assert.deepEqual(response.type, constants.PLAY_KIOSK_ANIMATIONS);
+      assert.deepEqual(response.startDate, then);
+      assert.deepEqual(response.endDate, now);
     },
   );
 });
@@ -185,8 +185,8 @@ describe('onActivate with existing startDate and endDate', () => {
       const store = mockStore(stateWithDates);
       store.dispatch(onActivate());
       const actions = store.getActions();
-      expect(actions.length).toEqual(1);
-      expect(actions[0].type).toEqual(constants.OPEN_ANIMATION);
+      assert.deepEqual(actions.length, 1);
+      assert.deepEqual(actions[0].type, constants.OPEN_ANIMATION);
     },
   );
 });
@@ -214,8 +214,8 @@ describe('onActivate with customSelected interval', () => {
       const store = mockStore(customState);
       store.dispatch(onActivate());
       const actions = store.getActions();
-      expect(actions[0].type).toEqual(constants.UPDATE_START_AND_END_DATE);
-      expect(actions[1].type).toEqual(constants.OPEN_ANIMATION);
+      assert.deepEqual(actions[0].type, constants.UPDATE_START_AND_END_DATE);
+      assert.deepEqual(actions[1].type, constants.OPEN_ANIMATION);
     },
   );
 });
@@ -241,8 +241,8 @@ describe('onActivate with autoSelected', () => {
       const store = mockStore(autoState);
       store.dispatch(onActivate());
       const actions = store.getActions();
-      expect(actions[0].type).toEqual(constants.UPDATE_START_AND_END_DATE);
-      expect(actions[1].type).toEqual(constants.OPEN_ANIMATION);
+      assert.deepEqual(actions[0].type, constants.UPDATE_START_AND_END_DATE);
+      assert.deepEqual(actions[1].type, constants.OPEN_ANIMATION);
     },
   );
 });
@@ -269,8 +269,8 @@ describe('onActivate appNow past tenFramesAfter branch', () => {
       const store = mockStore(pastState);
       store.dispatch(onActivate());
       const actions = store.getActions();
-      expect(actions[0].type).toEqual(constants.UPDATE_START_AND_END_DATE);
-      expect(actions[1].type).toEqual(constants.OPEN_ANIMATION);
+      assert.deepEqual(actions[0].type, constants.UPDATE_START_AND_END_DATE);
+      assert.deepEqual(actions[1].type, constants.OPEN_ANIMATION);
     },
   );
 });

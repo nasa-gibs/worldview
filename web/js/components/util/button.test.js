@@ -1,11 +1,22 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertDisabled,
+  assertEnabled,
+  assertHasAttribute,
+  assertHasClass,
+  assertHasStyle,
+  assertInDocument,
+  assertNotHasClass,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import Button from './button';
 
 const defaultProps = {
   text: 'Click me',
-  onClick: jest.fn(),
+  onClick: mock.fn(),
 };
 
 const renderComponent = (props = {}) => render(
@@ -14,113 +25,113 @@ const renderComponent = (props = {}) => render(
 
 describe('Button', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('button element', () => {
     it('renders a button', () => {
       renderComponent();
-      expect(screen.getByRole('button')).toBeInTheDocument();
+      assertInDocument(screen.getByRole('button'));
     });
 
     it('has type="button"', () => {
       renderComponent();
-      expect(screen.getByRole('button')).toHaveAttribute('type', 'button');
+      assertHasAttribute(screen.getByRole('button'), 'type', 'button');
     });
 
     it('renders the text inside a span with class "button-text"', () => {
       renderComponent({ text: 'Save' });
       const span = screen.getByText('Save');
-      expect(span).toHaveClass('button-text');
+      assertHasClass(span, 'button-text');
     });
 
     it('renders a React node as text', () => {
       renderComponent({ text: <strong data-testid="node-text">Bold</strong> });
-      expect(screen.getByTestId('node-text')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('node-text'));
     });
   });
 
   describe('id prop', () => {
     it('sets id attribute when provided', () => {
       renderComponent({ id: 'my-btn' });
-      expect(screen.getByRole('button')).toHaveAttribute('id', 'my-btn');
+      assertHasAttribute(screen.getByRole('button'), 'id', 'my-btn');
     });
 
     it('defaults id to empty string', () => {
       renderComponent();
-      expect(screen.getByRole('button')).toHaveAttribute('id', '');
+      assertHasAttribute(screen.getByRole('button'), 'id', '');
     });
   });
 
   describe('style prop', () => {
     it('applies inline style when provided', () => {
       renderComponent({ style: { color: 'red' } });
-      expect(screen.getByRole('button')).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+      assertHasStyle(screen.getByRole('button'), { color: 'rgb(255, 0, 0)' });
     });
 
     it('defaults style to null (no inline style)', () => {
       renderComponent();
-      expect(screen.getByRole('button').getAttribute('style')).toBeNull();
+      assert.equal(screen.getByRole('button').getAttribute('style'), null);
     });
   });
 
   describe('valid prop — className and disabled', () => {
     it('applies "wv-button gray" when valid is true and no className given', () => {
       renderComponent({ valid: true });
-      expect(screen.getByRole('button')).toHaveClass('wv-button', 'gray');
-      expect(screen.getByRole('button')).not.toHaveClass('wv-disabled');
+      assertHasClass(screen.getByRole('button'), 'wv-button', 'gray');
+      assertNotHasClass(screen.getByRole('button'), 'wv-disabled');
     });
 
     it('applies "wv-disabled wv-button gray" when valid is false', () => {
       renderComponent({ valid: false });
-      expect(screen.getByRole('button')).toHaveClass('wv-disabled', 'wv-button', 'gray');
+      assertHasClass(screen.getByRole('button'), 'wv-disabled', 'wv-button', 'gray');
     });
 
     it('is not disabled when valid is true', () => {
       renderComponent({ valid: true });
-      expect(screen.getByRole('button')).not.toBeDisabled();
+      assertEnabled(screen.getByRole('button'));
     });
 
     it('is disabled when valid is false', () => {
       renderComponent({ valid: false });
-      expect(screen.getByRole('button')).toBeDisabled();
+      assertDisabled(screen.getByRole('button'));
     });
 
     it('defaults valid to true', () => {
       renderComponent();
-      expect(screen.getByRole('button')).not.toBeDisabled();
+      assertEnabled(screen.getByRole('button'));
     });
   });
 
   describe('className prop', () => {
     it('uses supplied className in the valid class string', () => {
       renderComponent({ className: 'red', valid: true });
-      expect(screen.getByRole('button')).toHaveClass('wv-button', 'red');
+      assertHasClass(screen.getByRole('button'), 'wv-button', 'red');
     });
 
     it('uses supplied className in the disabled class string', () => {
       renderComponent({ className: 'red', valid: false });
-      expect(screen.getByRole('button')).toHaveClass('wv-disabled', 'wv-button', 'red');
+      assertHasClass(screen.getByRole('button'), 'wv-disabled', 'wv-button', 'red');
     });
 
     it('defaults className to "gray"', () => {
       renderComponent();
-      expect(screen.getByRole('button')).toHaveClass('gray');
+      assertHasClass(screen.getByRole('button'), 'gray');
     });
   });
 
   describe('onClick handler', () => {
     it('calls onClick when clicked', () => {
-      const onClick = jest.fn();
+      const onClick = mock.fn();
       renderComponent({ onClick });
       fireEvent.click(screen.getByRole('button'));
-      expect(onClick).toHaveBeenCalledTimes(1);
+      assert.equal(onClick.mock.callCount(), 1);
     });
 
     it('does not call onClick before being clicked', () => {
-      const onClick = jest.fn();
+      const onClick = mock.fn();
       renderComponent({ onClick });
-      expect(onClick).not.toHaveBeenCalled();
+      assert.equal(onClick.mock.callCount(), 0);
     });
   });
 
@@ -128,9 +139,9 @@ describe('Button', () => {
     it('calls stopPropagation on mousedown', () => {
       renderComponent();
       const btn = screen.getByRole('button');
-      const stopPropagation = jest.fn();
+      const stopPropagation = mock.fn();
       fireEvent.mouseDown(btn, { stopPropagation });
-      expect(btn).toBeInTheDocument();
+      assertInDocument(btn);
     });
   });
 });

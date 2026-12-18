@@ -1,35 +1,41 @@
-import projectionReducer, { projectionState } from './reducer';
-import { CHANGE_PROJECTION } from './constants';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
 
-jest.mock('./constants', () => ({
-  CHANGE_PROJECTION: 'CHANGE_PROJECTION',
-}));
+mock.module('./constants', {
+  cache: true,
+  exports: {
+    CHANGE_PROJECTION: 'CHANGE_PROJECTION',
+  },
+});
+
+const { default: projectionReducer, projectionState } = require('./reducer');
+const { CHANGE_PROJECTION } = require('./constants');
 
 describe('projectionState', () => {
   it('has a default id of geographic', () => {
-    expect(projectionState.id).toBe('geographic');
+    assert.equal(projectionState.id, 'geographic');
   });
 
   it('has a default selected of empty object', () => {
-    expect(projectionState.selected).toEqual({});
+    assert.deepEqual(projectionState.selected, {});
   });
 });
 
 describe('projectionReducer', () => {
   it('returns the default state when called with no arguments', () => {
     const state = projectionReducer(undefined, {});
-    expect(state).toEqual(projectionState);
+    assert.deepEqual(state, projectionState);
   });
 
   it('returns the existing state for an unknown action type', () => {
     const existingState = { id: 'arctic', selected: { crs: 'EPSG:3413' } };
     const state = projectionReducer(existingState, { type: 'UNKNOWN_ACTION' });
-    expect(state).toEqual(existingState);
+    assert.deepEqual(state, existingState);
   });
 
   it('returns the default state for an unknown action type when state is undefined', () => {
     const state = projectionReducer(undefined, { type: 'UNKNOWN_ACTION' });
-    expect(state).toEqual(projectionState);
+    assert.deepEqual(state, projectionState);
   });
 
   it('handles CHANGE_PROJECTION and updates id', () => {
@@ -39,7 +45,7 @@ describe('projectionReducer', () => {
       selected: { crs: 'EPSG:3413' },
     };
     const state = projectionReducer(undefined, action);
-    expect(state.id).toBe('arctic');
+    assert.equal(state.id, 'arctic');
   });
 
   it('handles CHANGE_PROJECTION and updates selected', () => {
@@ -49,7 +55,7 @@ describe('projectionReducer', () => {
       selected: { crs: 'EPSG:3413' },
     };
     const state = projectionReducer(undefined, action);
-    expect(state.selected).toEqual({ crs: 'EPSG:3413' });
+    assert.deepEqual(state.selected, { crs: 'EPSG:3413' });
   });
 
   it('handles CHANGE_PROJECTION and preserves other state properties', () => {
@@ -60,7 +66,7 @@ describe('projectionReducer', () => {
       selected: { crs: 'EPSG:3031' },
     };
     const state = projectionReducer(existingState, action);
-    expect(state.extraProp).toBe('value');
+    assert.equal(state.extraProp, 'value');
   });
 
   it('handles CHANGE_PROJECTION from a non-default initial state', () => {
@@ -71,7 +77,7 @@ describe('projectionReducer', () => {
       selected: { crs: 'EPSG:3031' },
     };
     const state = projectionReducer(existingState, action);
-    expect(state).toEqual({ id: 'antarctic', selected: { crs: 'EPSG:3031' } });
+    assert.deepEqual(state, { id: 'antarctic', selected: { crs: 'EPSG:3031' } });
   });
 
   it('does not mutate the existing state on CHANGE_PROJECTION', () => {
@@ -82,7 +88,7 @@ describe('projectionReducer', () => {
       selected: { crs: 'EPSG:3413' },
     };
     projectionReducer(existingState, action);
-    expect(existingState).toEqual({ id: 'geographic', selected: {} });
+    assert.deepEqual(existingState, { id: 'geographic', selected: {} });
   });
 
   it('handles CHANGE_PROJECTION with an empty selected object', () => {
@@ -92,6 +98,6 @@ describe('projectionReducer', () => {
       selected: {},
     };
     const state = projectionReducer(undefined, action);
-    expect(state).toEqual({ id: 'geographic', selected: {} });
+    assert.deepEqual(state, { id: 'geographic', selected: {} });
   });
 });

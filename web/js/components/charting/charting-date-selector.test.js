@@ -1,36 +1,51 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import ChartingDateSelector from './charting-date-selector';
-import {
+
+mock.module('../date-selector/date-range-selector', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button
+        data-testid="date-range-selector"
+        onClick={() => props.setDateRange(['2023-05-02', '2023-05-10'])}
+      >
+        DateRangeSelector
+      </button>
+    ),
+  },
+});
+mock.module('../date-selector/date-selector', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <button
+        data-testid="date-selector"
+        onClick={() => props.onDateChange('2023-05-02')}
+      >
+        DateSelector
+      </button>
+    ),
+  },
+});
+mock.module('../../modules/charting/actions', {
+  cache: true,
+  exports: {
+    changeChartingStartDate: mock.fn(() => ({ type: 'CHANGE_START' })),
+    changeChartingEndDate: mock.fn(() => ({ type: 'CHANGE_END' })),
+  },
+});
+
+const { default: ChartingDateSelector } = require('./charting-date-selector');
+const {
   changeChartingStartDate,
   changeChartingEndDate,
-} from '../../modules/charting/actions';
-
-jest.mock('../date-selector/date-range-selector', () => (props) => (
-  <button
-    data-testid="date-range-selector"
-    onClick={() => props.setDateRange(['2023-05-02', '2023-05-10'])}
-  >
-    DateRangeSelector
-  </button>
-));
-
-jest.mock('../date-selector/date-selector', () => (props) => (
-  <button
-    data-testid="date-selector"
-    onClick={() => props.onDateChange('2023-05-02')}
-  >
-    DateSelector
-  </button>
-));
-
-jest.mock('../../modules/charting/actions', () => ({
-  changeChartingStartDate: jest.fn(() => ({ type: 'CHANGE_START' })),
-  changeChartingEndDate: jest.fn(() => ({ type: 'CHANGE_END' })),
-}));
+} = require('../../modules/charting/actions');
 
 const mockStore = configureStore([]);
 
@@ -39,7 +54,7 @@ describe('ChartingDateSelector', () => {
   let baseState;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     baseState = {
       date: {
         selected: '2023-05-01',
@@ -54,7 +69,7 @@ describe('ChartingDateSelector', () => {
 
   const renderComponent = (props = {}, state = baseState) => {
     store = mockStore(state);
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
 
     return render(
       <Provider store={store}>
@@ -69,14 +84,14 @@ describe('ChartingDateSelector', () => {
 
   it('renders DateSelector when timeSpanSelection is "date"', () => {
     const { getByTestId, queryByTestId } = renderComponent({ timeSpanSelection: 'date' });
-    expect(getByTestId('date-selector')).toBeTruthy();
-    expect(queryByTestId('date-range-selector')).toBeNull();
+    assert.ok(getByTestId('date-selector'));
+    assert.equal(queryByTestId('date-range-selector'), null);
   });
 
   it('renders DateRangeSelector when timeSpanSelection is not "date"', () => {
     const { getByTestId, queryByTestId } = renderComponent({ timeSpanSelection: 'range' });
-    expect(getByTestId('date-range-selector')).toBeTruthy();
-    expect(queryByTestId('date-selector')).toBeNull();
+    assert.ok(getByTestId('date-range-selector'));
+    assert.equal(queryByTestId('date-selector'), null);
   });
 
   it('dispatches changeChartingStartDate when single date changes', () => {
@@ -84,8 +99,8 @@ describe('ChartingDateSelector', () => {
 
     fireEvent.click(getByTestId('date-selector'));
 
-    expect(changeChartingStartDate).toHaveBeenCalledWith('2023-05-02');
-    expect(store.dispatch).toHaveBeenCalledWith({ type: 'CHANGE_START' });
+    assertCalledWith(changeChartingStartDate, '2023-05-02');
+    assertCalledWith(store.dispatch, { type: 'CHANGE_START' });
   });
 
   it('dispatches start and end date changes when date range changes', () => {
@@ -93,9 +108,9 @@ describe('ChartingDateSelector', () => {
 
     fireEvent.click(getByTestId('date-range-selector'));
 
-    expect(changeChartingStartDate).toHaveBeenCalledWith('2023-05-02');
-    expect(changeChartingEndDate).toHaveBeenCalledWith('2023-05-10');
-    expect(store.dispatch).toHaveBeenCalledTimes(2);
+    assertCalledWith(changeChartingStartDate, '2023-05-02');
+    assertCalledWith(changeChartingEndDate, '2023-05-10');
+    assert.equal(store.dispatch.mock.callCount(), 2);
   });
 
   it('does not dispatch if new dates match existing timeSpan dates', () => {
@@ -111,12 +126,12 @@ describe('ChartingDateSelector', () => {
 
     fireEvent.click(getByTestId('date-range-selector'));
 
-    expect(changeChartingStartDate).not.toHaveBeenCalled();
-    expect(changeChartingEndDate).not.toHaveBeenCalled();
+    assert.equal(changeChartingStartDate.mock.callCount(), 0);
+    assert.equal(changeChartingEndDate.mock.callCount(), 0);
   });
 
   it('uses selected and selectedB from date state when timeSpan dates are null', () => {
     const { getByTestId } = renderComponent({ timeSpanSelection: 'range' });
-    expect(getByTestId('date-range-selector')).toBeTruthy();
+    assert.ok(getByTestId('date-range-selector'));
   });
 });

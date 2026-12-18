@@ -1,80 +1,94 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, assertNotContainsEqual, match } from '#test/assert';
+import { clearAllMocks, rejects, resolves, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConnectedAddLayer from './addLayer';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../modules/layers/selectors', () => ({
-  getLayers: jest.fn(() => []),
-}));
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getLayers: mock.fn(() => []),
+  },
+});
+mock.module('../../../modules/layers/constants', {
+  cache: true,
+  exports: {
+    ADD_LAYER: 'ADD_LAYER',
+    UPDATE_DDV_LAYER: 'UPDATE_DDV_LAYER',
+  },
+});
+mock.module('../../../modules/date/actions', {
+  cache: true,
+  exports: {
+    clearPreload: mock.fn(() => ({ type: 'CLEAR_PRELOAD' })),
+  },
+});
+mock.module('../../../modules/ui/constants', {
+  cache: true,
+  exports: {
+    DISPLAY_STATIC_MAP: 'DISPLAY_STATIC_MAP',
+  },
+});
 
-jest.mock('../../../modules/layers/constants', () => ({
-  ADD_LAYER: 'ADD_LAYER',
-  UPDATE_DDV_LAYER: 'UPDATE_DDV_LAYER',
-}));
-
-jest.mock('../../../modules/date/actions', () => ({
-  clearPreload: jest.fn(() => ({ type: 'CLEAR_PRELOAD' })),
-}));
-
-jest.mock('../../../modules/ui/constants', () => ({
-  DISPLAY_STATIC_MAP: 'DISPLAY_STATIC_MAP',
-}));
-
-import { getLayers } from '../../../modules/layers/selectors';
+const { default: ConnectedAddLayer } = require('./addLayer');
+const { getLayers } = require('../../../modules/layers/selectors');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const mockStore = configureMockStore();
 
 const mockNewLayer = { wv: { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' } };
+
 const mockLayerDef = { id: 'MODIS_Terra_CorrectedReflectance_TrueColor', type: 'wms' };
 
 function buildMockGroupLayers(existingLayerIds = []) {
   const arr = existingLayerIds.map((id) => ({ wv: { id } }));
   return {
-    getArray: jest.fn(() => [...arr]),
-    removeAt: jest.fn((i) => arr.splice(i, 1)),
-    insertAt: jest.fn(),
-    push: jest.fn(),
-    getLength: jest.fn(() => arr.length),
+    getArray: mock.fn(() => [...arr]),
+    removeAt: mock.fn((i) => arr.splice(i, 1)),
+    insertAt: mock.fn(),
+    push: mock.fn(),
+    getLength: mock.fn(() => arr.length),
   };
 }
 
 function buildMockFirstLayer(group = null, granule = false) {
   return {
-    get: jest.fn((key) => {
+    get: mock.fn((key) => {
       if (key === 'group') return group;
       if (key === 'granule') return granule;
       return null;
     }),
-    getLayers: jest.fn(() => buildMockGroupLayers()),
+    getLayers: mock.fn(() => buildMockGroupLayers()),
   };
 }
 
 function buildMockMapLayers(mapLayerArray = []) {
   return {
-    getArray: jest.fn(() => mapLayerArray),
-    insertAt: jest.fn(),
-    push: jest.fn(),
-    getLength: jest.fn(() => mapLayerArray.length),
-    removeAt: jest.fn(),
+    getArray: mock.fn(() => mapLayerArray),
+    insertAt: mock.fn(),
+    push: mock.fn(),
+    getLength: mock.fn(() => mapLayerArray.length),
+    removeAt: mock.fn(),
   };
 }
 
 function buildMockSelected(mapLayersObj) {
   return {
-    getLayers: jest.fn(() => mapLayersObj),
-    getSize: jest.fn(() => [800, 600]),
+    getLayers: mock.fn(() => mapLayersObj),
+    getSize: mock.fn(() => [800, 600]),
   };
 }
 
 function buildMockUi(createLayerResult = mockNewLayer, mapLayersObj = null) {
   const layers = mapLayersObj ?? buildMockMapLayers([]);
   return {
-    createLayer: jest.fn().mockResolvedValue(createLayerResult),
+    createLayer: mock.fn(resolves(createLayerResult)),
     selected: buildMockSelected(layers),
     processingPromise: null,
   };
@@ -113,13 +127,13 @@ function buildProps(overrides = {}) {
   return {
     action: buildAction('ADD_LAYER'),
     activeString: 'active',
-    clearPreload: jest.fn(),
+    clearPreload: mock.fn(),
     compareDate: new Date('2024-06-15'),
-    compareMapUi: { create: jest.fn() },
+    compareMapUi: { create: mock.fn() },
     mode: 'compare',
-    preloadNextTiles: jest.fn(),
+    preloadNextTiles: mock.fn(),
     projFilteredLayers: [mockLayerDef],
-    updateLayerVisibilities: jest.fn(),
+    updateLayerVisibilities: mock.fn(),
     ui,
     ...overrides,
   };
@@ -139,14 +153,14 @@ function renderComponent(props, store) {
 
 describe('AddLayer', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'warn', () => {});
     // Default: one matching layer so projFilteredLayers index !== -1
-    getLayers.mockReturnValue([mockLayerDef]);
+    getLayers.mock.mockImplementation(returns([mockLayerDef]));
   });
 
   afterEach(() => {
-    console.warn.mockRestore();
+    console.warn.mock.restore();
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -155,7 +169,7 @@ describe('AddLayer', () => {
     it('renders null (no DOM output)', () => {
       const props = buildProps({ action: { type: 'UNKNOWN' } });
       const { container } = renderComponent(props);
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -168,9 +182,7 @@ describe('AddLayer', () => {
       const props = buildProps();
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
 
     it('dispatches CLEAR_PRELOAD when action type is UPDATE_DDV_LAYER', async () => {
@@ -178,9 +190,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: buildAction('UPDATE_DDV_LAYER') });
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
 
     it('does NOT dispatch CLEAR_PRELOAD for granule layers', async () => {
@@ -189,9 +199,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: buildAction('ADD_LAYER', granuleDef) });
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).not.toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertNotContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
 
     it('does NOT dispatch CLEAR_PRELOAD when action type is DISPLAY_STATIC_MAP', async () => {
@@ -199,16 +207,14 @@ describe('AddLayer', () => {
       const props = buildProps({ action: { type: 'DISPLAY_STATIC_MAP' } });
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).not.toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertNotContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
 
     it('does not call createLayer for unknown action types', async () => {
       const props = buildProps({ action: { type: 'UNKNOWN_ACTION' } });
       renderComponent(props);
       await act(async () => {});
-      expect(props.ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(props.ui.createLayer.mock.callCount(), 0);
     });
   });
 
@@ -216,9 +222,9 @@ describe('AddLayer', () => {
 
   describe('addLayer: no compare group (firstLayer.get("group") is falsy)', () => {
     function buildSimpleUi() {
-      const firstLayer = { get: jest.fn(() => null) };
+      const firstLayer = { get: mock.fn(() => null) };
       const mapLayersObj = buildMockMapLayers([firstLayer]);
-      mapLayersObj.getLength.mockReturnValue(5);
+      mapLayersObj.getLength.mock.mockImplementation(() => 5);
       return buildMockUi(mockNewLayer, mapLayersObj);
     }
 
@@ -226,7 +232,7 @@ describe('AddLayer', () => {
       const props = buildProps({ ui: buildSimpleUi() });
       renderComponent(props);
       await act(async () => {});
-      expect(props.updateLayerVisibilities).toHaveBeenCalled();
+      assert.ok(props.updateLayerVisibilities.mock.callCount() > 0);
     });
 
     it('calls createLayer with the layer def', async () => {
@@ -234,28 +240,28 @@ describe('AddLayer', () => {
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(ui.createLayer).toHaveBeenCalled();
+      assert.ok(ui.createLayer.mock.callCount() > 0);
     });
 
     it('calls insertAt with index 0 when adjustedIndex <= getLength()', async () => {
       const ui = buildSimpleUi();
       const mapLayersObj = ui.selected.getLayers();
-      mapLayersObj.getLength.mockReturnValue(5);
+      mapLayersObj.getLength.mock.mockImplementation(() => 5);
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(mapLayersObj.insertAt).toHaveBeenCalledWith(0, mockNewLayer);
+      assertCalledWith(mapLayersObj.insertAt, 0, mockNewLayer);
     });
 
     it('calls push when adjustedIndex > getLength()', async () => {
-      const firstLayer = { get: jest.fn(() => null) };
+      const firstLayer = { get: mock.fn(() => null) };
       const mapLayersObj = buildMockMapLayers([firstLayer]);
-      mapLayersObj.getLength.mockReturnValue(0);
-      getLayers.mockReturnValue([
+      mapLayersObj.getLength.mock.mockImplementation(() => 0);
+      getLayers.mock.mockImplementation(returns([
         { id: 'layer-0' },
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' },
         { id: 'layer-2' },
-      ]);
+      ]));
       const ui = buildMockUi(mockNewLayer, mapLayersObj);
       const props = buildProps({
         ui,
@@ -267,17 +273,17 @@ describe('AddLayer', () => {
       });
       renderComponent(props);
       await act(async () => {});
-      expect(mapLayersObj.push).toHaveBeenCalledWith(mockNewLayer);
+      assertCalledWith(mapLayersObj.push, mockNewLayer);
     });
 
     // projFilteredLayers comes from mapStateToProps via getLayers — control it there
     it('returns early when def.id is not found in projFilteredLayers (index === -1)', async () => {
-      getLayers.mockReturnValue([{ id: 'OTHER_LAYER' }]);
+      getLayers.mock.mockImplementation(returns([{ id: 'OTHER_LAYER' }]));
       const ui = buildSimpleUi();
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(ui.createLayer).not.toHaveBeenCalled();
+      assert.equal(ui.createLayer.mock.callCount(), 0);
     });
 
     it('calls preloadNextTiles after layer creation', async () => {
@@ -285,34 +291,31 @@ describe('AddLayer', () => {
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(props.preloadNextTiles).toHaveBeenCalledTimes(1);
+      assert.equal(props.preloadNextTiles.mock.callCount(), 1);
     });
 
     it('removes an existing layer with the same id before inserting', async () => {
       const existingLayer = { wv: { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' } };
-      const firstLayer = { get: jest.fn(() => null) };
+      const firstLayer = { get: mock.fn(() => null) };
       const mapLayersArr = [firstLayer, existingLayer];
       const mapLayersObj = buildMockMapLayers(mapLayersArr);
-      mapLayersObj.getLength.mockReturnValue(5);
+      mapLayersObj.getLength.mock.mockImplementation(() => 5);
       const ui = buildMockUi(mockNewLayer, mapLayersObj);
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(mapLayersObj.removeAt).toHaveBeenCalled();
+      assert.ok(mapLayersObj.removeAt.mock.callCount() > 0);
     });
 
     it('warns and does not throw when createLayer rejects', async () => {
-      const firstLayer = { get: jest.fn(() => null) };
+      const firstLayer = { get: mock.fn(() => null) };
       const mapLayersObj = buildMockMapLayers([firstLayer]);
       const ui = buildMockUi(mockNewLayer, mapLayersObj);
-      ui.createLayer = jest.fn().mockRejectedValue(new Error('create failed'));
+      ui.createLayer = mock.fn(rejects(new Error('create failed')));
       const props = buildProps({ ui });
       renderComponent(props);
       await act(async () => {});
-      expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining('addLayer failed'),
-        expect.any(Error),
-      );
+      assertCalledWith(console.warn, match.stringContaining('addLayer failed'), match.any(Error));
     });
   });
 
@@ -321,14 +324,14 @@ describe('AddLayer', () => {
   describe('addLayer: compare group (firstLayer.get("group") is set)', () => {
     function buildCompareUi(activeString = 'active', existingIds = []) {
       const groupLayersObj = buildMockGroupLayers(existingIds);
-      groupLayersObj.getLength.mockReturnValue(5);
+      groupLayersObj.getLength.mock.mockImplementation(() => 5);
       const firstLayer = buildMockFirstLayer(activeString, false);
-      firstLayer.getLayers = jest.fn(() => groupLayersObj);
+      firstLayer.getLayers = mock.fn(() => groupLayersObj);
       const secondLayer = buildMockFirstLayer('activeB', false);
-      secondLayer.getLayers = jest.fn(() => buildMockGroupLayers());
+      secondLayer.getLayers = mock.fn(() => buildMockGroupLayers());
       const mapLayersObj = buildMockMapLayers([firstLayer, secondLayer]);
       const ui = {
-        createLayer: jest.fn().mockResolvedValue(mockNewLayer),
+        createLayer: mock.fn(resolves(mockNewLayer)),
         selected: buildMockSelected(mapLayersObj),
         processingPromise: null,
       };
@@ -340,10 +343,7 @@ describe('AddLayer', () => {
       const props = buildProps({ ui, activeString: 'active' });
       renderComponent(props);
       await act(async () => {});
-      expect(ui.createLayer).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ group: 'active' }),
-      );
+      assertCalledWith(ui.createLayer, match.anything(), match.objectContaining({ group: 'active' }));
     });
 
     it('calls compareMapUi.create with ui.selected and mode', async () => {
@@ -351,10 +351,7 @@ describe('AddLayer', () => {
       const props = buildProps({ ui, activeString: 'active' });
       renderComponent(props);
       await act(async () => {});
-      expect(props.compareMapUi.create).toHaveBeenCalledWith(
-        ui.selected,
-        props.mode,
-      );
+      assertCalledWith(props.compareMapUi.create, ui.selected, props.mode);
     });
 
     it('inserts the new layer into groupLayers via insertAt', async () => {
@@ -362,17 +359,14 @@ describe('AddLayer', () => {
       const props = buildProps({ ui, activeString: 'active' });
       renderComponent(props);
       await act(async () => {});
-      expect(groupLayersObj.insertAt).toHaveBeenCalledWith(
-        expect.any(Number),
-        mockNewLayer,
-      );
+      assertCalledWith(groupLayersObj.insertAt, match.any(Number), mockNewLayer);
     });
 
     it('removes existing duplicate and adjusts index when existingIndex < index', async () => {
-      getLayers.mockReturnValue([
+      getLayers.mock.mockImplementation(returns([
         { id: 'other-layer' },
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' },
-      ]);
+      ]));
       const { ui, groupLayersObj } = buildCompareUi('active', [
         'other-layer',
         'MODIS_Terra_CorrectedReflectance_TrueColor',
@@ -387,17 +381,17 @@ describe('AddLayer', () => {
       });
       renderComponent(props);
       await act(async () => {});
-      expect(groupLayersObj.removeAt).toHaveBeenCalled();
+      assert.ok(groupLayersObj.removeAt.mock.callCount() > 0);
     });
 
     it('pushes to groupLayers when adjustedIndex > getLength()', async () => {
-      getLayers.mockReturnValue([
+      getLayers.mock.mockImplementation(returns([
         { id: 'a' },
         { id: 'b' },
         { id: 'MODIS_Terra_CorrectedReflectance_TrueColor' },
-      ]);
+      ]));
       const { ui, groupLayersObj } = buildCompareUi();
-      groupLayersObj.getLength.mockReturnValue(0);
+      groupLayersObj.getLength.mock.mockImplementation(() => 0);
       const props = buildProps({
         ui,
         activeString: 'active',
@@ -409,25 +403,25 @@ describe('AddLayer', () => {
       });
       renderComponent(props);
       await act(async () => {});
-      expect(groupLayersObj.push).toHaveBeenCalledWith(mockNewLayer);
+      assertCalledWith(groupLayersObj.push, mockNewLayer);
     });
 
     it('uses mapLayers[1] as activelayer when firstLayer group does not match activeString', async () => {
       const groupLayersB = buildMockGroupLayers();
-      groupLayersB.getLength.mockReturnValue(5);
+      groupLayersB.getLength.mock.mockImplementation(() => 5);
       const firstLayer = buildMockFirstLayer('activeB', false);
       const secondLayer = buildMockFirstLayer('active', false);
-      secondLayer.getLayers = jest.fn(() => groupLayersB);
+      secondLayer.getLayers = mock.fn(() => groupLayersB);
       const mapLayersObj = buildMockMapLayers([firstLayer, secondLayer]);
       const ui = {
-        createLayer: jest.fn().mockResolvedValue(mockNewLayer),
+        createLayer: mock.fn(resolves(mockNewLayer)),
         selected: buildMockSelected(mapLayersObj),
         processingPromise: null,
       };
       const props = buildProps({ ui, activeString: 'active' });
       renderComponent(props);
       await act(async () => {});
-      expect(groupLayersB.insertAt).toHaveBeenCalled();
+      assert.ok(groupLayersB.insertAt.mock.callCount() > 0);
     });
   });
 
@@ -440,9 +434,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: buildAction('ADD_LAYER', granuleDef) });
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).not.toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertNotContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
 
     it('sets ui.processingPromise after granuleLayerAdd', async () => {
@@ -450,7 +442,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: buildAction('ADD_LAYER', granuleDef) });
       renderComponent(props);
       await act(async () => {});
-      expect(props.ui.processingPromise).toBeDefined();
+      assert.notEqual(props.ui.processingPromise, undefined);
     });
 
     it('chains onto existing ui.processingPromise', async () => {
@@ -461,20 +453,20 @@ describe('AddLayer', () => {
       const props = buildProps({ action: buildAction('ADD_LAYER', granuleDef), ui });
       renderComponent(props);
       await act(async () => {});
-      expect(props.ui.processingPromise).not.toBe(existingPromise);
+      assert.notEqual(props.ui.processingPromise, existingPromise);
     });
 
     it('calls updateLayerVisibilities after granuleLayerAdd resolves', async () => {
       const granuleDef = { id: 'MODIS_Terra_CorrectedReflectance_TrueColor', type: 'granule' };
-      const firstLayer = { get: jest.fn(() => null) };
+      const firstLayer = { get: mock.fn(() => null) };
       const mapLayersObj = buildMockMapLayers([firstLayer]);
-      mapLayersObj.getLength.mockReturnValue(5);
+      mapLayersObj.getLength.mock.mockImplementation(() => 5);
       const ui = buildMockUi(mockNewLayer, mapLayersObj);
       const props = buildProps({ action: buildAction('ADD_LAYER', granuleDef), ui });
       renderComponent(props);
       await act(async () => {});
       await ui.processingPromise;
-      expect(props.updateLayerVisibilities).toHaveBeenCalled();
+      assert.ok(props.updateLayerVisibilities.mock.callCount() > 0);
     });
   });
 
@@ -486,7 +478,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: { type: 'DISPLAY_STATIC_MAP' }, ui });
       renderComponent(props);
       await act(async () => {});
-      expect(ui.createLayer).toHaveBeenCalledWith();
+      assertCalledWith(ui.createLayer);
     });
 
     it('calls insertAt(0, newLayer) on ui.selected.getLayers()', async () => {
@@ -495,7 +487,7 @@ describe('AddLayer', () => {
       const props = buildProps({ action: { type: 'DISPLAY_STATIC_MAP' }, ui });
       renderComponent(props);
       await act(async () => {});
-      expect(mapLayersObj.insertAt).toHaveBeenCalledWith(0, mockNewLayer);
+      assertCalledWith(mapLayersObj.insertAt, 0, mockNewLayer);
     });
   });
 
@@ -506,7 +498,7 @@ describe('AddLayer', () => {
       const store = buildStore();
       const props = buildProps({ action: { type: 'UNKNOWN' } });
       renderComponent(props, store);
-      expect(getLayers).toHaveBeenCalled();
+      assert.ok(getLayers.mock.callCount() > 0);
     });
 
     it('sets compareDate to selected when compare is not active', () => {
@@ -518,7 +510,7 @@ describe('AddLayer', () => {
       });
       const props = buildProps({ action: { type: 'UNKNOWN' } });
       renderComponent(props, store);
-      expect(getLayers).toHaveBeenCalled();
+      assert.ok(getLayers.mock.callCount() > 0);
     });
 
     it('sets compareDate to selectedB when compare is active and activeString is "activeB"', () => {
@@ -530,7 +522,7 @@ describe('AddLayer', () => {
       });
       const props = buildProps({ action: { type: 'UNKNOWN' } });
       renderComponent(props, store);
-      expect(getLayers).toHaveBeenCalled();
+      assert.ok(getLayers.mock.callCount() > 0);
     });
   });
 
@@ -542,9 +534,7 @@ describe('AddLayer', () => {
       const props = buildProps();
       renderComponent(props, store);
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'CLEAR_PRELOAD' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'CLEAR_PRELOAD' }));
     });
   });
 });

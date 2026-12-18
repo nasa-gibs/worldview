@@ -1,11 +1,17 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import MobileComparisonToggle from './mobile-toggle';
 
-jest.mock('../../modules/compare/actions', () => ({
-  toggleActiveCompareState: jest.fn(() => ({ type: 'TOGGLE_ACTIVE_COMPARE_STATE' })),
-}));
+mock.module('../../modules/compare/actions', {
+  cache: true,
+  exports: {
+    toggleActiveCompareState: mock.fn(() => ({ type: 'TOGGLE_ACTIVE_COMPARE_STATE' })),
+  },
+});
+
+const { default: MobileComparisonToggle } = require('./mobile-toggle');
 
 const mockStore = configureStore([]);
 
@@ -19,7 +25,7 @@ describe('MobileComparisonToggle', () => {
         <MobileComparisonToggle />
       </Provider>,
     );
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders A and B buttons when active is true', () => {
@@ -31,8 +37,8 @@ describe('MobileComparisonToggle', () => {
         <MobileComparisonToggle />
       </Provider>,
     );
-    expect(screen.getByText('A')).toBeDefined();
-    expect(screen.getByText('B')).toBeDefined();
+    assert.notEqual(screen.getByText('A'), undefined);
+    assert.notEqual(screen.getByText('B'), undefined);
   });
 
   it('applies selected class to button A when isCompareA is true', () => {
@@ -44,8 +50,8 @@ describe('MobileComparisonToggle', () => {
         <MobileComparisonToggle />
       </Provider>,
     );
-    expect(screen.getByText('A').className).toContain('compare-btn-selected');
-    expect(screen.getByText('B').className).not.toContain('compare-btn-selected');
+    assert.ok(screen.getByText('A').className.includes('compare-btn-selected'));
+    assert.ok(!screen.getByText('B').className.includes('compare-btn-selected'));
   });
 
   it('applies selected class to button B when isCompareA is false', () => {
@@ -57,15 +63,15 @@ describe('MobileComparisonToggle', () => {
         <MobileComparisonToggle />
       </Provider>,
     );
-    expect(screen.getByText('A').className).not.toContain('compare-btn-selected');
-    expect(screen.getByText('B').className).toContain('compare-btn-selected');
+    assert.ok(!screen.getByText('A').className.includes('compare-btn-selected'));
+    assert.ok(screen.getByText('B').className.includes('compare-btn-selected'));
   });
 
   it('dispatches toggleActiveCompareState action when clicking B', () => {
     const store = mockStore({
       compare: { active: true, isCompareA: true },
     });
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
     render(
       <Provider store={store}>
         <MobileComparisonToggle />
@@ -74,14 +80,14 @@ describe('MobileComparisonToggle', () => {
 
     fireEvent.click(screen.getByText('B'));
 
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('dispatches toggleActiveCompareState action when clicking A', () => {
     const store = mockStore({
       compare: { active: true, isCompareA: false },
     });
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
     render(
       <Provider store={store}>
         <MobileComparisonToggle />
@@ -90,7 +96,7 @@ describe('MobileComparisonToggle', () => {
 
     fireEvent.click(screen.getByText('A'));
 
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('updates selection when isCompareA prop changes', () => {
@@ -107,7 +113,7 @@ describe('MobileComparisonToggle', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('A').className).toContain('compare-btn-selected');
+    assert.ok(screen.getByText('A').className.includes('compare-btn-selected'));
 
     rerender(
       <Provider store={store2}>
@@ -115,6 +121,6 @@ describe('MobileComparisonToggle', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('B').className).toContain('compare-btn-selected');
+    assert.ok(screen.getByText('B').className.includes('compare-btn-selected'));
   });
 });

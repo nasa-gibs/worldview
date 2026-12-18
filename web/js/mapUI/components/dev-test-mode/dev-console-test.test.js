@@ -1,40 +1,51 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertHasClass, assertHasStyle, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom'; // ← adds toBeInTheDocument, toHaveClass, toHaveStyle, toHaveAttribute, etc.
+// ← adds toBeInTheDocument, toHaveClass, toHaveStyle, toHaveAttribute, etc.
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConsoleTest from './dev-console-test';
 
 // ─── Mock Dependencies ────────────────────────────────────────────────────────
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ id, className }) => (
-    <span id={id} className={className} data-testid="font-awesome-icon" />
-  ),
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ id, className }) => (
+      <span id={id} className={className} data-testid="font-awesome-icon" />
+    ),
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({ children, onClick, style }) => (
+      <button
+        type="button"
+        onClick={onClick}
+        style={style}
+        data-testid="console-test-button"
+      >
+        {children}
+      </button>
+    ),
+    UncontrolledTooltip: ({ children, id, target, placement }) => (
+      <div
+        data-testid="uncontrolled-tooltip"
+        data-id={id}
+        data-target={target}
+        data-placement={placement}
+      >
+        {children}
+      </div>
+    ),
+  },
+});
 
-jest.mock('reactstrap', () => ({
-  Button: ({ children, onClick, style }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      style={style}
-      data-testid="console-test-button"
-    >
-      {children}
-    </button>
-  ),
-  UncontrolledTooltip: ({ children, id, target, placement }) => (
-    <div
-      data-testid="uncontrolled-tooltip"
-      data-id={id}
-      data-target={target}
-      data-placement={placement}
-    >
-      {children}
-    </div>
-  ),
-}));
+const { default: ConsoleTest } = require('./dev-console-test');
 
 // ─── Shared Fixtures ──────────────────────────────────────────────────────────
 
@@ -66,92 +77,90 @@ function renderComponent(storeOverride) {
 
 describe('ConsoleTest', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.spyOn(console, 'log').mockImplementation(() => {});
+    clearAllMocks();
+    mock.method(console, 'log', () => {});
   });
 
   afterEach(() => {
-    console.log.mockRestore();
+    console.log.mock.restore();
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
 
   describe('Rendering', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders the "Console Test Mode" heading', () => {
       renderComponent();
-      expect(screen.getByText('Console Test Mode')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Console Test Mode'));
     });
 
     it('renders the heading as an h5 element', () => {
       renderComponent();
       const heading = screen.getByText('Console Test Mode');
-      expect(heading.tagName).toBe('H5');
+      assert.equal(heading.tagName, 'H5');
     });
 
     it('renders the info icon', () => {
       renderComponent();
-      expect(screen.getByTestId('font-awesome-icon')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('font-awesome-icon'));
     });
 
     it('renders the info icon with the correct id', () => {
       renderComponent();
-      expect(document.getElementById('console-test-info-icon')).toBeInTheDocument();
+      assertInDocument(document.getElementById('console-test-info-icon'));
     });
 
     it('renders the "Console test" button', () => {
       renderComponent();
-      expect(screen.getByTestId('console-test-button')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('console-test-button'));
     });
 
     it('renders the button with the correct label', () => {
       renderComponent();
-      expect(screen.getByText('Console test')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Console test'));
     });
 
     it('renders the button with the correct background color', () => {
       renderComponent();
       const button = screen.getByTestId('console-test-button');
-      expect(button).toHaveStyle({ backgroundColor: '#d54e21' });
+      assertHasStyle(button, { backgroundColor: '#d54e21' });
     });
 
     it('renders the tooltip', () => {
       renderComponent();
-      expect(screen.getByTestId('uncontrolled-tooltip')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('uncontrolled-tooltip'));
     });
 
     it('renders the tooltip with the correct target', () => {
       renderComponent();
       const tooltip = screen.getByTestId('uncontrolled-tooltip');
-      expect(tooltip).toHaveAttribute('data-target', 'console-test-info-icon');
+      assertHasAttribute(tooltip, 'data-target', 'console-test-info-icon');
     });
 
     it('renders the tooltip with the correct id', () => {
       renderComponent();
       const tooltip = screen.getByTestId('uncontrolled-tooltip');
-      expect(tooltip).toHaveAttribute('data-id', 'console-test-tooltip');
+      assertHasAttribute(tooltip, 'data-id', 'console-test-tooltip');
     });
 
     it('renders the tooltip with placement "right"', () => {
       renderComponent();
       const tooltip = screen.getByTestId('uncontrolled-tooltip');
-      expect(tooltip).toHaveAttribute('data-placement', 'right');
+      assertHasAttribute(tooltip, 'data-placement', 'right');
     });
 
     it('renders the tooltip with the correct content', () => {
       renderComponent();
-      expect(
-        screen.getByText('Console any response. See the ConsoleTest component'),
-      ).toBeInTheDocument();
+      assertInDocument(screen.getByText('Console any response. See the ConsoleTest component'));
     });
 
     it('renders the horizontal divider span', () => {
       const { container } = renderComponent();
       const divider = container.querySelector('span.border-top');
-      expect(divider).toBeInTheDocument();
+      assertInDocument(divider);
     });
   });
 
@@ -161,27 +170,20 @@ describe('ConsoleTest', () => {
     it('renders the outer wrapper with correct flex classes', () => {
       const { container } = renderComponent();
       const wrapper = container.firstChild;
-      expect(wrapper).toHaveClass(
-        'd-flex',
-        'flex-column',
-        'justify-content-center',
-        'align-items-center',
-        'w-100',
-        'mt-3',
-      );
+      assertHasClass(wrapper, 'd-flex', 'flex-column', 'justify-content-center', 'align-items-center', 'w-100', 'mt-3');
     });
 
     it('renders the inner header row with correct flex classes', () => {
       const { container } = renderComponent();
       const innerRow = container.querySelector('.d-flex.flex-row');
-      expect(innerRow).toBeInTheDocument();
-      expect(innerRow).toHaveClass('justify-content-center', 'align-items-center');
+      assertInDocument(innerRow);
+      assertHasClass(innerRow, 'justify-content-center', 'align-items-center');
     });
 
     it('renders the heading with correct classes', () => {
       renderComponent();
       const heading = screen.getByText('Console Test Mode');
-      expect(heading).toHaveClass('h5', 'fw-bold', 'd-inline-block', 'me-1');
+      assertHasClass(heading, 'h5', 'fw-bold', 'd-inline-block', 'me-1');
     });
   });
 
@@ -193,14 +195,14 @@ describe('ConsoleTest', () => {
       const store = buildStore(customSelected);
       renderComponent(store);
       fireEvent.click(screen.getByTestId('console-test-button'));
-      expect(console.log).toHaveBeenCalledWith(customSelected);
+      assertCalledWith(console.log, customSelected);
     });
 
     it('reads null when state.map.ui.selected is null', () => {
       const store = buildStore(null);
       renderComponent(store);
       fireEvent.click(screen.getByTestId('console-test-button'));
-      expect(console.log).toHaveBeenCalledWith(null);
+      assertCalledWith(console.log, null);
     });
 
     it('reads an object when state.map.ui.selected is an object', () => {
@@ -208,7 +210,7 @@ describe('ConsoleTest', () => {
       const store = buildStore(selected);
       renderComponent(store);
       fireEvent.click(screen.getByTestId('console-test-button'));
-      expect(console.log).toHaveBeenCalledWith(selected);
+      assertCalledWith(console.log, selected);
     });
   });
 
@@ -218,18 +220,18 @@ describe('ConsoleTest', () => {
     it('calls console.log when the button is clicked', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('console-test-button'));
-      expect(console.log).toHaveBeenCalledTimes(1);
+      assert.equal(console.log.mock.callCount(), 1);
     });
 
     it('logs the map value from the Redux store', () => {
       renderComponent();
       fireEvent.click(screen.getByTestId('console-test-button'));
-      expect(console.log).toHaveBeenCalledWith(mockSelectedMap);
+      assertCalledWith(console.log, mockSelectedMap);
     });
 
     it('does NOT call console.log before the button is clicked', () => {
       renderComponent();
-      expect(console.log).not.toHaveBeenCalled();
+      assert.equal(console.log.mock.callCount(), 0);
     });
 
     it('calls console.log once per click', () => {
@@ -238,7 +240,7 @@ describe('ConsoleTest', () => {
       fireEvent.click(button);
       fireEvent.click(button);
       fireEvent.click(button);
-      expect(console.log).toHaveBeenCalledTimes(3);
+      assert.equal(console.log.mock.callCount(), 3);
     });
   });
 });

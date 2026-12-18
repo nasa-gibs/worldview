@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import mapLocationToSidebarState from './util';
 
 const defaultState = {
@@ -21,7 +23,7 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.sidebar.activeTab).toBe('events');
+    assert.equal(result.sidebar.activeTab, 'events');
   });
 
   it('sets activeTab to "download" when parameters.sh is truthy', () => {
@@ -31,7 +33,7 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.sidebar.activeTab).toBe('download');
+    assert.equal(result.sidebar.activeTab, 'download');
   });
 
   it('sets activeTab to "layers" when neither parameters.e nor parameters.sh are set', () => {
@@ -41,7 +43,7 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.sidebar.activeTab).toBe('layers');
+    assert.equal(result.sidebar.activeTab, 'layers');
   });
 
   it('prioritizes "events" over "download" when both parameters.e and parameters.sh are truthy', () => {
@@ -51,7 +53,7 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.sidebar.activeTab).toBe('events');
+    assert.equal(result.sidebar.activeTab, 'events');
   });
 
   it('preserves existing sidebar state properties from state.sidebar', () => {
@@ -69,9 +71,9 @@ describe('mapLocationToSidebarState', () => {
       stateWithExtras,
       {},
     );
-    expect(result.sidebar.isCollapsed).toBe(true);
-    expect(result.sidebar.previousTab).toBe('events');
-    expect(result.sidebar.mobileCollapsed).toBe(false);
+    assert.equal(result.sidebar.isCollapsed, true);
+    assert.equal(result.sidebar.previousTab, 'events');
+    assert.equal(result.sidebar.mobileCollapsed, false);
   });
 
   it('returns an updated stateFromLocation object with the sidebar property set', () => {
@@ -82,24 +84,22 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.someOtherProp).toBe('value');
-    expect(result.sidebar).toBeDefined();
+    assert.equal(result.someOtherProp, 'value');
+    assert.notEqual(result.sidebar, undefined);
   });
 
   it('does not mutate the original stateFromLocation object', () => {
     const stateFromLocation = Object.freeze({ sidebar: {} });
-    expect(() =>
-      mapLocationToSidebarState({}, stateFromLocation, defaultState, {}),
-    ).not.toThrow();
+    assert.doesNotThrow(() =>
+      mapLocationToSidebarState({}, stateFromLocation, defaultState, {}));
   });
 
   it('does not mutate the original state object', () => {
     const frozenState = Object.freeze({
       sidebar: Object.freeze({ ...defaultState.sidebar }),
     });
-    expect(() =>
-      mapLocationToSidebarState({}, defaultStateFromLocation, frozenState, {}),
-    ).not.toThrow();
+    assert.doesNotThrow(() =>
+      mapLocationToSidebarState({}, defaultStateFromLocation, frozenState, {}));
   });
 
   it('sets activeTab to "layers" when parameters.e is falsy and parameters.sh is falsy', () => {
@@ -109,6 +109,6 @@ describe('mapLocationToSidebarState', () => {
       defaultState,
       {},
     );
-    expect(result.sidebar.activeTab).toBe('layers');
+    assert.equal(result.sidebar.activeTab, 'layers');
   });
 });

@@ -10,7 +10,22 @@ Use `npm run lint:scss` or `npm run lint:js` to check SCSS or JS files separatel
 
 ## Unit Tests
 
-Unit tests are run using the Jest testing framework. Unit tests ran as part of the main testing suite, i.e. `npm test`.
+Unit tests are run with Node's built-in test runner (`node:test`), using `node:assert/strict` for assertions and `node:test` mocks. There is no Jest dependency. Unit tests run as part of the main testing suite, i.e. `npm test`, or on their own with `npm run test:unit`.
+
+The runner is `tasks/util/runUnitTests.js`. It starts Node with `--experimental-test-module-mocks` and `--import ./test/setup/register.mjs`, which:
+
+- compiles first-party code with Babel, so test files `require()` modules after mocking them with `mock.module()`;
+- installs a jsdom window (plus `jsdom-worker`, a canvas stub and `requestAnimationFrame`) for each test file;
+- clears mocks, timers and rendered React trees between tests.
+
+Shared helpers are imported through the `#test/*` alias in `package.json`, which resolves to `test/helpers/*.js`:
+
+- `#test/assert`: extra assertions such as `assertMatches` (deep equality that, like Jest's `toEqual`, ignores `undefined` properties);
+- `#test/dom`: DOM assertions in place of `@testing-library/jest-dom` matchers;
+- `#test/mock`: mock helpers (`mockImplementationOnce`, `useFakeTimers`, `esModule`, ...);
+- `#test/fetch`: `mockFetch()`, a stand-in for `jest-fetch-mock`.
+
+Arguments are passed to the runner: file paths or globs select test files (the default is `web/js/**/*.test.js`), and options starting with `-` go to `node --test`. For example, `npm run test:unit -- web/js/modules/date/*.test.js --test-name-pattern=reducer`. Snapshot files (`*.test.js.snapshot`) are updated with `npm run test:unit -- <file> --test-update-snapshots`.
 
 To run unit tests individually use the `npm run test:unit:tag` script and provide the unit tag. Ex: `npm run test:unit:tag -- alert-initial-state`. The tags can be found at the end of each test description in square brackets. `'Should return the initial state [alert-initial-state]'`.
 
@@ -18,7 +33,7 @@ To run a batch of unit tests you can use the `npm run test:batch:directory` scri
 
 To test against a different time zone, run `npm run test:unit:tz`. _Note:_ This currently doesn't work in Windows.
 
-To view the unit test code coverage, run `npm run test:coverage`.
+To view the unit test code coverage, run `npm run test:coverage`. Coverage is collected with [c8](https://github.com/bcoe/c8), printed to the console, and written to `coverage/`: `clover.xml`, `coverage-final.json`, `lcov.info` and an HTML report in `lcov-report/index.html`.
 Use `npm run test:unit:coverage` or `npm run test:unit:tz:coverage` to run coverage tests individually.
 
 ## End-To-End Tests

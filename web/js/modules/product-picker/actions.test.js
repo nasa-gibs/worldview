@@ -1,4 +1,22 @@
-import {
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, esModule, returns } from '#test/mock';
+
+mock.module('./util', {
+  cache: true,
+  exports: {
+    getRecentLayers: mock.fn(),
+    clearRecentLayers: mock.fn(),
+    clearSingleRecentLayer: mock.fn(),
+  },
+});
+mock.module('./search-config', {
+  cache: true,
+  exports: esModule({ default: mock.fn() }),
+});
+
+const {
   initState,
   saveSearchState,
   collapseFacet,
@@ -17,16 +35,14 @@ import {
   clearSingleRecentLayer,
   onProjectionSwitch,
   resetProductPickerState,
-} from './actions';
-
-import initSearch from './search-config';
-import {
+} = require('./actions');
+const { default: initSearch } = require('./search-config');
+const {
   getRecentLayers,
-  clearRecentLayers as clearRecentFromLocalStorage,
-  clearSingleRecentLayer as clearSingleRecentLayerFromLocalStorage,
-} from './util';
-
-import {
+  clearRecentLayers: clearRecentFromLocalStorage,
+  clearSingleRecentLayer: clearSingleRecentLayerFromLocalStorage,
+} = require('./util');
+const {
   SAVE_SEARCH_STATE,
   INIT_STATE,
   COLLAPSE_FACET,
@@ -45,34 +61,27 @@ import {
   CLEAR_SINGLE_RECENT_LAYER,
   PROJ_SWITCH,
   RESET_STATE,
-} from './constants';
-
-jest.mock('./search-config');
-jest.mock('./util', () => ({
-  getRecentLayers: jest.fn(),
-  clearRecentLayers: jest.fn(),
-  clearSingleRecentLayer: jest.fn(),
-}));
+} = require('./constants');
 
 describe('actions', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('initState', () => {
     it('dispatches INIT_STATE with searchConfig and projection', () => {
       const mockState = { proj: { id: 'geographic' } };
       const mockSearchConfig = { index: {} };
-      initSearch.mockReturnValue(mockSearchConfig);
+      initSearch.mock.mockImplementation(returns(mockSearchConfig));
 
-      const dispatch = jest.fn();
-      const getState = jest.fn().mockReturnValue(mockState);
+      const dispatch = mock.fn();
+      const getState = mock.fn(returns(mockState));
 
       initState()(dispatch, getState);
 
-      expect(getState).toHaveBeenCalled();
-      expect(initSearch).toHaveBeenCalledWith(mockState);
-      expect(dispatch).toHaveBeenCalledWith({
+      assert.ok(getState.mock.callCount() > 0);
+      assertCalledWith(initSearch, mockState);
+      assertCalledWith(dispatch, {
         type: INIT_STATE,
         searchConfig: mockSearchConfig,
         projection: 'geographic',
@@ -86,7 +95,7 @@ describe('actions', () => {
       const searchTerm = 'aerosol';
       const searchConfig = { index: {} };
 
-      expect(saveSearchState(filters, searchTerm, searchConfig)).toEqual({
+      assert.deepEqual(saveSearchState(filters, searchTerm, searchConfig), {
         type: SAVE_SEARCH_STATE,
         filters,
         searchTerm,
@@ -97,7 +106,7 @@ describe('actions', () => {
 
   describe('collapseFacet', () => {
     it('returns COLLAPSE_FACET action with field', () => {
-      expect(collapseFacet('category')).toEqual({
+      assert.deepEqual(collapseFacet('category'), {
         type: COLLAPSE_FACET,
         field: 'category',
       });
@@ -106,7 +115,7 @@ describe('actions', () => {
 
   describe('selectCategoryType', () => {
     it('returns SELECT_CATEGORY_TYPE action with value', () => {
-      expect(selectCategoryType('science')).toEqual({
+      assert.deepEqual(selectCategoryType('science'), {
         type: SELECT_CATEGORY_TYPE,
         value: 'science',
       });
@@ -115,7 +124,7 @@ describe('actions', () => {
 
   describe('selectMeasurement', () => {
     it('returns SELECT_MEASUREMENT action with value', () => {
-      expect(selectMeasurement('aerosol')).toEqual({
+      assert.deepEqual(selectMeasurement('aerosol'), {
         type: SELECT_MEASUREMENT,
         value: 'aerosol',
       });
@@ -124,7 +133,7 @@ describe('actions', () => {
 
   describe('selectSource', () => {
     it('returns SELECT_SOURCE action with value', () => {
-      expect(selectSource('MODIS')).toEqual({
+      assert.deepEqual(selectSource('MODIS'), {
         type: SELECT_SOURCE,
         value: 'MODIS',
       });
@@ -133,7 +142,7 @@ describe('actions', () => {
 
   describe('selectLayer', () => {
     it('returns SELECT_LAYER action with value', () => {
-      expect(selectLayer('MODIS_Terra_CorrectedReflectance_TrueColor')).toEqual({
+      assert.deepEqual(selectLayer('MODIS_Terra_CorrectedReflectance_TrueColor'), {
         type: SELECT_LAYER,
         value: 'MODIS_Terra_CorrectedReflectance_TrueColor',
       });
@@ -142,7 +151,7 @@ describe('actions', () => {
 
   describe('showMeasurements', () => {
     it('returns SHOW_MEASUREMENTS action with value', () => {
-      expect(showMeasurements(true)).toEqual({
+      assert.deepEqual(showMeasurements(true), {
         type: SHOW_MEASUREMENTS,
         value: true,
       });
@@ -152,13 +161,13 @@ describe('actions', () => {
   describe('toggleFeatureTab', () => {
     it('dispatches TOGGLE_FEATURED_TAB with config from state', () => {
       const mockConfig = { projections: { geographic: {} } };
-      const dispatch = jest.fn();
-      const getState = jest.fn().mockReturnValue({ config: mockConfig });
+      const dispatch = mock.fn();
+      const getState = mock.fn(returns({ config: mockConfig }));
 
       toggleFeatureTab()(dispatch, getState);
 
-      expect(getState).toHaveBeenCalled();
-      expect(dispatch).toHaveBeenCalledWith({
+      assert.ok(getState.mock.callCount() > 0);
+      assertCalledWith(dispatch, {
         type: TOGGLE_FEATURED_TAB,
         config: mockConfig,
       });
@@ -167,7 +176,7 @@ describe('actions', () => {
 
   describe('toggleMeasurementsTab', () => {
     it('returns TOGGLE_MEASUREMENTS_TAB action', () => {
-      expect(toggleMeasurementsTab()).toEqual({
+      assert.deepEqual(toggleMeasurementsTab(), {
         type: TOGGLE_MEASUREMENTS_TAB,
       });
     });
@@ -177,18 +186,18 @@ describe('actions', () => {
     it('dispatches TOGGLE_RECENT_LAYERS_TAB with recentLayers', () => {
       const layerConfig = { MODIS_Terra: {} };
       const mockRecentLayers = [{ id: 'MODIS_Terra' }];
-      getRecentLayers.mockReturnValue(mockRecentLayers);
+      getRecentLayers.mock.mockImplementation(returns(mockRecentLayers));
 
-      const dispatch = jest.fn();
-      const getState = jest.fn().mockReturnValue({
+      const dispatch = mock.fn();
+      const getState = mock.fn(returns({
         layers: { layerConfig },
         proj: { id: 'geographic' },
-      });
+      }));
 
       toggleRecentLayersTab()(dispatch, getState);
 
-      expect(getRecentLayers).toHaveBeenCalledWith(layerConfig, 'geographic');
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(getRecentLayers, layerConfig, 'geographic');
+      assertCalledWith(dispatch, {
         type: TOGGLE_RECENT_LAYERS_TAB,
         recentLayers: mockRecentLayers,
       });
@@ -197,7 +206,7 @@ describe('actions', () => {
 
   describe('toggleSearchMode', () => {
     it('returns TOGGLE_SEARCH_MODE action', () => {
-      expect(toggleSearchMode()).toEqual({
+      assert.deepEqual(toggleSearchMode(), {
         type: TOGGLE_SEARCH_MODE,
       });
     });
@@ -205,7 +214,7 @@ describe('actions', () => {
 
   describe('toggleCategoryMode', () => {
     it('returns TOGGLE_CATEGORY_MODE action', () => {
-      expect(toggleCategoryMode()).toEqual({
+      assert.deepEqual(toggleCategoryMode(), {
         type: TOGGLE_CATEGORY_MODE,
       });
     });
@@ -213,7 +222,7 @@ describe('actions', () => {
 
   describe('toggleMobileFacets', () => {
     it('returns TOGGLE_MOBILE_FACETS action', () => {
-      expect(toggleMobileFacets()).toEqual({
+      assert.deepEqual(toggleMobileFacets(), {
         type: TOGGLE_MOBILE_FACETS,
       });
     });
@@ -223,8 +232,8 @@ describe('actions', () => {
     it('calls clearRecentFromLocalStorage and returns CLEAR_RECENT_LAYERS action', () => {
       const result = clearRecentLayers();
 
-      expect(clearRecentFromLocalStorage).toHaveBeenCalled();
-      expect(result).toEqual({
+      assert.ok(clearRecentFromLocalStorage.mock.callCount() > 0);
+      assert.deepEqual(result, {
         type: CLEAR_RECENT_LAYERS,
       });
     });
@@ -237,23 +246,20 @@ describe('actions', () => {
       const mockRecentLayers = [{ id: 'MODIS_Terra_2' }];
       const projections = { geographic: {}, arctic: {} };
 
-      getRecentLayers.mockReturnValue(mockRecentLayers);
+      getRecentLayers.mock.mockImplementation(returns(mockRecentLayers));
 
-      const dispatch = jest.fn();
-      const getState = jest.fn().mockReturnValue({
+      const dispatch = mock.fn();
+      const getState = mock.fn(returns({
         layers: { layerConfig },
         proj: { id: 'geographic' },
         config: { projections },
-      });
+      }));
 
       clearSingleRecentLayer(layer)(dispatch, getState);
 
-      expect(clearSingleRecentLayerFromLocalStorage).toHaveBeenCalledWith(
-        layer,
-        Object.keys(projections),
-      );
-      expect(getRecentLayers).toHaveBeenCalledWith(layerConfig, 'geographic');
-      expect(dispatch).toHaveBeenCalledWith({
+      assertCalledWith(clearSingleRecentLayerFromLocalStorage, layer, Object.keys(projections));
+      assertCalledWith(getRecentLayers, layerConfig, 'geographic');
+      assertCalledWith(dispatch, {
         type: CLEAR_SINGLE_RECENT_LAYER,
         recentLayers: mockRecentLayers,
       });
@@ -262,7 +268,7 @@ describe('actions', () => {
 
   describe('onProjectionSwitch', () => {
     it('returns PROJ_SWITCH action with projection', () => {
-      expect(onProjectionSwitch('arctic')).toEqual({
+      assert.deepEqual(onProjectionSwitch('arctic'), {
         type: PROJ_SWITCH,
         projection: 'arctic',
       });
@@ -271,7 +277,7 @@ describe('actions', () => {
 
   describe('resetProductPickerState', () => {
     it('returns RESET_STATE action', () => {
-      expect(resetProductPickerState()).toEqual({
+      assert.deepEqual(resetProductPickerState(), {
         type: RESET_STATE,
       });
     });

@@ -14,9 +14,7 @@ ENV PATH="${NVM_DIR}/versions/node/v${NODE_VERSION}/bin/:${PATH}"
 WORKDIR /build
 
 RUN mkdir -p /build/node_modules && \
-    npm install \
-    @playwright/test \
-    playwright-firefox
+    npm install @playwright/test
 
 EXPOSE 80
 CMD  tail -f /dev/null

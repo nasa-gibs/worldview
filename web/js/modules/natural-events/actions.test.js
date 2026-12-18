@@ -1,4 +1,35 @@
-import {
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { mockImplementationOnce, restoreAllMocks } from '#test/mock';
+
+mock.module('./constants', {
+  cache: true,
+  exports: {
+    REQUEST_EVENTS: 'REQUEST_EVENTS',
+    REQUEST_SOURCES: 'REQUEST_SOURCES',
+    SELECT_EVENT: 'SELECT_EVENT',
+    DESELECT_EVENT: 'DESELECT_EVENT',
+    SET_EVENTS_FILTER: 'SET_EVENTS_FILTER',
+    FINISHED_ANIMATING_TO_EVENT: 'FINISHED_ANIMATING_TO_EVENT',
+    HIGHLIGHT_EVENT: 'HIGHLIGHT_EVENT',
+    UNHIGHLIGHT_EVENT: 'UNHIGHLIGHT_EVENT',
+  },
+});
+mock.module('./util', {
+  cache: true,
+  exports: {
+    getEventsRequestURL: mock.fn(() => 'http://mock-url/events'),
+  },
+});
+mock.module('../core/actions', {
+  cache: true,
+  exports: {
+    requestAction: mock.fn(),
+  },
+});
+
+const {
   requestEvents,
   requestSources,
   selectEvent,
@@ -7,73 +38,46 @@ import {
   highlightEvent,
   unHighlightEvent,
   selected,
-} from './actions';
-
-jest.mock('./constants', () => ({
-  REQUEST_EVENTS: 'REQUEST_EVENTS',
-  REQUEST_SOURCES: 'REQUEST_SOURCES',
-  SELECT_EVENT: 'SELECT_EVENT',
-  DESELECT_EVENT: 'DESELECT_EVENT',
-  SET_EVENTS_FILTER: 'SET_EVENTS_FILTER',
-  FINISHED_ANIMATING_TO_EVENT: 'FINISHED_ANIMATING_TO_EVENT',
-  HIGHLIGHT_EVENT: 'HIGHLIGHT_EVENT',
-  UNHIGHLIGHT_EVENT: 'UNHIGHLIGHT_EVENT',
-}));
-
-jest.mock('./util', () => ({
-  getEventsRequestURL: jest.fn(() => 'http://mock-url/events'),
-}));
-
-jest.mock('../core/actions', () => ({
-  requestAction: jest.fn(),
-}));
-
-import { getEventsRequestURL, safeParseEonet } from './util';
-import { requestAction } from '../core/actions';
+} = require('./actions');
+const { getEventsRequestURL, safeParseEonet } = require('./util');
+const { requestAction } = require('../core/actions');
 
 describe('requestEvents', () => {
   it('returns a thunk', () => {
     const thunk = requestEvents();
-    expect(typeof thunk).toBe('function');
+    assert.equal(typeof thunk, 'function');
   });
 
   it('calls getEventsRequestURL with state', () => {
     const mockState = { events: {} };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => mockState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => mockState);
     requestEvents()(dispatch, getState);
-    expect(getEventsRequestURL).toHaveBeenCalledWith(mockState);
+    assertCalledWith(getEventsRequestURL, mockState);
   });
 
   it('calls requestAction with correct arguments', () => {
     const mockState = { events: {} };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => mockState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => mockState);
     requestEvents()(dispatch, getState);
-    expect(requestAction).toHaveBeenCalledWith(
-      dispatch,
-      'REQUEST_EVENTS',
-      'http://mock-url/events',
-      'application/json',
-      null,
-      { parser: safeParseEonet},
-    );
+    assertCalledWith(requestAction, dispatch, 'REQUEST_EVENTS', 'http://mock-url/events', 'application/json', null, { parser: safeParseEonet});
   });
 });
 
 describe('requestSources', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mock.method(console, 'warn', () => {});
+    mock.method(console, 'error', () => {});
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    restoreAllMocks();
   });
 
   it('returns a thunk', () => {
     const thunk = requestSources();
-    expect(typeof thunk).toBe('function');
+    assert.equal(typeof thunk, 'function');
   });
 
   it('calls requestAction with the correct sources URL when no mock', () => {
@@ -83,15 +87,10 @@ describe('requestSources', () => {
         parameters: {},
       },
     };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => mockState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => mockState);
     requestSources()(dispatch, getState);
-    expect(requestAction).toHaveBeenCalledWith(
-      dispatch,
-      'REQUEST_SOURCES',
-      'http://mock-host/sources',
-      'application/json',
-    );
+    assertCalledWith(requestAction, dispatch, 'REQUEST_SOURCES', 'http://mock-host/sources', 'application/json');
   });
 
   it('uses mock sources URL and warns when mockSources is set', () => {
@@ -101,20 +100,15 @@ describe('requestSources', () => {
         parameters: { mockSources: 'test-mock' },
       },
     };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => mockState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => mockState);
     requestSources()(dispatch, getState);
-    expect(console.warn).toHaveBeenCalledWith('Using mock sources data: test-mock');
-    expect(requestAction).toHaveBeenCalledWith(
-      dispatch,
-      'REQUEST_SOURCES',
-      'mock/sources_data.json-test-mock',
-      'application/json',
-    );
+    assertCalledWith(console.warn, 'Using mock sources data: test-mock');
+    assertCalledWith(requestAction, dispatch, 'REQUEST_SOURCES', 'mock/sources_data.json-test-mock', 'application/json');
   });
 
   it('catches and logs errors thrown by requestAction', () => {
-    requestAction.mockImplementationOnce(() => {
+    mockImplementationOnce(requestAction, () => {
       throw new Error('network error');
     });
     const mockState = {
@@ -123,46 +117,46 @@ describe('requestSources', () => {
         parameters: {},
       },
     };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => mockState);
-    expect(() => requestSources()(dispatch, getState)).not.toThrow();
-    expect(console.error).toHaveBeenCalled();
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => mockState);
+    assert.doesNotThrow(() => requestSources()(dispatch, getState));
+    assert.ok(console.error.mock.callCount() > 0);
   });
 });
 
 describe('selectEvent', () => {
   it('returns the correct type', () => {
     const result = selectEvent('event-1', '2023-01-01');
-    expect(result.type).toBe('SELECT_EVENT');
+    assert.equal(result.type, 'SELECT_EVENT');
   });
 
   it('returns the correct id', () => {
     const result = selectEvent('event-1', '2023-01-01');
-    expect(result.id).toBe('event-1');
+    assert.equal(result.id, 'event-1');
   });
 
   it('returns the correct date', () => {
     const result = selectEvent('event-1', '2023-01-01');
-    expect(result.date).toBe('2023-01-01');
+    assert.equal(result.date, '2023-01-01');
   });
 
   it('returns undefined id and date when no args passed', () => {
     const result = selectEvent();
-    expect(result.id).toBeUndefined();
-    expect(result.date).toBeUndefined();
+    assert.equal(result.id, undefined);
+    assert.equal(result.date, undefined);
   });
 });
 
 describe('deselectEvent', () => {
   it('returns the correct type', () => {
     const result = deselectEvent('event-1', '2023-01-01');
-    expect(result.type).toBe('DESELECT_EVENT');
+    assert.equal(result.type, 'DESELECT_EVENT');
   });
 
   it('does not include id or date in the returned object', () => {
     const result = deselectEvent('event-1', '2023-01-01');
-    expect(result.id).toBeUndefined();
-    expect(result.date).toBeUndefined();
+    assert.equal(result.id, undefined);
+    assert.equal(result.date, undefined);
   });
 });
 
@@ -177,14 +171,14 @@ describe('setEventsFilter', () => {
 
   it('returns a thunk', () => {
     const thunk = setEventsFilter([], '2023-01-01', '2023-01-31', false, false);
-    expect(typeof thunk).toBe('function');
+    assert.equal(typeof thunk, 'function');
   });
 
   it('dispatches SET_EVENTS_FILTER with correct payload', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => baseState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => baseState);
     setEventsFilter(['wildfires'], '2023-01-01', '2023-01-31', false, true)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: 'SET_EVENTS_FILTER',
       categories: ['wildfires'],
       start: '2023-01-01',
@@ -195,31 +189,31 @@ describe('setEventsFilter', () => {
   });
 
   it('dispatches requestEvents when showAll is false', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => baseState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => baseState);
     setEventsFilter(['wildfires'], '2023-01-01', '2023-01-31', false, false)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    assert.equal(dispatch.mock.callCount(), 2);
   });
 
   it('dispatches requestEvents when categories have changed', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => baseState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => baseState);
     setEventsFilter(['floods'], '2023-01-01', '2023-01-31', true, false)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    assert.equal(dispatch.mock.callCount(), 2);
   });
 
   it('dispatches requestEvents when dates have changed', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => baseState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => baseState);
     setEventsFilter(['wildfires'], '2023-02-01', '2023-02-28', true, false)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    assert.equal(dispatch.mock.callCount(), 2);
   });
 
   it('dispatches requestEvents when showAll changes from false to true', () => {
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => baseState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => baseState);
     setEventsFilter(['wildfires'], '2023-01-01', '2023-01-31', true, false)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    assert.equal(dispatch.mock.callCount(), 2);
   });
 
   it('does not dispatch requestEvents when showAll is true and nothing has changed', () => {
@@ -230,57 +224,57 @@ describe('setEventsFilter', () => {
         showAll: true,
       },
     };
-    const dispatch = jest.fn();
-    const getState = jest.fn(() => unchangedState);
+    const dispatch = mock.fn();
+    const getState = mock.fn(() => unchangedState);
     setEventsFilter(['wildfires'], '2023-01-01', '2023-01-31', true, false)(dispatch, getState);
-    expect(dispatch).toHaveBeenCalledTimes(1);
+    assert.equal(dispatch.mock.callCount(), 1);
   });
 });
 
 describe('highlightEvent', () => {
   it('returns the correct type', () => {
     const result = highlightEvent('event-1', '2023-01-01');
-    expect(result.type).toBe('HIGHLIGHT_EVENT');
+    assert.equal(result.type, 'HIGHLIGHT_EVENT');
   });
 
   it('returns the correct id', () => {
     const result = highlightEvent('event-1', '2023-01-01');
-    expect(result.id).toBe('event-1');
+    assert.equal(result.id, 'event-1');
   });
 
   it('returns the correct date', () => {
     const result = highlightEvent('event-1', '2023-01-01');
-    expect(result.date).toBe('2023-01-01');
+    assert.equal(result.date, '2023-01-01');
   });
 
   it('returns undefined id and date when no args passed', () => {
     const result = highlightEvent();
-    expect(result.id).toBeUndefined();
-    expect(result.date).toBeUndefined();
+    assert.equal(result.id, undefined);
+    assert.equal(result.date, undefined);
   });
 });
 
 describe('unHighlightEvent', () => {
   it('returns the correct type', () => {
     const result = unHighlightEvent('event-1', '2023-01-01');
-    expect(result.type).toBe('UNHIGHLIGHT_EVENT');
+    assert.equal(result.type, 'UNHIGHLIGHT_EVENT');
   });
 
   it('does not include id or date in the returned object', () => {
     const result = unHighlightEvent('event-1', '2023-01-01');
-    expect(result.id).toBeUndefined();
-    expect(result.date).toBeUndefined();
+    assert.equal(result.id, undefined);
+    assert.equal(result.date, undefined);
   });
 });
 
 describe('selected', () => {
   it('returns the correct type', () => {
     const result = selected();
-    expect(result.type).toBe('FINISHED_ANIMATING_TO_EVENT');
+    assert.equal(result.type, 'FINISHED_ANIMATING_TO_EVENT');
   });
 
   it('returns only the type property', () => {
     const result = selected();
-    expect(Object.keys(result)).toEqual(['type']);
+    assert.deepEqual(Object.keys(result), ['type']);
   });
 });

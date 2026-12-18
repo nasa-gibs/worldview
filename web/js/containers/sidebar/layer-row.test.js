@@ -1,245 +1,326 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
-import { render, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-
-jest.mock('@dnd-kit/sortable', () => ({
-  useSortable: jest.fn(() => ({
-    attributes: {},
-    listeners: {},
-    setNodeRef: jest.fn(),
-    setActivatorNodeRef: jest.fn(),
-    transform: null,
-    transition: null,
-    isDragging: false,
-  })),
-}));
-
-jest.mock('@fortawesome/free-solid-svg-icons', () => ({
-  faCircleDot: 'faCircleDot',
-  faCircle: 'faCircle',
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, className }) => {
-    const React = require('react');
-    const iconStr = Array.isArray(icon) ? icon.join('-') : String(icon);
-    return React.createElement('span', { 'data-testid': `fa-${iconStr}`, className });
-  },
-}));
-
-jest.mock('reactstrap', () => {
-  const React = require('react');
-  return {
-    UncontrolledTooltip: ({ children }) => React.createElement('div', { 'data-testid': 'tooltip' }, children),
-    Dropdown: ({
-      children, isOpen, toggle, className,
-    }) => React.createElement(
-      'div',
-      { 'data-testid': 'dropdown', 'data-is-open': String(isOpen), className },
-      React.createElement('button', { 'data-testid': 'dropdown-outer-toggle', onClick: toggle }),
-      children,
-    ),
-    DropdownToggle: ({ children, onPointerDown, onMouseDown }) => React.createElement(
-      'button',
-      { 'data-testid': 'dropdown-toggle', onPointerDown, onMouseDown },
-      children,
-    ),
-    DropdownMenu: ({ children }) => React.createElement('div', { 'data-testid': 'dropdown-menu' }, children),
-    DropdownItem: ({
-      children, id, onClick, onPointerDown, onMouseDown,
-    }) => React.createElement(
-      'button',
-      {
-        'data-testid': `dropdown-item-${id}`,
-        id,
-        onClick,
-        onPointerDown,
-        onMouseDown,
-      },
-      children,
-    ),
-  };
-});
-
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
-});
-
-jest.mock('googleTagManager', () => ({ pushEvent: jest.fn() }));
-
-jest.mock('../../components/sidebar/paletteLegend', () => function MockPaletteLegend({ layer }) {
-  const React = require('react');
-  return React.createElement('div', { 'data-testid': `palette-legend-${layer.id}` });
-});
-
-jest.mock('../../components/sidebar/layer-row-slider', () => function MockLayerRowSlider({ sliderId }) {
-  const React = require('react');
-  return React.createElement('div', { 'data-testid': 'layer-row-slider', id: sliderId });
-});
-
-jest.mock('../../util/util', () => ({
-  encodeId: jest.fn((id) => id),
-  events: {
-    on: jest.fn(),
-    off: jest.fn(),
-    trigger: jest.fn(),
-  },
-}));
-
-jest.mock('../../util/cmr', () => ({
-  getConceptIds: jest.fn((layer) => {
-    if (layer?.conceptIds?.length) return layer.conceptIds.map((c) => c.value);
-    return layer?.collectionConceptID ? [layer.collectionConceptID] : [];
-  }),
-  fetchGranulesAcrossConcepts: jest.fn(() => Promise.resolve({ ok: false, entries: [] })),
-}));
-
-jest.mock('lodash', () => ({
-  isEmpty: jest.fn((val) => !val || (typeof val === 'object' && Object.keys(val).length === 0)),
-  get: jest.fn((obj, path) => {
-    if (!obj || !path) return undefined;
-    try {
-      return path.split('.').reduce(
-        (acc, key) => (acc !== null && acc !== undefined ? acc[key] : undefined),
-        obj,
-      );
-    } catch {
-      return undefined;
-    }
-  }),
-}));
-
-jest.mock('../../modules/palettes/selectors', () => ({
-  getPalette: jest.fn(() => ({})),
-  getPaletteLegends: jest.fn(() => []),
-}));
-
-jest.mock('../../modules/modal/actions', () => ({
-  toggleCustomContent: jest.fn(() => ({ type: 'TOGGLE_CUSTOM_CONTENT' })),
-  openCustomContent: jest.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
-}));
-
-jest.mock('../../components/layer/info/info', () => function MockLayerInfo() { return null; });
-jest.mock('../../components/layer/settings/layer-settings', () => function MockLayerSettings() { return null; });
-
-jest.mock('../../modules/palettes/actions', () => ({
-  requestPalette: jest.fn(() => ({ type: 'REQUEST_PALETTE' })),
-}));
-
-jest.mock('../../modules/layers/actions', () => ({
-  toggleVisibility: jest.fn(() => ({ type: 'TOGGLE_VISIBILITY' })),
-  removeLayer: jest.fn(() => ({ type: 'REMOVE_LAYER' })),
-  updateDayCount: jest.fn(() => ({ type: 'UPDATE_DAY_COUNT' })),
-  updateGranuleLayerOptions: jest.fn(() => ({ type: 'UPDATE_GRANULE_LAYER_OPTIONS' })),
-}));
-
-jest.mock('./orbit-track', () => function MockOrbitTrack({ trackLayer }) {
-  const React = require('react');
-  return React.createElement('div', { 'data-testid': `orbit-track-${trackLayer.id}` });
-});
-
-jest.mock('./zot', () => function MockZot({ zot }) {
-  const React = require('react');
-  return React.createElement('div', { 'data-testid': 'zot', 'data-has-zot': String(!!zot) });
-});
-
-jest.mock('../../modules/layers/util', () => ({
-  isVectorLayerClickable: jest.fn(() => false),
-}));
-
-jest.mock('../../modules/alerts/constants', () => ({
-  MODAL_PROPERTIES: {
-    vectorModalProps: { id: 'vector-modal', props: {} },
-    granuleModalProps: { id: 'granule-modal', props: {} },
-    zoomModalProps: { id: 'zoom-modal', props: {} },
-  },
-}));
-
-jest.mock('../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn(() => []),
-  makeGetDescription: jest.fn(() => jest.fn(() => 'mock-description-path')),
-  getCollections: jest.fn(() => null),
-  getMaxDayRange: jest.fn(() => 0),
-  getLayerDayCount: jest.fn(() => 1),
-  getGranuleLayer: jest.fn(() => null),
-}));
-
-jest.mock('../../mapUI/components/kiosk/tile-measurement/utils/date-util', () => ({
-  formatDailyDate: jest.fn(() => '2021-01-01'),
-  formatSubdailyDate: jest.fn(() => '2021-01-01T00:00:00'),
-}));
-
-jest.mock('../../modules/date/util', () => ({
-  coverageDateFormatter: jest.fn((type, date) => String(date)),
-}));
-
-jest.mock('../../modules/charting/actions', () => ({
-  updateActiveChartingLayerAction: jest.fn(() => ({ type: 'UPDATE_ACTIVE_CHARTING_LAYER' })),
-}));
-
-jest.mock('../../components/util/alert', () => function MockAlertUtil({
-  id, onDismiss, onClick,
-}) {
-  const React = require('react');
-  return React.createElement(
-    'div',
-    { 'data-testid': `alert-${id}` },
-    React.createElement('button', { 'data-testid': `alert-dismiss-${id}`, onClick: onDismiss }),
-    React.createElement('button', { 'data-testid': `alert-action-${id}`, onClick }),
-  );
-});
-
-jest.mock('../../modules/alerts/actions', () => ({
-  enableDDVZoomAlert: jest.fn(() => ({ type: 'ENABLE_DDV_ZOOM_ALERT' })),
-  enableDDVLocationAlert: jest.fn(() => ({ type: 'ENABLE_DDV_LOCATION_ALERT' })),
-  disableDDVLocationAlert: jest.fn(() => ({ type: 'DISABLE_DDV_LOCATION_ALERT' })),
-  disableDDVZoomAlert: jest.fn(() => ({ type: 'DISABLE_DDV_ZOOM_ALERT' })),
-}));
-
-import LayerRow from './layer-row';
-import { toggleVisibility as toggleVisibilityAction, removeLayer as removeLayerAction } from '../../modules/layers/actions';
-import { toggleCustomContent, openCustomContent } from '../../modules/modal/actions';
-import { updateActiveChartingLayerAction } from '../../modules/charting/actions';
-import { requestPalette as requestPaletteAction } from '../../modules/palettes/actions';
-import util from '../../util/util';
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
 import {
-  enableDDVZoomAlert as enableDDVZoomAlertAction,
-  enableDDVLocationAlert as enableDDVLocationAlertAction,
-  disableDDVLocationAlert as disableDDVLocationAlertAction,
-  disableDDVZoomAlert as disableDDVZoomAlertAction,
-} from '../../modules/alerts/actions';
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks, mockImplementationOnce, resolves, returns } from '#test/mock';
+import { render, fireEvent, waitFor } from '@testing-library/react';
+
+mock.module('@dnd-kit/sortable', {
+  cache: true,
+  exports: {
+    useSortable: mock.fn(() => ({
+      attributes: {},
+      listeners: {},
+      setNodeRef: mock.fn(),
+      setActivatorNodeRef: mock.fn(),
+      transform: null,
+      transition: null,
+      isDragging: false,
+    })),
+  },
+});
+mock.module('@fortawesome/free-solid-svg-icons', {
+  cache: true,
+  exports: {
+    faCircleDot: 'faCircleDot',
+    faCircle: 'faCircle',
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, className }) => {
+      const React = require('react');
+      const iconStr = Array.isArray(icon) ? icon.join('-') : String(icon);
+      return React.createElement('span', { 'data-testid': `fa-${iconStr}`, className });
+    },
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const React = require('react');
+      return {
+        UncontrolledTooltip: ({ children }) => React.createElement('div', { 'data-testid': 'tooltip' }, children),
+        Dropdown: ({
+          children, isOpen, toggle, className,
+        }) => React.createElement(
+          'div',
+          { 'data-testid': 'dropdown', 'data-is-open': String(isOpen), className },
+          React.createElement('button', { 'data-testid': 'dropdown-outer-toggle', onClick: toggle }),
+          children,
+        ),
+        DropdownToggle: ({ children, onPointerDown, onMouseDown }) => React.createElement(
+          'button',
+          { 'data-testid': 'dropdown-toggle', onPointerDown, onMouseDown },
+          children,
+        ),
+        DropdownMenu: ({ children }) => React.createElement('div', { 'data-testid': 'dropdown-menu' }, children),
+        DropdownItem: ({
+          children, id, onClick, onPointerDown, onMouseDown,
+        }) => React.createElement(
+          'button',
+          {
+            'data-testid': `dropdown-item-${id}`,
+            id,
+            onClick,
+            onPointerDown,
+            onMouseDown,
+          },
+          children,
+        ),
+      };
+    })(),
+  },
+});
+mock.module('googleTagManager', { cache: true, exports: { pushEvent: mock.fn() } });
+mock.module('../../components/sidebar/paletteLegend', {
+  cache: true,
+  exports: {
+    default: function MockPaletteLegend({ layer }) {
+      const React = require('react');
+      return React.createElement('div', { 'data-testid': `palette-legend-${layer.id}` });
+    },
+  },
+});
+mock.module('../../components/sidebar/layer-row-slider', {
+  cache: true,
+  exports: {
+    default: function MockLayerRowSlider({ sliderId }) {
+      const React = require('react');
+      return React.createElement('div', { 'data-testid': 'layer-row-slider', id: sliderId });
+    },
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    encodeId: mock.fn((id) => id),
+    events: {
+      on: mock.fn(),
+      off: mock.fn(),
+      trigger: mock.fn(),
+    },
+  },
+});
+mock.module('../../util/cmr', {
+  cache: true,
+  exports: {
+    getConceptIds: mock.fn((layer) => {
+      if (layer?.conceptIds?.length) return layer.conceptIds.map((c) => c.value);
+      return layer?.collectionConceptID ? [layer.collectionConceptID] : [];
+    }),
+    fetchGranulesAcrossConcepts: mock.fn(() => Promise.resolve({ ok: false, entries: [] })),
+  },
+});
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    isEmpty: mock.fn((val) => !val || (typeof val === 'object' && Object.keys(val).length === 0)),
+    get: mock.fn((obj, path) => {
+      if (!obj || !path) return undefined;
+      try {
+        return path.split('.').reduce(
+          (acc, key) => (acc !== null && acc !== undefined ? acc[key] : undefined),
+          obj,
+        );
+      } catch {
+        return undefined;
+      }
+    }),
+  },
+});
+mock.module('../../modules/palettes/selectors', {
+  cache: true,
+  exports: {
+    getPalette: mock.fn(() => ({})),
+    getPaletteLegends: mock.fn(() => []),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    toggleCustomContent: mock.fn(() => ({ type: 'TOGGLE_CUSTOM_CONTENT' })),
+    openCustomContent: mock.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
+  },
+});
+mock.module('../../components/layer/info/info', {
+  cache: true,
+  exports: { default: function MockLayerInfo() { return null; } },
+});
+mock.module('../../components/layer/settings/layer-settings', {
+  cache: true,
+  exports: { default: function MockLayerSettings() { return null; } },
+});
+mock.module('../../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    requestPalette: mock.fn(() => ({ type: 'REQUEST_PALETTE' })),
+  },
+});
+mock.module('../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    toggleVisibility: mock.fn(() => ({ type: 'TOGGLE_VISIBILITY' })),
+    removeLayer: mock.fn(() => ({ type: 'REMOVE_LAYER' })),
+    updateDayCount: mock.fn(() => ({ type: 'UPDATE_DAY_COUNT' })),
+    updateGranuleLayerOptions: mock.fn(() => ({ type: 'UPDATE_GRANULE_LAYER_OPTIONS' })),
+  },
+});
+mock.module('./orbit-track', {
+  cache: true,
+  exports: {
+    default: function MockOrbitTrack({ trackLayer }) {
+      const React = require('react');
+      return React.createElement('div', { 'data-testid': `orbit-track-${trackLayer.id}` });
+    },
+  },
+});
+mock.module('./zot', {
+  cache: true,
+  exports: {
+    default: function MockZot({ zot }) {
+      const React = require('react');
+      return React.createElement('div', { 'data-testid': 'zot', 'data-has-zot': String(!!zot) });
+    },
+  },
+});
+mock.module('../../modules/layers/util', {
+  cache: true,
+  exports: {
+    isVectorLayerClickable: mock.fn(() => false),
+  },
+});
+mock.module('../../modules/alerts/constants', {
+  cache: true,
+  exports: {
+    MODAL_PROPERTIES: {
+      vectorModalProps: { id: 'vector-modal', props: {} },
+      granuleModalProps: { id: 'granule-modal', props: {} },
+      zoomModalProps: { id: 'zoom-modal', props: {} },
+    },
+  },
+});
+mock.module('../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn(() => []),
+    makeGetDescription: mock.fn(() => mock.fn(() => 'mock-description-path')),
+    getCollections: mock.fn(() => null),
+    getMaxDayRange: mock.fn(() => 0),
+    getLayerDayCount: mock.fn(() => 1),
+    getGranuleLayer: mock.fn(() => null),
+  },
+});
+mock.module('../../mapUI/components/kiosk/tile-measurement/utils/date-util', {
+  cache: true,
+  exports: {
+    formatDailyDate: mock.fn(() => '2021-01-01'),
+    formatSubdailyDate: mock.fn(() => '2021-01-01T00:00:00'),
+  },
+});
+mock.module('../../modules/date/util', {
+  cache: true,
+  exports: {
+    coverageDateFormatter: mock.fn((type, date) => String(date)),
+  },
+});
+mock.module('../../modules/charting/actions', {
+  cache: true,
+  exports: {
+    updateActiveChartingLayerAction: mock.fn(() => ({ type: 'UPDATE_ACTIVE_CHARTING_LAYER' })),
+  },
+});
+mock.module('../../components/util/alert', {
+  cache: true,
+  exports: {
+    default: function MockAlertUtil({
+      id, onDismiss, onClick,
+    }) {
+      const React = require('react');
+      return React.createElement(
+        'div',
+        { 'data-testid': `alert-${id}` },
+        React.createElement('button', { 'data-testid': `alert-dismiss-${id}`, onClick: onDismiss }),
+        React.createElement('button', { 'data-testid': `alert-action-${id}`, onClick }),
+      );
+    },
+  },
+});
+mock.module('../../modules/alerts/actions', {
+  cache: true,
+  exports: {
+    enableDDVZoomAlert: mock.fn(() => ({ type: 'ENABLE_DDV_ZOOM_ALERT' })),
+    enableDDVLocationAlert: mock.fn(() => ({ type: 'ENABLE_DDV_LOCATION_ALERT' })),
+    disableDDVLocationAlert: mock.fn(() => ({ type: 'DISABLE_DDV_LOCATION_ALERT' })),
+    disableDDVZoomAlert: mock.fn(() => ({ type: 'DISABLE_DDV_ZOOM_ALERT' })),
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
+});
+
+const { default: LayerRow } = require('./layer-row');
+const {
+  toggleVisibility: toggleVisibilityAction,
+  removeLayer: removeLayerAction,
+} = require('../../modules/layers/actions');
+const { toggleCustomContent, openCustomContent } = require('../../modules/modal/actions');
+const { updateActiveChartingLayerAction } = require('../../modules/charting/actions');
+const { requestPalette: requestPaletteAction } = require('../../modules/palettes/actions');
+const util = require('../../util/util');
+const {
+  enableDDVZoomAlert: enableDDVZoomAlertAction,
+  enableDDVLocationAlert: enableDDVLocationAlertAction,
+  disableDDVLocationAlert: disableDDVLocationAlertAction,
+  disableDDVZoomAlert: disableDDVZoomAlertAction,
+} = require('../../modules/alerts/actions');
 
 let capturedMakeMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMakeMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  util.encodeId.mockImplementation((id) => id);
-  const { useSortable } = jest.requireMock('@dnd-kit/sortable');
-  useSortable.mockReturnValue({
+  clearAllMocks();
+  util.encodeId.mock.mockImplementation((id) => id);
+  const { useSortable } = require('@dnd-kit/sortable');
+  useSortable.mock.mockImplementation(returns({
     attributes: {},
     listeners: {},
-    setNodeRef: jest.fn(),
-    setActivatorNodeRef: jest.fn(),
+    setNodeRef: mock.fn(),
+    setActivatorNodeRef: mock.fn(),
     transform: null,
     transition: null,
     isDragging: false,
-  });
+  }));
 });
 
 const defaultLayer = {
@@ -258,10 +339,10 @@ const defaultProps = {
   ddvLocationAlerts: [],
   ddvZoomAlerts: [],
   paletteLegends: [],
-  getPalette: jest.fn(() => ({})),
+  getPalette: mock.fn(() => ({})),
   palette: { id: 'palette1' },
   renderedPalette: {},
-  requestPalette: jest.fn(),
+  requestPalette: mock.fn(),
   globalTemperatureUnit: 'K',
   isCustomPalette: false,
   isDistractionFreeModeActive: false,
@@ -270,14 +351,14 @@ const defaultProps = {
   isMobile: false,
   zot: null,
   names: { title: 'Test Layer', subtitle: 'Subtitle' },
-  onRemoveClick: jest.fn(),
-  onInfoClick: jest.fn(),
-  onOptionsClick: jest.fn(),
+  onRemoveClick: mock.fn(),
+  onInfoClick: mock.fn(),
+  onOptionsClick: mock.fn(),
   hasClickableFeature: false,
-  openVectorAlertModal: jest.fn(),
-  openGranuleAlertModal: jest.fn(),
-  openZoomAlertModal: jest.fn(),
-  toggleVisibility: jest.fn(),
+  openVectorAlertModal: mock.fn(),
+  openGranuleAlertModal: mock.fn(),
+  openZoomAlertModal: mock.fn(),
+  toggleVisibility: mock.fn(),
   isDisabled: false,
   isVisible: true,
   hasPalette: false,
@@ -290,11 +371,11 @@ const defaultProps = {
   palettes: { rendered: {}, custom: {}, isLoading: {} },
   isChartingActive: false,
   activeChartingLayer: null,
-  updateActiveChartingLayer: jest.fn(),
-  enableDDVZoomAlert: jest.fn(),
-  enableDDVLocationAlert: jest.fn(),
-  disableDDVLocationAlert: jest.fn(),
-  disableDDVZoomAlert: jest.fn(),
+  updateActiveChartingLayer: mock.fn(),
+  enableDDVZoomAlert: mock.fn(),
+  enableDDVLocationAlert: mock.fn(),
+  disableDDVLocationAlert: mock.fn(),
+  disableDDVZoomAlert: mock.fn(),
   map: { extent: [-180, -90, 180, 90] },
   selectedDate: new Date('2021-01-01'),
   describeDomainsUrl: 'https://example.com',
@@ -311,60 +392,60 @@ describe('LayerRow rendering', () => {
   it('renders li with correct id when isInProjection', () => {
     const { container } = renderComponent();
     const li = container.querySelector('li');
-    expect(li).toBeInTheDocument();
-    expect(li.id).toBe('active-layer1');
+    assertInDocument(li);
+    assert.equal(li.id, 'active-layer1');
   });
 
   it('renders placeholder li when not isInProjection', () => {
     const { container } = renderComponent({ isInProjection: false });
-    expect(container.querySelector('li')).toHaveClass('layer-list-placeholder');
+    assertHasClass(container.querySelector('li'), 'layer-list-placeholder');
   });
 
   it('renders layer title in h4', () => {
     const { getByText } = renderComponent();
-    expect(getByText('Test Layer')).toBeInTheDocument();
+    assertInDocument(getByText('Test Layer'));
   });
 
   it('renders subtitle paragraph', () => {
     const { container } = renderComponent();
     const p = container.querySelector('p');
-    expect(p).toBeInTheDocument();
-    expect(p.innerHTML).toBe('Subtitle');
+    assertInDocument(p);
+    assert.equal(p.innerHTML, 'Subtitle');
   });
 
   it('renders Zot component', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('zot')).toBeInTheDocument();
+    assertInDocument(getByTestId('zot'));
   });
 
   it('renders visibility button when not embedded and not charting', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.visibility')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.visibility'));
   });
 
   it('does not render visibility button when isEmbedModeActive', () => {
     const { container } = renderComponent({ isEmbedModeActive: true });
-    expect(container.querySelector('.visibility')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.visibility'));
   });
 
   it('hides controls when not hovering and not isMobile', () => {
     const { queryByLabelText } = renderComponent({ isMobile: false });
-    expect(queryByLabelText('View Options')).not.toBeInTheDocument();
+    assertNotInDocument(queryByLabelText('View Options'));
   });
 
   it('shows dropdown when isMobile', () => {
     const { getByTestId } = renderComponent({ isMobile: true });
-    expect(getByTestId('dropdown')).toBeInTheDocument();
+    assertInDocument(getByTestId('dropdown'));
   });
 
   it('hides subtitle when layer.shouldHide', () => {
     const { queryByText } = renderComponent({ layer: { ...defaultLayer, shouldHide: true } });
-    expect(queryByText('Subtitle')).not.toBeInTheDocument();
+    assertNotInDocument(queryByText('Subtitle'));
   });
 
   it('uses wv-vector-layer class when isVectorLayer', () => {
     const { container } = renderComponent({ isVectorLayer: true });
-    expect(container.querySelector('.wv-vector-layer')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.wv-vector-layer'));
   });
 });
 
@@ -373,34 +454,34 @@ describe('LayerRow rendering', () => {
 describe('getLayerItemClasses', () => {
   it('layer-visible when isVisible and not disabled', () => {
     const { container } = renderComponent({ isVisible: true });
-    expect(container.querySelector('li')).toHaveClass('layer-visible');
+    assertHasClass(container.querySelector('li'), 'layer-visible');
   });
 
   it('layer-hidden when isVisible is false', () => {
     const { container } = renderComponent({ isVisible: false });
-    expect(container.querySelector('li')).toHaveClass('layer-hidden');
+    assertHasClass(container.querySelector('li'), 'layer-hidden');
   });
 
   it('layer-hidden when isDisabled', () => {
     const { container } = renderComponent({ isDisabled: true });
-    expect(container.querySelector('li')).toHaveClass('layer-hidden');
+    assertHasClass(container.querySelector('li'), 'layer-hidden');
   });
 
   it('layer-hidden and mini when layer.shouldHide', () => {
     const { container } = renderComponent({ layer: { ...defaultLayer, shouldHide: true } });
     const li = container.querySelector('li');
-    expect(li).toHaveClass('layer-hidden');
-    expect(li).toHaveClass('mini');
+    assertHasClass(li, 'layer-hidden');
+    assertHasClass(li, 'mini');
   });
 
   it('disabled class when isAnimating', () => {
     const { container } = renderComponent({ isAnimating: true });
-    expect(container.querySelector('li')).toHaveClass('disabled');
+    assertHasClass(container.querySelector('li'), 'disabled');
   });
 
   it('zotted class when zot provided', () => {
     const { container } = renderComponent({ zot: { underZoomValue: 0 } });
-    expect(container.querySelector('li')).toHaveClass('zotted');
+    assertHasClass(container.querySelector('li'), 'zotted');
   });
 });
 
@@ -409,55 +490,55 @@ describe('getLayerItemClasses', () => {
 describe('Visibility toggle', () => {
   it('has layer-visible class when visible and not disabled', () => {
     const { container } = renderComponent({ isVisible: true });
-    expect(container.querySelector('.visibility')).toHaveClass('layer-visible');
+    assertHasClass(container.querySelector('.visibility'), 'layer-visible');
   });
 
   it('has layer-hidden class when isVisible is false', () => {
     const { container } = renderComponent({ isVisible: false });
-    expect(container.querySelector('.visibility')).toHaveClass('layer-hidden');
+    assertHasClass(container.querySelector('.visibility'), 'layer-hidden');
   });
 
   it('has disabled class when isDisabled', () => {
     const { container } = renderComponent({ isDisabled: true });
-    expect(container.querySelector('.visibility')).toHaveClass('disabled');
+    assertHasClass(container.querySelector('.visibility'), 'disabled');
   });
 
   it('has disabled class when layer.shouldHide', () => {
     const { container } = renderComponent({ layer: { ...defaultLayer, shouldHide: true } });
-    expect(container.querySelector('.visibility')).toHaveClass('disabled');
+    assertHasClass(container.querySelector('.visibility'), 'disabled');
   });
 
   it('calls toggleVisibility on click when not disabled or animating', () => {
-    const toggleVisibility = jest.fn();
+    const toggleVisibility = mock.fn();
     const { container } = renderComponent({ toggleVisibility, isVisible: true });
     fireEvent.click(container.querySelector('.visibility'));
-    expect(toggleVisibility).toHaveBeenCalledWith('layer1', false);
+    assertCalledWith(toggleVisibility, 'layer1', false);
   });
 
   it('does not call toggleVisibility when isAnimating', () => {
-    const toggleVisibility = jest.fn();
+    const toggleVisibility = mock.fn();
     const { container } = renderComponent({ isAnimating: true, toggleVisibility });
     fireEvent.click(container.querySelector('.visibility'));
-    expect(toggleVisibility).not.toHaveBeenCalled();
+    assert.equal(toggleVisibility.mock.callCount(), 0);
   });
 
   it('does not call toggleVisibility when isDisabled', () => {
-    const toggleVisibility = jest.fn();
+    const toggleVisibility = mock.fn();
     const { container } = renderComponent({ isDisabled: true, toggleVisibility });
     fireEvent.click(container.querySelector('.visibility'));
-    expect(toggleVisibility).not.toHaveBeenCalled();
+    assert.equal(toggleVisibility.mock.callCount(), 0);
   });
 
   it('shows Hide layer tooltip when visible and not disabled', () => {
     const { getAllByTestId } = renderComponent({ isVisible: true });
     const tooltips = getAllByTestId('tooltip');
-    expect(tooltips.some((t) => t.textContent === 'Hide layer')).toBe(true);
+    assert.equal(tooltips.some((t) => t.textContent === 'Hide layer'), true);
   });
 
   it('shows Show layer tooltip when not visible and not disabled', () => {
     const { getAllByTestId } = renderComponent({ isVisible: false, isDisabled: false });
     const tooltips = getAllByTestId('tooltip');
-    expect(tooltips.some((t) => t.textContent === 'Show layer')).toBe(true);
+    assert.equal(tooltips.some((t) => t.textContent === 'Show layer'), true);
   });
 });
 
@@ -467,7 +548,7 @@ describe('getDisabledTitle', () => {
   it('shows No data message when layer has no dates', () => {
     const { getAllByTestId } = renderComponent({ isDisabled: true });
     const tooltips = getAllByTestId('tooltip');
-    expect(tooltips.some((t) => t.textContent.includes('No data on selected date'))).toBe(true);
+    assert.equal(tooltips.some((t) => t.textContent.includes('No data on selected date')), true);
   });
 
   it('shows both dates when layer has startDate and endDate', () => {
@@ -476,8 +557,8 @@ describe('getDisabledTitle', () => {
       layer: { ...defaultLayer, startDate: '2020-01-01', endDate: '2021-12-31', period: 'daily' },
     });
     const tooltips = getAllByTestId('tooltip');
-    expect(tooltips.some((t) => t.textContent.includes('2020-01-01'))).toBe(true);
-    expect(tooltips.some((t) => t.textContent.includes('2021-12-31'))).toBe(true);
+    assert.equal(tooltips.some((t) => t.textContent.includes('2020-01-01')), true);
+    assert.equal(tooltips.some((t) => t.textContent.includes('2021-12-31')), true);
   });
 
   it('shows Present when only startDate present', () => {
@@ -486,7 +567,7 @@ describe('getDisabledTitle', () => {
       layer: { ...defaultLayer, startDate: '2020-01-01', period: 'daily' },
     });
     const tooltips = getAllByTestId('tooltip');
-    expect(tooltips.some((t) => t.textContent.includes('Present'))).toBe(true);
+    assert.equal(tooltips.some((t) => t.textContent.includes('Present')), true);
   });
 });
 
@@ -496,41 +577,41 @@ describe('Mouse interactions', () => {
   it('shows controls on mouseOver', () => {
     const { container, getByLabelText } = renderComponent({ isMobile: false });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(getByLabelText('View Options')).toBeInTheDocument();
+    assertInDocument(getByLabelText('View Options'));
   });
 
   it('hides controls on mouseLeave', () => {
     const { container, queryByLabelText } = renderComponent({ isMobile: false });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.mouseLeave(container.querySelector('li'));
-    expect(queryByLabelText('View Options')).not.toBeInTheDocument();
+    assertNotInDocument(queryByLabelText('View Options'));
   });
 
   it('triggers SIDEBAR_LAYER_HOVER true on mouseOver', () => {
     const { container } = renderComponent();
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(util.events.trigger).toHaveBeenCalledWith('sidebar:layer-hover', 'layer1', true);
+    assertCalledWith(util.events.trigger, 'sidebar:layer-hover', 'layer1', true);
   });
 
   it('triggers SIDEBAR_LAYER_HOVER false on mouseLeave', () => {
     const { container } = renderComponent();
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.mouseLeave(container.querySelector('li'));
-    expect(util.events.trigger).toHaveBeenCalledWith('sidebar:layer-hover', 'layer1', false);
+    assertCalledWith(util.events.trigger, 'sidebar:layer-hover', 'layer1', false);
   });
 
   it('does not trigger events on mouseOver when isMobile', () => {
     const { container } = renderComponent({ isMobile: true });
-    util.events.trigger.mockClear();
+    util.events.trigger.mock.resetCalls();
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(util.events.trigger).not.toHaveBeenCalled();
+    assert.equal(util.events.trigger.mock.callCount(), 0);
   });
 
   it('does not trigger events on mouseLeave when isMobile', () => {
     const { container } = renderComponent({ isMobile: true });
-    util.events.trigger.mockClear();
+    util.events.trigger.mock.resetCalls();
     fireEvent.mouseLeave(container.querySelector('li'));
-    expect(util.events.trigger).not.toHaveBeenCalled();
+    assert.equal(util.events.trigger.mock.callCount(), 0);
   });
 });
 
@@ -540,37 +621,37 @@ describe('Controls', () => {
   it('renders remove, options, info buttons on hover', () => {
     const { container, getByLabelText } = renderComponent({ isMobile: false });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(getByLabelText('Remove Layer')).toBeInTheDocument();
-    expect(getByLabelText('View Options')).toBeInTheDocument();
-    expect(getByLabelText('View Description')).toBeInTheDocument();
+    assertInDocument(getByLabelText('Remove Layer'));
+    assertInDocument(getByLabelText('View Options'));
+    assertInDocument(getByLabelText('View Description'));
   });
 
   it('does not render remove button when isChartingActive', () => {
     const { container, queryByLabelText } = renderComponent({ isChartingActive: true });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(queryByLabelText('Remove Layer')).not.toBeInTheDocument();
+    assertNotInDocument(queryByLabelText('Remove Layer'));
   });
 
   it('does not render controls when isAnimating', () => {
     const { container, queryByLabelText } = renderComponent({ isAnimating: true });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(queryByLabelText('View Options')).not.toBeInTheDocument();
+    assertNotInDocument(queryByLabelText('View Options'));
   });
 
   it('calls onOptionsClick with correct args', () => {
-    const onOptionsClick = jest.fn();
+    const onOptionsClick = mock.fn();
     const { container, getByLabelText } = renderComponent({ isMobile: false, onOptionsClick });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('View Options'));
-    expect(onOptionsClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', null);
+    assertCalledWith(onOptionsClick, defaultLayer, 'Test Layer', null);
   });
 
   it('calls onInfoClick with correct args', () => {
-    const onInfoClick = jest.fn();
+    const onInfoClick = mock.fn();
     const { container, getByLabelText } = renderComponent({ isMobile: false, onInfoClick });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('View Description'));
-    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
+    assertCalledWith(onInfoClick, defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
   });
 });
 
@@ -578,33 +659,33 @@ describe('Controls', () => {
 
 describe('removeLayer', () => {
   it('calls onRemoveClick with layer.id on remove click', () => {
-    const onRemoveClick = jest.fn();
+    const onRemoveClick = mock.fn();
     const { container, getByLabelText } = renderComponent({ onRemoveClick });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('Remove Layer'));
-    expect(onRemoveClick).toHaveBeenCalledWith('layer1');
+    assertCalledWith(onRemoveClick, 'layer1');
   });
 
   it('calls disableDDVLocationAlert when layer title is in ddvLocationAlerts', () => {
-    const disableDDVLocationAlert = jest.fn();
+    const disableDDVLocationAlert = mock.fn();
     const { container, getByLabelText } = renderComponent({
       disableDDVLocationAlert,
       ddvLocationAlerts: ['Test Layer'],
     });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('Remove Layer'));
-    expect(disableDDVLocationAlert).toHaveBeenCalledWith('Test Layer');
+    assertCalledWith(disableDDVLocationAlert, 'Test Layer');
   });
 
   it('calls disableDDVZoomAlert when layer title is in ddvZoomAlerts', () => {
-    const disableDDVZoomAlert = jest.fn();
+    const disableDDVZoomAlert = mock.fn();
     const { container, getByLabelText } = renderComponent({
       disableDDVZoomAlert,
       ddvZoomAlerts: ['Test Layer'],
     });
     fireEvent.mouseOver(container.querySelector('li'));
     fireEvent.click(getByLabelText('Remove Layer'));
-    expect(disableDDVZoomAlert).toHaveBeenCalledWith('Test Layer');
+    assertCalledWith(disableDDVZoomAlert, 'Test Layer');
   });
 });
 
@@ -613,37 +694,37 @@ describe('removeLayer', () => {
 describe('Dropdown menu (isMobile)', () => {
   it('toggles dropdown open on toggle click', () => {
     const { getByTestId } = renderComponent({ isMobile: true });
-    expect(getByTestId('dropdown')).toHaveAttribute('data-is-open', 'false');
+    assertHasAttribute(getByTestId('dropdown'), 'data-is-open', 'false');
     fireEvent.click(getByTestId('dropdown-outer-toggle'));
-    expect(getByTestId('dropdown')).toHaveAttribute('data-is-open', 'true');
+    assertHasAttribute(getByTestId('dropdown'), 'data-is-open', 'true');
   });
 
   it('calls onInfoClick from dropdown info item', () => {
-    const onInfoClick = jest.fn();
+    const onInfoClick = mock.fn();
     const { getByTestId } = renderComponent({ isMobile: true, onInfoClick });
     fireEvent.click(getByTestId('dropdown-item-layer-info-btn-layer1'));
-    expect(onInfoClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
+    assertCalledWith(onInfoClick, defaultLayer, 'Test Layer', 'description-path', 'https://example.com');
   });
 
   it('calls onOptionsClick from dropdown options item', () => {
-    const onOptionsClick = jest.fn();
+    const onOptionsClick = mock.fn();
     const { getByTestId } = renderComponent({ isMobile: true, onOptionsClick });
     fireEvent.click(getByTestId('dropdown-item-layer-options-btn-layer1'));
-    expect(onOptionsClick).toHaveBeenCalledWith(defaultLayer, 'Test Layer', null);
+    assertCalledWith(onOptionsClick, defaultLayer, 'Test Layer', null);
   });
 
   it('calls onRemoveClick from dropdown remove item', () => {
-    const onRemoveClick = jest.fn();
+    const onRemoveClick = mock.fn();
     const { getByTestId } = renderComponent({ isMobile: true, onRemoveClick });
     fireEvent.click(getByTestId('dropdown-item-close-activelayer1'));
-    expect(onRemoveClick).toHaveBeenCalledWith('layer1');
+    assertCalledWith(onRemoveClick, 'layer1');
   });
 
   it('closes dropdown on second toggle', () => {
     const { getByTestId } = renderComponent({ isMobile: true });
     fireEvent.click(getByTestId('dropdown-outer-toggle'));
     fireEvent.click(getByTestId('dropdown-outer-toggle'));
-    expect(getByTestId('dropdown')).toHaveAttribute('data-is-open', 'false');
+    assertHasAttribute(getByTestId('dropdown'), 'data-is-open', 'false');
   });
 });
 
@@ -652,65 +733,65 @@ describe('Dropdown menu (isMobile)', () => {
 describe('Charting mode', () => {
   it('renders radio button when isChartingActive and layer not shouldHide', () => {
     const { container } = renderComponent({ isChartingActive: true });
-    expect(container.querySelector('[role="radio"]')).toBeInTheDocument();
+    assertInDocument(container.querySelector('[role="radio"]'));
   });
 
   it('radio button has active-chart class when layer matches activeChartingLayer', () => {
     const { container } = renderComponent({ isChartingActive: true, activeChartingLayer: 'layer1' });
     const radio = container.querySelector('[role="radio"]');
-    expect(radio).toHaveClass('active-chart');
-    expect(radio).toHaveAttribute('aria-checked', 'true');
+    assertHasClass(radio, 'active-chart');
+    assertHasAttribute(radio, 'aria-checked', 'true');
   });
 
   it('radio button does not have active-chart for non-active layer', () => {
     const { container } = renderComponent({ isChartingActive: true, activeChartingLayer: 'other' });
     const radio = container.querySelector('[role="radio"]');
-    expect(radio).not.toHaveClass('active-chart');
-    expect(radio).toHaveAttribute('aria-checked', 'false');
+    assertNotHasClass(radio, 'active-chart');
+    assertHasAttribute(radio, 'aria-checked', 'false');
   });
 
   it('calls updateActiveChartingLayer on radio click when not already active', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const { container } = renderComponent({
       isChartingActive: true,
       activeChartingLayer: 'other',
       updateActiveChartingLayer,
     });
     fireEvent.click(container.querySelector('[role="radio"]'));
-    expect(updateActiveChartingLayer).toHaveBeenCalledWith('layer1');
+    assertCalledWith(updateActiveChartingLayer, 'layer1');
   });
 
   it('does not call updateActiveChartingLayer when layer already active', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const { container } = renderComponent({
       isChartingActive: true,
       activeChartingLayer: 'layer1',
       updateActiveChartingLayer,
     });
     fireEvent.click(container.querySelector('[role="radio"]'));
-    expect(updateActiveChartingLayer).not.toHaveBeenCalled();
+    assert.equal(updateActiveChartingLayer.mock.callCount(), 0);
   });
 
   it('calls updateActiveChartingLayer on Enter keydown', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const { container } = renderComponent({
       isChartingActive: true,
       activeChartingLayer: 'other',
       updateActiveChartingLayer,
     });
     fireEvent.keyDown(container.querySelector('[role="radio"]'), { key: 'Enter' });
-    expect(updateActiveChartingLayer).toHaveBeenCalledWith('layer1');
+    assertCalledWith(updateActiveChartingLayer, 'layer1');
   });
 
   it('does not call updateActiveChartingLayer on non-Enter keydown', () => {
-    const updateActiveChartingLayer = jest.fn();
+    const updateActiveChartingLayer = mock.fn();
     const { container } = renderComponent({
       isChartingActive: true,
       activeChartingLayer: 'other',
       updateActiveChartingLayer,
     });
     fireEvent.keyDown(container.querySelector('[role="radio"]'), { key: 'Space' });
-    expect(updateActiveChartingLayer).not.toHaveBeenCalled();
+    assert.equal(updateActiveChartingLayer.mock.callCount(), 0);
   });
 
   it('renders visibility-class anchor when shouldHide and isChartingActive', () => {
@@ -718,17 +799,17 @@ describe('Charting mode', () => {
       isChartingActive: true,
       layer: { ...defaultLayer, shouldHide: true },
     });
-    expect(container.querySelector('a.visibility')).toBeInTheDocument();
+    assertInDocument(container.querySelector('a.visibility'));
   });
 
   it('renders faCircleDot when layer is active charting layer', () => {
     const { getByTestId } = renderComponent({ isChartingActive: true, activeChartingLayer: 'layer1' });
-    expect(getByTestId('fa-faCircleDot')).toBeInTheDocument();
+    assertInDocument(getByTestId('fa-faCircleDot'));
   });
 
   it('renders faCircle when layer is not active charting layer', () => {
     const { getByTestId } = renderComponent({ isChartingActive: true, activeChartingLayer: 'other' });
-    expect(getByTestId('fa-faCircle')).toBeInTheDocument();
+    assertInDocument(getByTestId('fa-faCircle'));
   });
 });
 
@@ -737,12 +818,12 @@ describe('Charting mode', () => {
 describe('Vector layer icon', () => {
   it('renders when isVectorLayer and isVisible', () => {
     const { container } = renderComponent({ isVectorLayer: true, isVisible: true });
-    expect(container.querySelector('.layer-pointer-icon')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.layer-pointer-icon'));
   });
 
   it('does not render when isVisible is false', () => {
     const { container } = renderComponent({ isVectorLayer: true, isVisible: false });
-    expect(container.querySelector('.layer-pointer-icon')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.layer-pointer-icon'));
   });
 
   it('has disabled class when hasClickableFeature is false', () => {
@@ -751,7 +832,7 @@ describe('Vector layer icon', () => {
       isVisible: true,
       hasClickableFeature: false,
     });
-    expect(container.querySelector('.layer-pointer-icon')).toHaveClass('disabled');
+    assertHasClass(container.querySelector('.layer-pointer-icon'), 'disabled');
   });
 
   it('does not have disabled class when hasClickableFeature is true', () => {
@@ -760,18 +841,18 @@ describe('Vector layer icon', () => {
       isVisible: true,
       hasClickableFeature: true,
     });
-    expect(container.querySelector('.layer-pointer-icon')).not.toHaveClass('disabled');
+    assertNotHasClass(container.querySelector('.layer-pointer-icon'), 'disabled');
   });
 
   it('calls openVectorAlertModal on click', () => {
-    const openVectorAlertModal = jest.fn();
+    const openVectorAlertModal = mock.fn();
     const { container } = renderComponent({
       isVectorLayer: true,
       isVisible: true,
       openVectorAlertModal,
     });
     fireEvent.click(container.querySelector('.layer-pointer-icon'));
-    expect(openVectorAlertModal).toHaveBeenCalled();
+    assert.ok(openVectorAlertModal.mock.callCount() > 0);
   });
 });
 
@@ -780,7 +861,7 @@ describe('Vector layer icon', () => {
 describe('Chartable layer icon', () => {
   it('renders when isChartableLayer, isVisible, and not isChartingActive', () => {
     const { container } = renderComponent({ isChartableLayer: true, isVisible: true });
-    expect(container.querySelector('.layer-chartable-icon')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.layer-chartable-icon'));
   });
 
   it('does not render when isChartingActive', () => {
@@ -789,12 +870,12 @@ describe('Chartable layer icon', () => {
       isVisible: true,
       isChartingActive: true,
     });
-    expect(container.querySelector('.layer-chartable-icon')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.layer-chartable-icon'));
   });
 
   it('does not render when isVisible is false', () => {
     const { container } = renderComponent({ isChartableLayer: true, isVisible: false });
-    expect(container.querySelector('.layer-chartable-icon')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.layer-chartable-icon'));
   });
 });
 
@@ -806,17 +887,17 @@ describe('Palette legend', () => {
       hasPalette: true,
       renderedPalette: { id: 'palette1', maps: [] },
     });
-    expect(getByTestId('palette-legend-layer1')).toBeInTheDocument();
+    assertInDocument(getByTestId('palette-legend-layer1'));
   });
 
   it('does not render when hasPalette is false', () => {
     const { queryByTestId } = renderComponent({ hasPalette: false, renderedPalette: { id: 'p1' } });
-    expect(queryByTestId('palette-legend-layer1')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('palette-legend-layer1'));
   });
 
   it('does not render when renderedPalette is empty', () => {
     const { queryByTestId } = renderComponent({ hasPalette: true, renderedPalette: {} });
-    expect(queryByTestId('palette-legend-layer1')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('palette-legend-layer1'));
   });
 });
 
@@ -826,13 +907,13 @@ describe('Orbit tracks', () => {
   it('renders OrbitTrack for each track', () => {
     const tracks = [{ id: 'track1' }, { id: 'track2' }];
     const { getByTestId } = renderComponent({ tracksForLayer: tracks });
-    expect(getByTestId('orbit-track-track1')).toBeInTheDocument();
-    expect(getByTestId('orbit-track-track2')).toBeInTheDocument();
+    assertInDocument(getByTestId('orbit-track-track1'));
+    assertInDocument(getByTestId('orbit-track-track2'));
   });
 
   it('renders no OrbitTrack when tracksForLayer is empty', () => {
     const { queryByTestId } = renderComponent({ tracksForLayer: [] });
-    expect(queryByTestId(/^orbit-track-/)).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId(/^orbit-track-/));
   });
 });
 
@@ -842,24 +923,24 @@ describe('Collection display', () => {
   it('renders collection identifier when collections truthy and isVisible', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: true });
     const span = container.querySelector('.collection-title');
-    expect(span).toBeInTheDocument();
-    expect(span.textContent).toContain('6.0');
-    expect(span.textContent).toContain('NRT');
+    assertInDocument(span);
+    assert.ok(span.textContent.includes('6.0'));
+    assert.ok(span.textContent.includes('NRT'));
   });
 
   it('does not render collection when isVisible is false', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: false });
-    expect(container.querySelector('.collection-title')).not.toBeInTheDocument();
+    assertNotInDocument(container.querySelector('.collection-title'));
   });
 
   it('uses bg-secondary badge for NRT type', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'NRT' }, isVisible: true });
-    expect(container.querySelector('.collection-title').className).toContain('bg-secondary');
+    assert.ok(container.querySelector('.collection-title').className.includes('bg-secondary'));
   });
 
   it('uses bg-light badge for non-NRT type', () => {
     const { container } = renderComponent({ collections: { version: '6.0', type: 'STD' }, isVisible: true });
-    expect(container.querySelector('.collection-title').className).toContain('bg-light');
+    assert.ok(container.querySelector('.collection-title').className.includes('bg-light'));
   });
 });
 
@@ -867,23 +948,23 @@ describe('Collection display', () => {
 
 describe('Drag style', () => {
   it('applies zIndex 1 to li when isDragging', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
-    useSortable.mockReturnValue({
+    const { useSortable } = require('@dnd-kit/sortable');
+    useSortable.mock.mockImplementation(returns({
       attributes: {},
       listeners: {},
-      setNodeRef: jest.fn(),
-      setActivatorNodeRef: jest.fn(),
+      setNodeRef: mock.fn(),
+      setActivatorNodeRef: mock.fn(),
       transform: { x: 5, y: 10 },
       transition: '200ms',
       isDragging: true,
-    });
+    }));
     const { container } = renderComponent();
-    expect(container.querySelector('li').style.zIndex).toBe('1');
+    assert.equal(container.querySelector('li').style.zIndex, '1');
   });
 
   it('does not set zIndex when not dragging', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('li').style.zIndex).toBe('');
+    assert.equal(container.querySelector('li').style.zIndex, '');
   });
 });
 
@@ -892,49 +973,49 @@ describe('Drag style', () => {
 describe('useEffects', () => {
   it('registers MAP_RUNNING_DATA listener on mount', () => {
     renderComponent();
-    expect(util.events.on).toHaveBeenCalledWith('map:running-data', expect.any(Function));
+    assertCalledWith(util.events.on, 'map:running-data', match.any(Function));
   });
 
   it('unregisters MAP_RUNNING_DATA listener on unmount', () => {
     const { unmount } = renderComponent();
     unmount();
-    expect(util.events.off).toHaveBeenCalledWith('map:running-data', expect.any(Function));
+    assertCalledWith(util.events.off, 'map:running-data', match.any(Function));
   });
 
   it('calls requestPalette when hasPalette and renderedPalette empty and not loading', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: true, renderedPalette: {}, isLoading: false, requestPalette });
-    expect(requestPalette).toHaveBeenCalledWith('layer1');
+    assertCalledWith(requestPalette, 'layer1');
   });
 
   it('does not call requestPalette when hasPalette false', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: false, renderedPalette: {}, isLoading: false, requestPalette });
-    expect(requestPalette).not.toHaveBeenCalled();
+    assert.equal(requestPalette.mock.callCount(), 0);
   });
 
   it('does not call requestPalette when renderedPalette not empty', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({
       hasPalette: true,
       renderedPalette: { maps: [] },
       isLoading: false,
       requestPalette,
     });
-    expect(requestPalette).not.toHaveBeenCalled();
+    assert.equal(requestPalette.mock.callCount(), 0);
   });
 
   it('does not call requestPalette when isLoading', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: true, renderedPalette: {}, isLoading: true, requestPalette });
-    expect(requestPalette).not.toHaveBeenCalled();
+    assert.equal(requestPalette.mock.callCount(), 0);
   });
 
   it('shows buttons when isMobile prop changes from false to true', () => {
     const { rerender, queryByTestId } = render(<LayerRow {...defaultProps} isMobile={false} />);
-    expect(queryByTestId('dropdown')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('dropdown'));
     rerender(<LayerRow {...defaultProps} isMobile />);
-    expect(queryByTestId('dropdown')).toBeInTheDocument();
+    assertInDocument(queryByTestId('dropdown'));
   });
 });
 
@@ -966,37 +1047,37 @@ describe('mapStateToProps', () => {
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState({ screenSize: { isMobileDevice: true } }), ownProps).isMobile).toBe(true);
+    assert.equal(msp(makeState({ screenSize: { isMobileDevice: true } }), ownProps).isMobile, true);
   });
 
   describe('granuleCount', () => {
-    const { getGranuleLayer } = jest.requireMock('../../modules/layers/selectors');
+    const { getGranuleLayer } = require('../../modules/layers/selectors');
     const granuleOwnProps = (layer) => ({ ...ownProps, layer: { ...ownProps.layer, type: 'granule', ...layer } });
 
     it('defaults to DEFAULT_NUM_GRANULES before the granule layer is built', () => {
-      getGranuleLayer.mockReturnValueOnce(null);
+      mockImplementationOnce(getGranuleLayer, () => null);
       const msp = capturedMakeMapStateToProps();
-      expect(msp(makeState(), granuleOwnProps()).granuleCount).toBe(10);
+      assert.equal(msp(makeState(), granuleOwnProps()).granuleCount, 10);
     });
   });
 
   it('maps isEmbedModeActive from embed', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState({
+    assert.equal(msp(makeState({
       embed: { isEmbedModeActive: true },
-    }), ownProps).isEmbedModeActive).toBe(true);
+    }), ownProps).isEmbedModeActive, true);
   });
 
   it('maps isAnimating from animation.isPlaying', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState({ animation: { isPlaying: true } }), ownProps).isAnimating).toBe(true);
+    assert.equal(msp(makeState({ animation: { isPlaying: true } }), ownProps).isAnimating, true);
   });
 
   it('maps isDistractionFreeModeActive from ui', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState({
+    assert.equal(msp(makeState({
       ui: { isDistractionFreeModeActive: true },
-    }), ownProps).isDistractionFreeModeActive).toBe(true);
+    }), ownProps).isDistractionFreeModeActive, true);
   });
 
   it('maps ddvZoomAlerts and ddvLocationAlerts', () => {
@@ -1005,40 +1086,40 @@ describe('mapStateToProps', () => {
       makeState({ alerts: { ddvZoomAlerts: ['A'], ddvLocationAlerts: ['B'] } }),
       ownProps,
     );
-    expect(result.ddvZoomAlerts).toEqual(['A']);
-    expect(result.ddvLocationAlerts).toEqual(['B']);
+    assert.deepEqual(result.ddvZoomAlerts, ['A']);
+    assert.deepEqual(result.ddvLocationAlerts, ['B']);
   });
 
   it('hasPalette is true when layer.palette has id', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState(), ownProps).hasPalette).toBe(true);
+    assert.equal(msp(makeState(), ownProps).hasPalette, true);
   });
 
   it('hasPalette is false when layer.palette is empty', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState(), { ...ownProps, layer: { id: 'layer1', palette: {} } }).hasPalette).toBe(false);
+    assert.equal(msp(makeState(), { ...ownProps, layer: { id: 'layer1', palette: {} } }).hasPalette, false);
   });
 
   it('maps compare from state.compare', () => {
     const msp = capturedMakeMapStateToProps();
     const compare = { active: true, activeString: 'active' };
-    expect(msp(makeState({ compare }), ownProps).compare).toEqual(compare);
+    assert.deepEqual(msp(makeState({ compare }), ownProps).compare, compare);
   });
 
   it('maps map from state.map', () => {
     const msp = capturedMakeMapStateToProps();
     const mapState = { ui: { selected: null }, extent: [-180, -90, 180, 90] };
-    expect(msp(makeState({ map: mapState }), ownProps).map).toEqual(mapState);
+    assert.deepEqual(msp(makeState({ map: mapState }), ownProps).map, mapState);
   });
 
   it('isVectorLayer is true when layer.type is vector', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState(), { ...ownProps, layer: { id: 'layer1', type: 'vector', palette: {} } }).isVectorLayer).toBe(true);
+    assert.equal(msp(makeState(), { ...ownProps, layer: { id: 'layer1', type: 'vector', palette: {} } }).isVectorLayer, true);
   });
 
   it('isVectorLayer is false for non-vector type', () => {
     const msp = capturedMakeMapStateToProps();
-    expect(msp(makeState(), ownProps).isVectorLayer).toBe(false);
+    assert.equal(msp(makeState(), ownProps).isVectorLayer, false);
   });
 
   it('selectedDate uses date.selected when activeString is active', () => {
@@ -1048,7 +1129,7 @@ describe('mapStateToProps', () => {
       makeState({ compare: { active: false, activeString: 'active' }, date: { selected, selectedB: new Date() } }),
       ownProps,
     );
-    expect(result.selectedDate).toEqual(selected);
+    assert.deepEqual(result.selectedDate, selected);
   });
 
   it('selectedDate uses date.selectedB when activeString is not active', () => {
@@ -1058,7 +1139,7 @@ describe('mapStateToProps', () => {
       makeState({ compare: { active: false, activeString: 'activeB' }, date: { selected: new Date(), selectedB } }),
       ownProps,
     );
-    expect(result.selectedDate).toEqual(selectedB);
+    assert.deepEqual(result.selectedDate, selectedB);
   });
 
   it('isCustomPalette truthy when palettes.custom has layer id', () => {
@@ -1067,7 +1148,7 @@ describe('mapStateToProps', () => {
       makeState({ palettes: { rendered: {}, custom: { layer1: 'custom' }, isLoading: {} } }),
       ownProps,
     );
-    expect(result.isCustomPalette).toBeTruthy();
+    assert.ok(result.isCustomPalette);
   });
 
   it('maps describeDomainsUrl from config', () => {
@@ -1076,7 +1157,7 @@ describe('mapStateToProps', () => {
       makeState({ config: { layers: {}, features: { describeDomains: { url: 'https://gibs.example.com' } } } }),
       ownProps,
     );
-    expect(result.describeDomainsUrl).toBe('https://gibs.example.com');
+    assert.equal(result.describeDomainsUrl, 'https://gibs.example.com');
   });
 });
 
@@ -1084,87 +1165,87 @@ describe('mapStateToProps', () => {
 
 describe('mapDispatchToProps', () => {
   it('toggleVisibility dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).toggleVisibility('layer1', false);
-    expect(toggleVisibilityAction).toHaveBeenCalledWith('layer1', false);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_VISIBILITY' });
+    assertCalledWith(toggleVisibilityAction, 'layer1', false);
+    assertCalledWith(dispatch, { type: 'TOGGLE_VISIBILITY' });
   });
 
   it('onRemoveClick dispatches removeLayerAction', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).onRemoveClick('layer1');
-    expect(removeLayerAction).toHaveBeenCalledWith('layer1');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'REMOVE_LAYER' });
+    assertCalledWith(removeLayerAction, 'layer1');
+    assertCalledWith(dispatch, { type: 'REMOVE_LAYER' });
   });
 
   it('openVectorAlertModal dispatches openCustomContent', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).openVectorAlertModal();
-    expect(openCustomContent).toHaveBeenCalledWith('vector-modal', {});
-    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN_CUSTOM_CONTENT' });
+    assertCalledWith(openCustomContent, 'vector-modal', {});
+    assertCalledWith(dispatch, { type: 'OPEN_CUSTOM_CONTENT' });
   });
 
   it('openGranuleAlertModal dispatches openCustomContent', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).openGranuleAlertModal();
-    expect(openCustomContent).toHaveBeenCalledWith('granule-modal', {});
+    assertCalledWith(openCustomContent, 'granule-modal', {});
   });
 
   it('openZoomAlertModal dispatches openCustomContent', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).openZoomAlertModal();
-    expect(openCustomContent).toHaveBeenCalledWith('zoom-modal', {});
+    assertCalledWith(openCustomContent, 'zoom-modal', {});
   });
 
   it('onOptionsClick dispatches toggleCustomContent', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).onOptionsClick(defaultLayer, 'Test Layer', null);
-    expect(toggleCustomContent).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_CUSTOM_CONTENT' });
+    assert.ok(toggleCustomContent.mock.callCount() > 0);
+    assertCalledWith(dispatch, { type: 'TOGGLE_CUSTOM_CONTENT' });
   });
 
   it('onInfoClick dispatches toggleCustomContent', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).onInfoClick(defaultLayer, 'Test Layer', 'desc', 'https://example.com');
-    expect(toggleCustomContent).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_CUSTOM_CONTENT' });
+    assert.ok(toggleCustomContent.mock.callCount() > 0);
+    assertCalledWith(dispatch, { type: 'TOGGLE_CUSTOM_CONTENT' });
   });
 
   it('requestPalette dispatches requestPaletteAction', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).requestPalette('layer1');
-    expect(requestPaletteAction).toHaveBeenCalledWith('layer1');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'REQUEST_PALETTE' });
+    assertCalledWith(requestPaletteAction, 'layer1');
+    assertCalledWith(dispatch, { type: 'REQUEST_PALETTE' });
   });
 
   it('updateActiveChartingLayer dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).updateActiveChartingLayer('layer1');
-    expect(updateActiveChartingLayerAction).toHaveBeenCalledWith('layer1');
+    assertCalledWith(updateActiveChartingLayerAction, 'layer1');
   });
 
   it('enableDDVZoomAlert dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).enableDDVZoomAlert('Layer');
-    expect(enableDDVZoomAlertAction).toHaveBeenCalledWith('Layer');
+    assertCalledWith(enableDDVZoomAlertAction, 'Layer');
   });
 
   it('disableDDVZoomAlert dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).disableDDVZoomAlert('Layer');
-    expect(disableDDVZoomAlertAction).toHaveBeenCalledWith('Layer');
+    assertCalledWith(disableDDVZoomAlertAction, 'Layer');
   });
 
   it('enableDDVLocationAlert dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).enableDDVLocationAlert('Layer');
-    expect(enableDDVLocationAlertAction).toHaveBeenCalledWith('Layer');
+    assertCalledWith(enableDDVLocationAlertAction, 'Layer');
   });
 
   it('disableDDVLocationAlert dispatches action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     capturedMapDispatchToProps(dispatch).disableDDVLocationAlert('Layer');
-    expect(disableDDVLocationAlertAction).toHaveBeenCalledWith('Layer');
+    assertCalledWith(disableDDVLocationAlertAction, 'Layer');
   });
 });
 
@@ -1173,24 +1254,24 @@ describe('mapDispatchToProps', () => {
 describe('stopDndActivation and stopPropagation', () => {
   it('stopDndActivation fires without error on dropdown toggle pointerDown', () => {
     const { getByTestId } = renderComponent({ isMobile: true });
-    expect(() => fireEvent.pointerDown(getByTestId('dropdown-toggle'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.pointerDown(getByTestId('dropdown-toggle')));
   });
 
   it('stopDndActivation fires without error on dropdown toggle mouseDown', () => {
     const { getByTestId } = renderComponent({ isMobile: true });
-    expect(() => fireEvent.mouseDown(getByTestId('dropdown-toggle'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseDown(getByTestId('dropdown-toggle')));
   });
 
   it('stopPropagation fires without error on options button mouseDown', () => {
     const { container, getByLabelText } = renderComponent({ isMobile: false });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(() => fireEvent.mouseDown(getByLabelText('View Options'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseDown(getByLabelText('View Options')));
   });
 
   it('stopPropagation fires without error on info button mouseDown', () => {
     const { container, getByLabelText } = renderComponent({ isMobile: false });
     fireEvent.mouseOver(container.querySelector('li'));
-    expect(() => fireEvent.mouseDown(getByLabelText('View Description'))).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseDown(getByLabelText('View Description')));
   });
 });
 
@@ -1203,7 +1284,7 @@ describe('Palette legend embed mode', () => {
       renderedPalette: { id: 'palette1', maps: [] },
       isEmbedModeActive: true,
     });
-    expect(getByTestId('palette-legend-layer1')).toBeInTheDocument();
+    assertInDocument(getByTestId('palette-legend-layer1'));
   });
 
   it('renders PaletteLegend with compare.active=true path', () => {
@@ -1212,7 +1293,7 @@ describe('Palette legend embed mode', () => {
       renderedPalette: { id: 'palette1', maps: [] },
       compare: { active: true, activeString: 'active' },
     });
-    expect(getByTestId('palette-legend-layer1')).toBeInTheDocument();
+    assertInDocument(getByTestId('palette-legend-layer1'));
   });
 });
 
@@ -1220,23 +1301,23 @@ describe('Palette legend embed mode', () => {
 
 describe('DDV alert effects', () => {
   it('calls disableDDVZoomAlert when titiler layer is already in zoom alerts on mount', () => {
-    const disableDDVZoomAlert = jest.fn();
+    const disableDDVZoomAlert = mock.fn();
     renderComponent({
       layer: { ...defaultLayer, type: 'titiler' },
       ddvZoomAlerts: ['Test Layer'],
       disableDDVZoomAlert,
     });
-    expect(disableDDVZoomAlert).toHaveBeenCalledWith('Test Layer');
+    assertCalledWith(disableDDVZoomAlert, 'Test Layer');
   });
 
   it('calls disableDDVLocationAlert when titiler layer is already in location alerts on mount', () => {
-    const disableDDVLocationAlert = jest.fn();
+    const disableDDVLocationAlert = mock.fn();
     renderComponent({
       layer: { ...defaultLayer, type: 'titiler' },
       ddvLocationAlerts: ['Test Layer'],
       disableDDVLocationAlert,
     });
-    expect(disableDDVLocationAlert).toHaveBeenCalledWith('Test Layer');
+    assertCalledWith(disableDDVLocationAlert, 'Test Layer');
   });
 });
 
@@ -1250,20 +1331,20 @@ describe('Async CMR effect', () => {
   };
 
   beforeEach(() => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
-    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
+    fetchGranulesAcrossConcepts.mock.mockImplementation(resolves({ ok: true, entries: [] }));
   });
 
   it('does not run CMR fetch when layer.enableCMRDataFinder is false', () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
     renderComponent({ layer: { ...defaultLayer, enableCMRDataFinder: false }, isVisible: true });
-    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
+    assert.equal(fetchGranulesAcrossConcepts.mock.callCount(), 0);
   });
 
   it('does not run CMR fetch when isVisible is false', () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: false });
-    expect(fetchGranulesAcrossConcepts).not.toHaveBeenCalled();
+    assert.equal(fetchGranulesAcrossConcepts.mock.callCount(), 0);
   });
 
   it('shows granule alert when CMR returns empty entries', async () => {
@@ -1288,7 +1369,7 @@ describe('Async CMR effect', () => {
     });
     const btn = await findByTestId('alert-dismiss-granule-alert');
     fireEvent.click(btn);
-    expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('alert-granule-alert'));
   });
 
   it('dismisses zoom alert on dismiss click', async () => {
@@ -1299,11 +1380,11 @@ describe('Async CMR effect', () => {
     });
     const btn = await findByTestId('alert-dismiss-zoom-alert');
     fireEvent.click(btn);
-    expect(queryByTestId('alert-zoom-alert')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('alert-zoom-alert'));
   });
 
   it('calls enableDDVZoomAlert for dismissable layer when zoom alert activates', async () => {
-    const enableDDVZoomAlert = jest.fn();
+    const enableDDVZoomAlert = mock.fn();
     renderComponent({
       layer: { ...cmrLayer, type: 'titiler' },
       isVisible: true,
@@ -1311,11 +1392,11 @@ describe('Async CMR effect', () => {
       enableDDVZoomAlert,
       ddvZoomAlerts: [],
     });
-    await waitFor(() => expect(enableDDVZoomAlert).toHaveBeenCalledWith('Test Layer'));
+    await waitFor(() => assertCalledWith(enableDDVZoomAlert, 'Test Layer'));
   });
 
   it('calls enableDDVLocationAlert for dismissable layer when granule alert activates', async () => {
-    const enableDDVLocationAlert = jest.fn();
+    const enableDDVLocationAlert = mock.fn();
     renderComponent({
       layer: { ...cmrLayer, type: 'titiler' },
       isVisible: true,
@@ -1323,49 +1404,48 @@ describe('Async CMR effect', () => {
       enableDDVLocationAlert,
       ddvLocationAlerts: [],
     });
-    await waitFor(() => expect(enableDDVLocationAlert).toHaveBeenCalledWith('Test Layer'));
+    await waitFor(() => assertCalledWith(enableDDVLocationAlert, 'Test Layer'));
   });
 
   it('does not show alerts when CMR response is not ok', async () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
-    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: false, entries: [] });
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
+    fetchGranulesAcrossConcepts.mock.mockImplementation(resolves({ ok: false, entries: [] }));
     const { queryByTestId } = renderComponent({ layer: cmrLayer, isVisible: true });
-    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
-    expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument();
+    await waitFor(() => assert.ok(fetchGranulesAcrossConcepts.mock.callCount() > 0));
+    assertNotInDocument(queryByTestId('alert-granule-alert'));
   });
 
   it('widens the CMR query range to cover for aggregated day ranges', async () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
     renderComponent({ layer: cmrLayer, isVisible: true, dayCount: 5 });
-    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
-    expect(fetchGranulesAcrossConcepts.mock.calls[0][2].temporal)
-      .toBe('2020-12-28T00:00:00.000Z/2021-01-02T00:00:00.000Z');
+    await waitFor(() => assert.ok(fetchGranulesAcrossConcepts.mock.callCount() > 0));
+    assert.equal(fetchGranulesAcrossConcepts.mock.calls[0].arguments[2].temporal, '2020-12-28T00:00:00.000Z/2021-01-02T00:00:00.000Z');
   });
 
   it('re-runs the CMR check and clears the granule alert when dayCount grows into data', async () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
     const props = {layer: cmrLayer, isVisible: true, zot: null, dayCount: 1};
     const {findByTestId, queryByTestId, rerender} = renderComponent(props);
     await findByTestId('alert-granule-alert');
 
-    fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [{ id: 'G1' }] });
-    const callsBefore = fetchGranulesAcrossConcepts.mock.calls.length;
+    fetchGranulesAcrossConcepts.mock.mockImplementation(resolves({ ok: true, entries: [{ id: 'G1' }] }));
+    const callsBefore = fetchGranulesAcrossConcepts.mock.callCount();
     rerender(<LayerRow {...defaultProps} {...props} dayCount={5} />);
     await waitFor(() => {
-      expect(fetchGranulesAcrossConcepts.mock.calls.length).toBeGreaterThan(callsBefore);
+      assert.ok(fetchGranulesAcrossConcepts.mock.callCount() > callsBefore);
     });
-    await waitFor(() => expect(queryByTestId('alert-granule-alert')).not.toBeInTheDocument());
+    await waitFor(() => assertNotInDocument(queryByTestId('alert-granule-alert')));
   });
 
   it('queries all of the layer\'s concept IDs, not just the first', async () => {
-    const { fetchGranulesAcrossConcepts } = jest.requireMock('../../util/cmr');
+    const { fetchGranulesAcrossConcepts } = require('../../util/cmr');
     const multiConceptLayer = {
       ...cmrLayer,
       conceptIds: [{ value: 'C1-VALIDATED' }, { value: 'C2-PROVISIONAL' }],
     };
     renderComponent({ layer: multiConceptLayer, isVisible: true });
-    await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
-    expect(fetchGranulesAcrossConcepts.mock.calls[0][1]).toEqual(['C1-VALIDATED', 'C2-PROVISIONAL']);
+    await waitFor(() => assert.ok(fetchGranulesAcrossConcepts.mock.callCount() > 0));
+    assert.deepEqual(fetchGranulesAcrossConcepts.mock.calls[0].arguments[1], ['C1-VALIDATED', 'C2-PROVISIONAL']);
   });
 });
 
@@ -1404,7 +1484,7 @@ describe('mapStateToProps additional', () => {
         isLoading: {},
       },
     });
-    expect(msp(state, { layer, isVisible: true, compareState: 'active' }).isChartableLayer).toBe(true);
+    assert.equal(msp(state, { layer, isVisible: true, compareState: 'active' }).isChartableLayer, true);
   });
 
   it('isChartableLayer false when palette type is not continuous', () => {
@@ -1417,29 +1497,29 @@ describe('mapStateToProps additional', () => {
         isLoading: {},
       },
     });
-    expect(msp(state, { layer, isVisible: true, compareState: 'active' }).isChartableLayer).toBe(false);
+    assert.equal(msp(state, { layer, isVisible: true, compareState: 'active' }).isChartableLayer, false);
   });
 
   it('hasClickableFeature true when vector, visible, and isVectorLayerClickable returns true', () => {
-    const { isVectorLayerClickable } = jest.requireMock('../../modules/layers/util');
-    isVectorLayerClickable.mockReturnValue(true);
+    const { isVectorLayerClickable } = require('../../modules/layers/util');
+    isVectorLayerClickable.mock.mockImplementation(() => true);
     const msp = capturedMakeMapStateToProps();
     const result = msp(
       makeState(),
       { layer: { id: 'layer1', type: 'vector', palette: {} }, isVisible: true, compareState: 'active' },
     );
-    expect(result.hasClickableFeature).toBe(true);
+    assert.equal(result.hasClickableFeature, true);
   });
 
   it('hasClickableFeature false when isVectorLayerClickable returns false', () => {
-    const { isVectorLayerClickable } = jest.requireMock('../../modules/layers/util');
-    isVectorLayerClickable.mockReturnValue(false);
+    const { isVectorLayerClickable } = require('../../modules/layers/util');
+    isVectorLayerClickable.mock.mockImplementation(() => false);
     const msp = capturedMakeMapStateToProps();
     const result = msp(
       makeState(),
       { layer: { id: 'layer1', type: 'vector', palette: {} }, isVisible: true, compareState: 'active' },
     );
-    expect(result.hasClickableFeature).toBe(false);
+    assert.equal(result.hasClickableFeature, false);
   });
 
   it('globalTemperatureUnit is empty when layer.disableUnitConversion is truthy', () => {
@@ -1448,17 +1528,17 @@ describe('mapStateToProps additional', () => {
       makeState({ settings: { globalTemperatureUnit: 'K' } }),
       { layer: { id: 'layer1', palette: {}, disableUnitConversion: true }, isVisible: true, compareState: 'active' },
     );
-    expect(result.globalTemperatureUnit).toBe('');
+    assert.equal(result.globalTemperatureUnit, '');
   });
 
   it('tracksForLayer filters active layers matching orbitTracks', () => {
-    const { getActiveLayers } = jest.requireMock('../../modules/layers/selectors');
-    getActiveLayers.mockReturnValue([{ id: 'track1' }, { id: 'other' }]);
+    const { getActiveLayers } = require('../../modules/layers/selectors');
+    getActiveLayers.mock.mockImplementation(returns([{ id: 'track1' }, { id: 'other' }]));
     const msp = capturedMakeMapStateToProps();
     const result = msp(
       makeState(),
       { layer: { id: 'layer1', palette: {}, orbitTracks: ['track1'] }, isVisible: true, compareState: 'active' },
     );
-    expect(result.tracksForLayer).toEqual([{ id: 'track1' }]);
+    assert.deepEqual(result.tracksForLayer, [{ id: 'track1' }]);
   });
 });

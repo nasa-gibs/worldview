@@ -1,5 +1,7 @@
 /* eslint-disable react/jsx-props-no-spreading */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertInDocument } from '#test/dom';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { LineString as OlLineString, Polygon as OlGeomPolygon } from 'ol/geom';
 import MeasureTooltip from './measure-tooltip';
@@ -25,7 +27,7 @@ function renderTooltip(overrides = {}) {
     crs: GEO,
     unitOfMeasure: 'km',
     geometry: makeLine(longLineCoords),
-    onRemove: jest.fn(),
+    onRemove: mock.fn(),
     proj: geographicProj,
     ...overrides,
   };
@@ -39,57 +41,57 @@ describe('MeasureTooltip', () => {
   describe('rendering', () => {
     it('renders a measurement for a LineString', () => {
       const { container } = renderTooltip();
-      expect(q(container, '.tooltip-measure')).toBeInTheDocument();
+      assertInDocument(q(container, '.tooltip-measure'));
     });
 
     it('renders a measurement for a Polygon', () => {
       const { container } = renderTooltip({ geometry: makePoly(smallPolyCoords) });
-      expect(q(container, '.tooltip-measure')).toBeInTheDocument();
+      assertInDocument(q(container, '.tooltip-measure'));
     });
 
     it('applies tooltip-active class when active is true', () => {
       const { container } = renderTooltip({ active: true });
-      expect(q(container, '.tooltip-active')).toBeInTheDocument();
+      assertInDocument(q(container, '.tooltip-active'));
     });
 
     it('applies tooltip-static class when active is false', () => {
       const { container } = renderTooltip({ active: false });
-      expect(q(container, '.tooltip-static')).toBeInTheDocument();
+      assertInDocument(q(container, '.tooltip-static'));
     });
 
     it('hides close button when active is true', () => {
       const { container } = renderTooltip({ active: true });
-      expect(q(container, '.close-tooltip')).toBeNull();
+      assert.equal(q(container, '.close-tooltip'), null);
     });
 
     it('shows close button when active is false', () => {
       const { container } = renderTooltip({ active: false });
-      expect(q(container, '.close-tooltip')).toBeInTheDocument();
+      assertInDocument(q(container, '.close-tooltip'));
     });
 
     it('calls onRemove when close button is clicked', () => {
-      const onRemove = jest.fn();
+      const onRemove = mock.fn();
       const { container } = renderTooltip({ active: false, onRemove });
       fireEvent.click(q(container, '.close-tooltip'));
-      expect(onRemove).toHaveBeenCalledTimes(1);
+      assert.equal(onRemove.mock.callCount(), 1);
     });
 
     it('calls onRemove on touch end of close button', () => {
-      const onRemove = jest.fn();
+      const onRemove = mock.fn();
       const { container } = renderTooltip({ active: false, onRemove });
       fireEvent.touchEnd(q(container, '.close-tooltip'));
-      expect(onRemove).toHaveBeenCalledTimes(1);
+      assert.equal(onRemove.mock.callCount(), 1);
     });
 
     it('returns null for invalid geographic coordinates (NaN)', () => {
       const { container } = renderTooltip({ geometry: makeLine([[NaN, NaN], [NaN, NaN]]) });
-      expect(q(container, '.tooltip-measure')).toBeNull();
+      assert.equal(q(container, '.tooltip-measure'), null);
     });
 
     it('renders "0.0" tooltip when geometry is null', () => {
       // null geometry → getMeasurementValue returns '0.0' → no NaN → renders
       const { container } = renderTooltip({ geometry: null });
-      expect(q(container, '.tooltip-measure')).toBeInTheDocument();
+      assertInDocument(q(container, '.tooltip-measure'));
     });
 
     it('shows close button when active prop is omitted (undefined is falsy)', () => {
@@ -100,18 +102,18 @@ describe('MeasureTooltip', () => {
           crs={GEO}
           unitOfMeasure="km"
           geometry={makeLine(longLineCoords)}
-          onRemove={jest.fn()}
+          onRemove={mock.fn()}
           proj={geographicProj}
         />,
       );
-      expect(q(container, '.close-tooltip')).toBeInTheDocument();
+      assertInDocument(q(container, '.close-tooltip'));
     });
   });
 
   describe('distance formatting – km', () => {
     it('shows distance in km for a long line', () => {
       const { container } = renderTooltip({ unitOfMeasure: 'km', geometry: makeLine(longLineCoords) });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/km/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /km/);
     });
 
     it('shows distance in m for a line under 100 m', () => {
@@ -120,15 +122,15 @@ describe('MeasureTooltip', () => {
         geometry: makeLine([[0, 0], [0.000009, 0]]),
       });
       const html = q(container, '.tooltip-measure span').innerHTML;
-      expect(html).toMatch(/\d+ m$/);
-      expect(html).not.toMatch(/km/);
+      assert.match(html, /\d+ m$/);
+      assert.doesNotMatch(html, /km/);
     });
   });
 
   describe('distance formatting – mi', () => {
     it('shows distance in mi for a long line', () => {
       const { container } = renderTooltip({ unitOfMeasure: 'mi', geometry: makeLine(longLineCoords) });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/mi/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /mi/);
     });
 
     it('shows distance in ft for a line under 0.25 miles', () => {
@@ -136,7 +138,7 @@ describe('MeasureTooltip', () => {
         unitOfMeasure: 'mi',
         geometry: makeLine([[0, 0], [0.001, 0]]),
       });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/ft/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /ft/);
     });
   });
 
@@ -146,7 +148,7 @@ describe('MeasureTooltip', () => {
         unitOfMeasure: 'km',
         geometry: makePoly([[0, 0], [10, 0], [0, 10], [0, 0]]),
       });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/km/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /km/);
     });
 
     it('shows area in m² for a tiny polygon', () => {
@@ -155,8 +157,8 @@ describe('MeasureTooltip', () => {
         geometry: makePoly([[0, 0], [0.0001, 0], [0, 0.0001], [0, 0]]),
       });
       const html = q(container, '.tooltip-measure span').innerHTML;
-      expect(html).toMatch(/m/);
-      expect(html).not.toMatch(/km/);
+      assert.match(html, /m/);
+      assert.doesNotMatch(html, /km/);
     });
   });
 
@@ -166,7 +168,7 @@ describe('MeasureTooltip', () => {
         unitOfMeasure: 'mi',
         geometry: makePoly([[0, 0], [10, 0], [0, 10], [0, 0]]),
       });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/mi/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /mi/);
     });
 
     it('shows area in ft² for a tiny polygon', () => {
@@ -174,7 +176,7 @@ describe('MeasureTooltip', () => {
         unitOfMeasure: 'mi',
         geometry: makePoly([[0, 0], [0.001, 0], [0, 0.001], [0, 0]]),
       });
-      expect(q(container, '.tooltip-measure span').innerHTML).toMatch(/ft/);
+      assert.match(q(container, '.tooltip-measure span').innerHTML, /ft/);
     });
   });
 
@@ -188,13 +190,13 @@ describe('MeasureTooltip', () => {
 
     it('does not throw for polar coordinates within extent', () => {
       // Small in-bounds arctic coords — just asserts no crash
-      expect(() => {
+      assert.doesNotThrow(() => {
         renderTooltip({
           crs: 'EPSG:3413',
           geometry: makeLine([[0, 0], [100000, 100000]]),
           proj: arcticProj,
         });
-      }).not.toThrow();
+      });
     });
 
     it('returns null when polar coordinates are outside extent', () => {
@@ -203,7 +205,7 @@ describe('MeasureTooltip', () => {
         geometry: makeLine([[99000000, 99000000], [99000001, 99000000]]),
         proj: arcticProj,
       });
-      expect(q(container, '.tooltip-measure')).toBeNull();
+      assert.equal(q(container, '.tooltip-measure'), null);
     });
   });
 });

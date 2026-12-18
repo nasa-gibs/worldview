@@ -1,23 +1,33 @@
-import {
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, rejects, resolves, returns } from '#test/mock';
+mock.module('./selectors', {
+  cache: true,
+  exports: { getCollectionsUrl: mock.fn(), getConceptUrl: mock.fn() },
+});
+mock.module('../../util/cmr', {
+  cache: true,
+  exports: { cmrFetch: mock.fn() },
+});
+
+const {
   selectCollection,
   fetchAvailableTools,
   validateLayersConceptIds,
-} from './actions';
-import {
+} = require('./actions');
+const {
   SELECT_COLLECTION,
   SET_AVAILABLE_TOOLS,
   SET_VALID_LAYERS_CONCEPTIDS,
-} from './constants';
-import { getCollectionsUrl, getConceptUrl } from './selectors';
-import { cmrFetch } from '../../util/cmr';
-
-jest.mock('./selectors');
-jest.mock('../../util/cmr');
+} = require('./constants');
+const { getCollectionsUrl, getConceptUrl } = require('./selectors');
+const { cmrFetch } = require('../../util/cmr');
 
 describe('selectCollection', () => {
   it('returns the correct action object', () => {
     const result = selectCollection('C1234-PODAAC', 'layer-1');
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       type: SELECT_COLLECTION,
       conceptId: 'C1234-PODAAC',
       layerId: 'layer-1',
@@ -26,7 +36,7 @@ describe('selectCollection', () => {
 
   it('handles undefined arguments', () => {
     const result = selectCollection(undefined, undefined);
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       type: SELECT_COLLECTION,
       conceptId: undefined,
       layerId: undefined,
@@ -39,12 +49,12 @@ describe('fetchAvailableTools', () => {
   let getState;
 
   beforeEach(() => {
-    dispatch = jest.fn();
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    dispatch = mock.fn();
+    mock.method(console, 'error', () => {});
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('dispatches SET_AVAILABLE_TOOLS with tools on success', async () => {
@@ -58,17 +68,22 @@ describe('fetchAvailableTools', () => {
         },
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
-    getConceptUrl.mockImplementation(() => (conceptId) => `https://cmr.nasa.gov/concept/${conceptId}`);
+    getConceptUrl.mock.mockImplementation(() => (conceptId) => `https://cmr.nasa.gov/concept/${conceptId}`);
 
-    cmrFetch
-      .mockResolvedValueOnce({ json: async () => ({ PotentialAction: { actionA: true } }) })
-      .mockResolvedValueOnce({ json: async () => ({ PotentialAction: { actionB: false } }) });
+    mockImplementationOnce(
+      cmrFetch,
+      resolves({ json: async () => ({ PotentialAction: { actionA: true } }) }),
+    );
+    mockImplementationOnce(
+      cmrFetch,
+      resolves({ json: async () => ({ PotentialAction: { actionB: false } }) }),
+    );
 
     await fetchAvailableTools()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: SET_AVAILABLE_TOOLS,
       availableTools: [
         { name: 'ToolA', action: { actionA: true } },
@@ -86,14 +101,14 @@ describe('fetchAvailableTools', () => {
         },
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
-    getConceptUrl.mockImplementation(() => () => 'https://cmr.nasa.gov/concept/T1000');
-    cmrFetch.mockRejectedValueOnce(new Error('Network failure'));
+    getState = mock.fn(returns(mockState));
+    getConceptUrl.mock.mockImplementation(() => () => 'https://cmr.nasa.gov/concept/T1000');
+    mockImplementationOnce(cmrFetch, rejects(new Error('Network failure')));
 
     await fetchAvailableTools()(dispatch, getState);
 
-    expect(console.error).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assert.ok(console.error.mock.callCount() > 0);
+    assertCalledWith(dispatch, {
       type: SET_AVAILABLE_TOOLS,
       availableTools: [],
       requestFailed: true,
@@ -108,12 +123,12 @@ describe('fetchAvailableTools', () => {
         },
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
-    getConceptUrl.mockImplementation(() => () => '');
+    getState = mock.fn(returns(mockState));
+    getConceptUrl.mock.mockImplementation(() => () => '');
 
     await fetchAvailableTools()(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: SET_AVAILABLE_TOOLS,
       availableTools: [],
       requestFailed: false,
@@ -126,12 +141,12 @@ describe('validateLayersConceptIds', () => {
   let getState;
 
   beforeEach(() => {
-    dispatch = jest.fn();
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    dispatch = mock.fn();
+    mock.method(console, 'error', () => {});
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('dispatches SET_VALID_LAYERS_CONCEPTIDS with valid layers on success', async () => {
@@ -140,21 +155,20 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [
       { id: 'layer-1', conceptIds: [{ value: 'C1000' }, { value: 'C2000' }] },
     ];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
 
-    cmrFetch
-      .mockResolvedValueOnce({ json: async () => ({ feed: { entry: [{ id: 'C1000' }] } }) })
-      .mockResolvedValueOnce({ json: async () => ({ feed: { entry: [] } }) });
+    mockImplementationOnce(cmrFetch, resolves({ json: async () => ({ feed: { entry: [{ id: 'C1000' }] } }) }));
+    mockImplementationOnce(cmrFetch, resolves({ json: async () => ({ feed: { entry: [] } }) }));
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [layers[0]],
       validatedConceptIds: { C1000: true, C2000: false },
@@ -168,18 +182,18 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: { C1000: true },
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [
       { id: 'layer-1', conceptIds: [{ value: 'C1000' }] },
     ];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(cmrFetch).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assert.equal(cmrFetch.mock.callCount(), 0);
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [layers[0]],
       validatedConceptIds: { C1000: true },
@@ -193,18 +207,18 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [
       { id: 'layer-1', conceptIds: [{ value: 'C9999' }] },
     ];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
-    cmrFetch.mockResolvedValueOnce({ json: async () => ({ feed: { entry: [] } }) });
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    mockImplementationOnce(cmrFetch, resolves({ json: async () => ({ feed: { entry: [] } }) }));
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [],
       validatedConceptIds: { C9999: false },
@@ -218,16 +232,16 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [{ id: 'layer-no-ids' }];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(cmrFetch).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assert.equal(cmrFetch.mock.callCount(), 0);
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [],
       validatedConceptIds: {},
@@ -241,16 +255,16 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [{ id: 'layer-1', conceptIds: [{ value: null }, { value: '' }] }];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(cmrFetch).not.toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assert.equal(cmrFetch.mock.callCount(), 0);
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [],
       validatedConceptIds: {},
@@ -264,17 +278,17 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [{ id: 'layer-1', conceptIds: [{ value: 'C1000' }] }];
 
-    getCollectionsUrl.mockImplementation(() => () => 'https://cmr.nasa.gov/collections/C1000');
-    cmrFetch.mockRejectedValueOnce(new Error('Fetch error'));
+    getCollectionsUrl.mock.mockImplementation(() => () => 'https://cmr.nasa.gov/collections/C1000');
+    mockImplementationOnce(cmrFetch, rejects(new Error('Fetch error')));
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(console.error).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({
+    assert.ok(console.error.mock.callCount() > 0);
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [],
       validatedConceptIds: {},
@@ -288,16 +302,16 @@ describe('validateLayersConceptIds', () => {
         validatedConceptIds: {},
       },
     };
-    getState = jest.fn().mockReturnValue(mockState);
+    getState = mock.fn(returns(mockState));
 
     const layers = [{ id: 'layer-1', conceptIds: [{ value: 'C3000' }] }];
 
-    getCollectionsUrl.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
-    cmrFetch.mockResolvedValueOnce({ json: async () => ({}) });
+    getCollectionsUrl.mock.mockImplementation(() => (id) => `https://cmr.nasa.gov/collections/${id}`);
+    mockImplementationOnce(cmrFetch, resolves({ json: async () => ({}) }));
 
     await validateLayersConceptIds(layers)(dispatch, getState);
 
-    expect(dispatch).toHaveBeenCalledWith({
+    assertCalledWith(dispatch, {
       type: SET_VALID_LAYERS_CONCEPTIDS,
       validatedLayers: [],
       validatedConceptIds: { C3000: false },

@@ -1,101 +1,134 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks, mockImplementationOnce, returns } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
+
+const parentLayer = { id: 'parent1' };
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => {
-    const React = require('react');
-    return React.createElement('span', { 'data-testid': `fa-icon-${icon}` });
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => {
+      const React = require('react');
+      return React.createElement('span', { 'data-testid': `fa-icon-${icon}` });
+    },
   },
-}));
-
-jest.mock('../../components/sidebar/paletteLegend', () => function MockPaletteLegend({
-  layer, parentLayer, isDistractionFreeModeActive, isMobile,
-}) {
-  const React = require('react');
-  return React.createElement('div', {
-    'data-testid': 'palette-legend',
-    'data-layer-id': layer.id,
-    'data-parent-layer-id': parentLayer ? parentLayer.id : '',
-    'data-distraction-free': String(isDistractionFreeModeActive),
-    'data-is-mobile': String(isMobile),
-  });
 });
-
-jest.mock('../../modules/palettes/selectors', () => ({
-  getPalette: jest.fn(() => ({ id: 'default' })),
-  getPaletteLegends: jest.fn(() => [{ id: 'legend1' }]),
-}));
-
-jest.mock('../../modules/palettes/actions', () => ({
-  requestPalette: jest.fn((id) => ({ type: 'REQUEST_PALETTE', id })),
-}));
-
-jest.mock('../../modules/layers/util', () => ({
-  getOrbitTrackTitle: jest.fn((layer) => `Title for ${layer.id}`),
-}));
-
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
+mock.module('../../components/sidebar/paletteLegend', {
+  cache: true,
+  exports: {
+    default: function MockPaletteLegend({
+      layer, parentLayer, isDistractionFreeModeActive, isMobile,
+    }) {
+      const React = require('react');
+      return React.createElement('div', {
+        'data-testid': 'palette-legend',
+        'data-layer-id': layer.id,
+        'data-parent-layer-id': parentLayer ? parentLayer.id : '',
+        'data-distraction-free': String(isDistractionFreeModeActive),
+        'data-is-mobile': String(isMobile),
+      });
+    },
+  },
 });
-
-jest.mock('lodash', () => ({
-  isEmpty: jest.fn((val) => !val || Object.keys(val).length === 0),
-  get: jest.fn((obj, path) => {
-    if (!obj || !path) return undefined;
-    return path.split(/[.[\]']+/).filter(Boolean)
-      .reduce(
-        (acc, key) => (acc != null ? acc[key] : undefined),
-        obj,
-      );
-  }),
-}));
+mock.module('../../modules/palettes/selectors', {
+  cache: true,
+  exports: {
+    getPalette: mock.fn(() => ({ id: 'default' })),
+    getPaletteLegends: mock.fn(() => [{ id: 'legend1' }]),
+  },
+});
+mock.module('../../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    requestPalette: mock.fn((id) => ({ type: 'REQUEST_PALETTE', id })),
+  },
+});
+mock.module('../../modules/layers/util', {
+  cache: true,
+  exports: {
+    getOrbitTrackTitle: mock.fn((layer) => `Title for ${layer.id}`),
+  },
+});
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    isEmpty: mock.fn((val) => !val || Object.keys(val).length === 0),
+    get: mock.fn((obj, path) => {
+      if (!obj || !path) return undefined;
+      return path.split(/[.[\]']+/).filter(Boolean)
+        .reduce(
+          (acc, key) => (acc != null ? acc[key] : undefined),
+          obj,
+        );
+    }),
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
+});
 
 // ─── Imports after mocks ──────────────────────────────────────────────────────
-
-import OrbitTrack from './orbit-track';
-import { getPaletteLegends, getPalette as getPaletteSelector } from '../../modules/palettes/selectors';
-import { requestPalette as requestPaletteAction } from '../../modules/palettes/actions';
-import { getOrbitTrackTitle } from '../../modules/layers/util';
+const { default: OrbitTrack } = require('./orbit-track');
+const {
+  getPaletteLegends,
+  getPalette: getPaletteSelector,
+} = require('../../modules/palettes/selectors');
+const { requestPalette: requestPaletteAction } = require('../../modules/palettes/actions');
+const { getOrbitTrackTitle } = require('../../modules/layers/util');
 
 // ─── Shared captured connect ──────────────────────────────────────────────────
 
 let capturedMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const trackLayer = { id: 'orbit1', visible: true, palette: { id: 'pal1' } };
-const parentLayer = { id: 'parent1' };
 
 const defaultProps = {
   trackLayer,
   parentLayer,
   paletteLegends: [],
-  getPalette: jest.fn(() => ({ id: 'default' })),
+  getPalette: mock.fn(() => ({ id: 'default' })),
   renderedPalette: { id: 'pal1' },
-  requestPalette: jest.fn(),
+  requestPalette: mock.fn(),
   isDistractionFreeModeActive: false,
   isMobile: false,
   hasPalette: true,
@@ -110,38 +143,38 @@ const renderComponent = (propOverrides = {}) => render(
 describe('OrbitTrack rendering', () => {
   it('renders outer div with wv-orbit-track class', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.wv-orbit-track')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.wv-orbit-track'));
   });
 
   it('does not add not-visible class when trackLayer.visible is true', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.wv-orbit-track')).not.toHaveClass('not-visible');
+    assertNotHasClass(container.querySelector('.wv-orbit-track'), 'not-visible');
   });
 
   it('adds not-visible class when trackLayer.visible is false', () => {
     const { container } = renderComponent({ trackLayer: { ...trackLayer, visible: false } });
-    expect(container.querySelector('.wv-orbit-track')).toHaveClass('not-visible');
+    assertHasClass(container.querySelector('.wv-orbit-track'), 'not-visible');
   });
 
   it('renders satellite FontAwesomeIcon', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('fa-icon-satellite')).toBeInTheDocument();
+    assertInDocument(getByTestId('fa-icon-satellite'));
   });
 
   it('renders orbit track label span', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.wv-orbit-track-label')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.wv-orbit-track-label'));
   });
 
   it('displays title from getOrbitTrackTitle', () => {
-    getOrbitTrackTitle.mockReturnValue('Ascending');
+    getOrbitTrackTitle.mock.mockImplementation(() => 'Ascending');
     const { container } = renderComponent();
-    expect(container.querySelector('.wv-orbit-track-label').textContent).toBe('Ascending');
+    assert.equal(container.querySelector('.wv-orbit-track-label').textContent, 'Ascending');
   });
 
   it('calls getOrbitTrackTitle with trackLayer', () => {
     renderComponent();
-    expect(getOrbitTrackTitle).toHaveBeenCalledWith(trackLayer);
+    assertCalledWith(getOrbitTrackTitle, trackLayer);
   });
 });
 
@@ -150,66 +183,66 @@ describe('OrbitTrack rendering', () => {
 describe('OrbitTrack palette rendering via useEffect', () => {
   it('renders PaletteLegend when hasPalette and renderedPalette are truthy', async () => {
     const { findByTestId } = renderComponent();
-    expect(await findByTestId('palette-legend')).toBeInTheDocument();
+    assertInDocument(await findByTestId('palette-legend'));
   });
 
   it('passes trackLayer to PaletteLegend', async () => {
     const { findByTestId } = renderComponent();
-    expect(await findByTestId('palette-legend')).toHaveAttribute('data-layer-id', 'orbit1');
+    assertHasAttribute(await findByTestId('palette-legend'), 'data-layer-id', 'orbit1');
   });
 
   it('passes parentLayer to PaletteLegend', async () => {
     const { findByTestId } = renderComponent();
-    expect(await findByTestId('palette-legend')).toHaveAttribute('data-parent-layer-id', 'parent1');
+    assertHasAttribute(await findByTestId('palette-legend'), 'data-parent-layer-id', 'parent1');
   });
 
   it('passes isDistractionFreeModeActive to PaletteLegend', async () => {
     const { findByTestId } = renderComponent({ isDistractionFreeModeActive: true });
-    expect(await findByTestId('palette-legend')).toHaveAttribute('data-distraction-free', 'true');
+    assertHasAttribute(await findByTestId('palette-legend'), 'data-distraction-free', 'true');
   });
 
   it('passes isMobile to PaletteLegend', async () => {
     const { findByTestId } = renderComponent({ isMobile: true });
-    expect(await findByTestId('palette-legend')).toHaveAttribute('data-is-mobile', 'true');
+    assertHasAttribute(await findByTestId('palette-legend'), 'data-is-mobile', 'true');
   });
 
   it('does not render PaletteLegend when hasPalette is true but renderedPalette is null', () => {
     const { queryByTestId } = renderComponent({ hasPalette: true, renderedPalette: null });
-    expect(queryByTestId('palette-legend')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('palette-legend'));
   });
 
   it('still renders PaletteLegend when hasPalette is false (no early return)', async () => {
     const { findByTestId } = renderComponent({ hasPalette: false, renderedPalette: null });
-    expect(await findByTestId('palette-legend')).toBeInTheDocument();
+    assertInDocument(await findByTestId('palette-legend'));
   });
 
   it('calls requestPalette when hasPalette is true but renderedPalette is null', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: true, renderedPalette: null, requestPalette });
-    expect(requestPalette).toHaveBeenCalledWith('orbit1');
+    assertCalledWith(requestPalette, 'orbit1');
   });
 
   it('does not call requestPalette when renderedPalette is already available', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: true, renderedPalette: { id: 'pal1' }, requestPalette });
-    expect(requestPalette).not.toHaveBeenCalled();
+    assert.equal(requestPalette.mock.callCount(), 0);
   });
 
   it('does not call requestPalette when hasPalette is false', () => {
-    const requestPalette = jest.fn();
+    const requestPalette = mock.fn();
     renderComponent({ hasPalette: false, renderedPalette: null, requestPalette });
-    expect(requestPalette).not.toHaveBeenCalled();
+    assert.equal(requestPalette.mock.callCount(), 0);
   });
 
   it('renders PaletteLegend after renderedPalette prop changes from null to truthy', async () => {
     const { queryByTestId, rerender, findByTestId } = render(
       <OrbitTrack {...defaultProps} renderedPalette={null} />,
     );
-    expect(queryByTestId('palette-legend')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('palette-legend'));
     await act(async () => {
       rerender(<OrbitTrack {...defaultProps} renderedPalette={{ id: 'pal1' }} />);
     });
-    expect(await findByTestId('palette-legend')).toBeInTheDocument();
+    assertInDocument(await findByTestId('palette-legend'));
   });
 });
 
@@ -240,99 +273,99 @@ describe('mapStateToProps', () => {
 
   it('returns trackLayer from ownProps', () => {
     const result = capturedMapStateToProps(makeState(), defaultOwnProps);
-    expect(result.trackLayer).toBe(defaultOwnProps.trackLayer);
+    assert.equal(result.trackLayer, defaultOwnProps.trackLayer);
   });
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
     const state = makeState({ screenSize: { isMobileDevice: true } });
     const result = capturedMapStateToProps(state, defaultOwnProps);
-    expect(result.isMobile).toBe(true);
+    assert.equal(result.isMobile, true);
   });
 
   it('maps isDistractionFreeModeActive from ui', () => {
     const state = makeState({ ui: { isDistractionFreeModeActive: true } });
     const result = capturedMapStateToProps(state, defaultOwnProps);
-    expect(result.isDistractionFreeModeActive).toBe(true);
+    assert.equal(result.isDistractionFreeModeActive, true);
   });
 
   it('sets hasPalette true when trackLayer.palette is non-empty', () => {
     const result = capturedMapStateToProps(makeState(), defaultOwnProps);
-    expect(result.hasPalette).toBe(true);
+    assert.equal(result.hasPalette, true);
   });
 
   it('sets hasPalette false when trackLayer.palette is empty object', () => {
     const ownProps = { ...defaultOwnProps, trackLayer: { id: 'orbit1', palette: {} } };
     const result = capturedMapStateToProps(makeState(), ownProps);
-    expect(result.hasPalette).toBe(false);
+    assert.equal(result.hasPalette, false);
   });
 
   it('sets hasPalette false when trackLayer.palette is undefined', () => {
     const ownProps = { ...defaultOwnProps, trackLayer: { id: 'orbit1' } };
     const result = capturedMapStateToProps(makeState(), ownProps);
-    expect(result.hasPalette).toBe(false);
+    assert.equal(result.hasPalette, false);
   });
 
   it('returns renderedPalette from palettes.rendered by palette id', () => {
     const paletteData = { id: 'pal1', entries: [] };
     const state = makeState({ palettes: { rendered: { pal1: paletteData }, custom: {} } });
     const result = capturedMapStateToProps(state, defaultOwnProps);
-    expect(result.renderedPalette).toBe(paletteData);
+    assert.equal(result.renderedPalette, paletteData);
   });
 
   it('returns undefined renderedPalette when not yet rendered', () => {
     const result = capturedMapStateToProps(makeState(), defaultOwnProps);
-    expect(result.renderedPalette).toBeUndefined();
+    assert.equal(result.renderedPalette, undefined);
   });
 
   it('returns empty paletteLegends array when renderedPalettes does not have paletteName', () => {
     const result = capturedMapStateToProps(makeState(), defaultOwnProps);
-    expect(result.paletteLegends).toEqual([]);
-    expect(getPaletteLegends).not.toHaveBeenCalled();
+    assert.deepEqual(result.paletteLegends, []);
+    assert.equal(getPaletteLegends.mock.callCount(), 0);
   });
 
   it('calls getPaletteLegends when hasPalette and palette is rendered', () => {
     const state = makeState({ palettes: { rendered: { pal1: { id: 'pal1' } }, custom: {} } });
     capturedMapStateToProps(state, defaultOwnProps);
-    expect(getPaletteLegends).toHaveBeenCalledWith('orbit1', 'active', state);
+    assertCalledWith(getPaletteLegends, 'orbit1', 'active', state);
   });
 
   it('returns paletteLegends from getPaletteLegends when palette is rendered', () => {
-    getPaletteLegends.mockReturnValueOnce([{ id: 'legend1' }]);
+    mockImplementationOnce(getPaletteLegends, returns([{ id: 'legend1' }]));
     const state = makeState({ palettes: { rendered: { pal1: { id: 'pal1' } }, custom: {} } });
     const result = capturedMapStateToProps(state, defaultOwnProps);
-    expect(result.paletteLegends).toEqual([{ id: 'legend1' }]);
+    assert.deepEqual(result.paletteLegends, [{ id: 'legend1' }]);
   });
 
   it('returns empty paletteLegends when hasPalette is false', () => {
     const ownProps = { ...defaultOwnProps, trackLayer: { id: 'orbit1', palette: {} } };
     const state = makeState({ palettes: { rendered: { pal1: { id: 'pal1' } }, custom: {} } });
     const result = capturedMapStateToProps(state, ownProps);
-    expect(result.paletteLegends).toEqual([]);
+    assert.deepEqual(result.paletteLegends, []);
   });
 
   it('sets isCustomPalette true when palettes.custom has trackLayer id', () => {
     const state = makeState({ palettes: { rendered: {}, custom: { orbit1: true } } });
     const result = capturedMapStateToProps(state, defaultOwnProps);
-    expect(result.isCustomPalette).toBeTruthy();
+    assert.ok(result.isCustomPalette);
   });
 
   it('sets isCustomPalette falsy when palettes.custom does not have trackLayer id', () => {
     const result = capturedMapStateToProps(makeState(), defaultOwnProps);
-    expect(result.isCustomPalette).toBeFalsy();
+    assert.ok(!result.isCustomPalette);
   });
 
   it('getPalette calls getPaletteSelector with correct args', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, defaultOwnProps);
     result.getPalette('orbit1', 2);
-    expect(getPaletteSelector).toHaveBeenCalledWith('orbit1', 2, 'active', state);
+    assertCalledWith(getPaletteSelector, 'orbit1', 2, 'active', state);
   });
 
   it('getPalette uses trackLayer.id regardless of layerId argument', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, defaultOwnProps);
     result.getPalette('some-other-id', 0);
-    expect(getPaletteSelector).toHaveBeenCalledWith('orbit1', 0, 'active', state);
+    assertCalledWith(getPaletteSelector, 'orbit1', 0, 'active', state);
   });
 });
 
@@ -343,13 +376,13 @@ describe('mapDispatchToProps', () => {
   let mapped;
 
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     mapped = capturedMapDispatchToProps(dispatch);
   });
 
   it('requestPalette dispatches requestPaletteAction with the layer id', () => {
     mapped.requestPalette('orbit1');
-    expect(requestPaletteAction).toHaveBeenCalledWith('orbit1');
-    expect(dispatch).toHaveBeenCalledWith({ type: 'REQUEST_PALETTE', id: 'orbit1' });
+    assertCalledWith(requestPaletteAction, 'orbit1');
+    assertCalledWith(dispatch, { type: 'REQUEST_PALETTE', id: 'orbit1' });
   });
 });

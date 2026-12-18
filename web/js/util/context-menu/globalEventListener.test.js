@@ -1,33 +1,47 @@
-import { MENU_SHOW, MENU_HIDE } from './actions';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce } from '#test/mock';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('./actions', () => ({
-  MENU_SHOW: 'REACT_CONTEXTMENU_SHOW',
-  MENU_HIDE: 'REACT_CONTEXTMENU_HIDE',
-}));
+mock.module('./actions', {
+  cache: true,
+  exports: {
+    MENU_SHOW: 'REACT_CONTEXTMENU_SHOW',
+    MENU_HIDE: 'REACT_CONTEXTMENU_HIDE',
+  },
+});
+mock.module('./helpers', {
+  cache: true,
+  exports: {
+    uniqueId: mock.fn(),
+    hasOwnProp: mock.fn((obj, key) =>
+      Object.prototype.hasOwnProperty.call(obj, key),
+    ),
+    canUseDOM: true,
+  },
+});
 
-jest.mock('./helpers', () => ({
-  uniqueId: jest.fn(),
-  hasOwnProp: jest.fn((obj, key) =>
-    Object.prototype.hasOwnProperty.call(obj, key),
-  ),
-  canUseDOM: true,
-}));
+const { MENU_SHOW, MENU_HIDE } = require('./actions');
+const helpers = require('./helpers');
 
 // ---------------------------------------------------------------------------
 // Helper — fresh singleton + fresh uniqueId mock per test
 // ---------------------------------------------------------------------------
 
+// Stands in for jest.isolateModules(): load a new copy of the listener
+// singleton, which reads the (mocked) helpers when it loads.
+function loadListener() {
+  delete require.cache[require.resolve('./globalEventListener')];
+  return require('./globalEventListener').default;
+}
+
 function getFreshListener() {
-  let listener;
-  let helpers;
-  jest.isolateModules(() => {
-    helpers = require('./helpers');
-    listener = require('./globalEventListener').default;
-  });
+  helpers.uniqueId = mock.fn();
+  const listener = loadListener();
   return { listener, helpers };
 }
 
@@ -36,50 +50,36 @@ function getFreshListener() {
 // ---------------------------------------------------------------------------
 
 describe('GlobalEventListener construction', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('registers MENU_SHOW and MENU_HIDE on window when canUseDOM is true', () => {
-    const addSpy = jest.spyOn(window, 'addEventListener');
+    const addSpy = mock.method(window, 'addEventListener');
     getFreshListener();
-    const eventNames = addSpy.mock.calls.map(([name]) => name);
-    expect(eventNames).toContain(MENU_SHOW);
-    expect(eventNames).toContain(MENU_HIDE);
-    addSpy.mockRestore();
+    const eventNames = addSpy.mock.calls.map((call) => call.arguments).map(([name]) => name);
+    assert.ok(eventNames.includes(MENU_SHOW));
+    assert.ok(eventNames.includes(MENU_HIDE));
+    addSpy.mock.restore();
   });
 
   it('does NOT register window listeners when canUseDOM is false', () => {
-    jest.resetModules();
-    jest.doMock('./helpers', () => ({
-      uniqueId: jest.fn(),
-      hasOwnProp: jest.fn((obj, key) =>
-        Object.prototype.hasOwnProperty.call(obj, key),
-      ),
-      canUseDOM: false,
-    }));
+    helpers.canUseDOM = false;
 
-    const addSpy = jest.spyOn(window, 'addEventListener');
-    jest.isolateModules(() => {
-      require('./globalEventListener');
-    });
+    const addSpy = mock.method(window, 'addEventListener');
+    try {
+      loadListener();
+    } finally {
+      helpers.canUseDOM = true;
+    }
 
-    const eventNames = addSpy.mock.calls.map(([name]) => name);
-    expect(eventNames).not.toContain(MENU_SHOW);
-    expect(eventNames).not.toContain(MENU_HIDE);
-    addSpy.mockRestore();
-
-    jest.doMock('./helpers', () => ({
-      uniqueId: jest.fn(),
-      hasOwnProp: jest.fn((obj, key) =>
-        Object.prototype.hasOwnProperty.call(obj, key),
-      ),
-      canUseDOM: true,
-    }));
-    jest.resetModules();
+    const eventNames = addSpy.mock.calls.map((call) => call.arguments).map(([name]) => name);
+    assert.ok(!eventNames.includes(MENU_SHOW));
+    assert.ok(!eventNames.includes(MENU_HIDE));
+    addSpy.mock.restore();
   });
 
   it('initialises with an empty callbacks object', () => {
     const { listener } = getFreshListener();
-    expect(listener.callbacks).toEqual({});
+    assert.deepEqual(listener.callbacks, {});
   });
 });
 
@@ -88,39 +88,38 @@ describe('GlobalEventListener construction', () => {
 // ---------------------------------------------------------------------------
 
 describe('register()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('returns the generated unique id', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const id = listener.register(jest.fn(), jest.fn());
-    expect(id).toBe('id-1');
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const id = listener.register(mock.fn(), mock.fn());
+    assert.equal(id, 'id-1');
   });
 
   it('stores show and hide callbacks under the returned id', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const show = jest.fn();
-    const hide = jest.fn();
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const show = mock.fn();
+    const hide = mock.fn();
     const id = listener.register(show, hide);
-    expect(listener.callbacks[id].show).toBe(show);
-    expect(listener.callbacks[id].hide).toBe(hide);
+    assert.equal(listener.callbacks[id].show, show);
+    assert.equal(listener.callbacks[id].hide, hide);
   });
 
   it('stores multiple registrations independently', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId
-      .mockReturnValueOnce('id-1')
-      .mockReturnValueOnce('id-2');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-1');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-2');
 
-    const show1 = jest.fn();
-    const show2 = jest.fn();
-    listener.register(show1, jest.fn());
-    listener.register(show2, jest.fn());
+    const show1 = mock.fn();
+    const show2 = mock.fn();
+    listener.register(show1, mock.fn());
+    listener.register(show2, mock.fn());
 
-    expect(Object.keys(listener.callbacks)).toHaveLength(2);
-    expect(listener.callbacks['id-1'].show).toBe(show1);
-    expect(listener.callbacks['id-2'].show).toBe(show2);
+    assert.equal(Object.keys(listener.callbacks).length, 2);
+    assert.equal(listener.callbacks['id-1'].show, show1);
+    assert.equal(listener.callbacks['id-2'].show, show2);
   });
 });
 
@@ -129,49 +128,48 @@ describe('register()', () => {
 // ---------------------------------------------------------------------------
 
 describe('unregister()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('removes the callback entry for the given id', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const id = listener.register(jest.fn(), jest.fn());
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const id = listener.register(mock.fn(), mock.fn());
     listener.unregister(id);
-    expect(listener.callbacks[id]).toBeUndefined();
+    assert.equal(listener.callbacks[id], undefined);
   });
 
   it('does nothing when id is null', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    listener.register(jest.fn(), jest.fn());
-    expect(() => listener.unregister(null)).not.toThrow();
-    expect(Object.keys(listener.callbacks)).toHaveLength(1);
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    listener.register(mock.fn(), mock.fn());
+    assert.doesNotThrow(() => listener.unregister(null));
+    assert.equal(Object.keys(listener.callbacks).length, 1);
   });
 
   it('does nothing when id is undefined', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    listener.register(jest.fn(), jest.fn());
-    expect(() => listener.unregister(undefined)).not.toThrow();
-    expect(Object.keys(listener.callbacks)).toHaveLength(1);
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    listener.register(mock.fn(), mock.fn());
+    assert.doesNotThrow(() => listener.unregister(undefined));
+    assert.equal(Object.keys(listener.callbacks).length, 1);
   });
 
   it('does nothing when id does not exist in callbacks', () => {
     const { listener } = getFreshListener();
-    expect(() => listener.unregister('non-existent-id')).not.toThrow();
+    assert.doesNotThrow(() => listener.unregister('non-existent-id'));
   });
 
   it('only removes the specified registration', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId
-      .mockReturnValueOnce('id-1')
-      .mockReturnValueOnce('id-2');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-1');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-2');
 
-    listener.register(jest.fn(), jest.fn());
-    listener.register(jest.fn(), jest.fn());
+    listener.register(mock.fn(), mock.fn());
+    listener.register(mock.fn(), mock.fn());
     listener.unregister('id-1');
 
-    expect(listener.callbacks['id-1']).toBeUndefined();
-    expect(listener.callbacks['id-2']).toBeDefined();
+    assert.equal(listener.callbacks['id-1'], undefined);
+    assert.notEqual(listener.callbacks['id-2'], undefined);
   });
 });
 
@@ -180,40 +178,39 @@ describe('unregister()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleShowEvent()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls the show callback of every registered listener', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId
-      .mockReturnValueOnce('id-1')
-      .mockReturnValueOnce('id-2');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-1');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-2');
 
-    const show1 = jest.fn();
-    const show2 = jest.fn();
-    listener.register(show1, jest.fn());
-    listener.register(show2, jest.fn());
+    const show1 = mock.fn();
+    const show2 = mock.fn();
+    listener.register(show1, mock.fn());
+    listener.register(show2, mock.fn());
 
     const event = { detail: {} };
     listener.handleShowEvent(event);
 
-    expect(show1).toHaveBeenCalledWith(event);
-    expect(show2).toHaveBeenCalledWith(event);
+    assertCalledWith(show1, event);
+    assertCalledWith(show2, event);
   });
 
   it('does not call hide callbacks on a show event', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const hide = jest.fn();
-    listener.register(jest.fn(), hide);
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const hide = mock.fn();
+    listener.register(mock.fn(), hide);
 
     listener.handleShowEvent({ detail: {} });
 
-    expect(hide).not.toHaveBeenCalled();
+    assert.equal(hide.mock.callCount(), 0);
   });
 
   it('does not throw when there are no registered callbacks', () => {
     const { listener } = getFreshListener();
-    expect(() => listener.handleShowEvent({ detail: {} })).not.toThrow();
+    assert.doesNotThrow(() => listener.handleShowEvent({ detail: {} }));
   });
 });
 
@@ -222,51 +219,50 @@ describe('handleShowEvent()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleHideEvent()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls the hide callback of every registered listener', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId
-      .mockReturnValueOnce('id-1')
-      .mockReturnValueOnce('id-2');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-1');
+    mockImplementationOnce(helpers.uniqueId, () => 'id-2');
 
-    const hide1 = jest.fn();
-    const hide2 = jest.fn();
-    listener.register(jest.fn(), hide1);
-    listener.register(jest.fn(), hide2);
+    const hide1 = mock.fn();
+    const hide2 = mock.fn();
+    listener.register(mock.fn(), hide1);
+    listener.register(mock.fn(), hide2);
 
     const event = { detail: {} };
     listener.handleHideEvent(event);
 
-    expect(hide1).toHaveBeenCalledWith(event);
-    expect(hide2).toHaveBeenCalledWith(event);
+    assertCalledWith(hide1, event);
+    assertCalledWith(hide2, event);
   });
 
   it('does not call show callbacks on a hide event', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const show = jest.fn();
-    listener.register(show, jest.fn());
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const show = mock.fn();
+    listener.register(show, mock.fn());
 
     listener.handleHideEvent({ detail: {} });
 
-    expect(show).not.toHaveBeenCalled();
+    assert.equal(show.mock.callCount(), 0);
   });
 
   it('does not call callbacks that have been unregistered', () => {
     const { listener, helpers } = getFreshListener();
-    helpers.uniqueId.mockReturnValue('id-1');
-    const hide = jest.fn();
-    const id = listener.register(jest.fn(), hide);
+    helpers.uniqueId.mock.mockImplementation(() => 'id-1');
+    const hide = mock.fn();
+    const id = listener.register(mock.fn(), hide);
     listener.unregister(id);
 
     listener.handleHideEvent({ detail: {} });
 
-    expect(hide).not.toHaveBeenCalled();
+    assert.equal(hide.mock.callCount(), 0);
   });
 
   it('does not throw when there are no registered callbacks', () => {
     const { listener } = getFreshListener();
-    expect(() => listener.handleHideEvent({ detail: {} })).not.toThrow();
+    assert.doesNotThrow(() => listener.handleHideEvent({ detail: {} }));
   });
 });

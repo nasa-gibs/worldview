@@ -1,3 +1,5 @@
+import { describe, test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import update from 'immutability-helper';
 import { layerReducer, getInitialState } from './reducers';
 import fixtures from '../../fixtures';
@@ -65,12 +67,12 @@ describe('layer Reducer tests', () => {
   });
 
   test('initial state has layers and overlayGroups as expected [layers-reducer-initial-state]', () => {
-    expect(initialLayers.length).toEqual(3);
-    expect(initialLayers[0].id).toEqual('terra-aod');
-    expect(initialLayers[1].id).toEqual('aqua-cr');
-    expect(initialLayers[2].id).toEqual('terra-cr');
-    expect(initialState.active.groupOverlays).toEqual(true);
-    expect(initialState.active.overlayGroups).toEqual([
+    assert.deepEqual(initialLayers.length, 3);
+    assert.deepEqual(initialLayers[0].id, 'terra-aod');
+    assert.deepEqual(initialLayers[1].id, 'aqua-cr');
+    assert.deepEqual(initialLayers[2].id, 'terra-cr');
+    assert.deepEqual(initialState.active.groupOverlays, true);
+    assert.deepEqual(initialState.active.overlayGroups, [
       {
         collapsed: false,
         groupName: 'AOD',
@@ -79,7 +81,7 @@ describe('layer Reducer tests', () => {
         ],
       },
     ]);
-    expect(initialState.active.prevLayers.length).toEqual(0);
+    assert.deepEqual(initialState.active.prevLayers.length, 0);
   });
 
   test('Common actions update active layer array and groups [layers-reducer-common-actions]', () => {
@@ -100,7 +102,7 @@ describe('layer Reducer tests', () => {
         activeString: 'active',
         layers: [...initialLayers, newLayer],
       });
-      expect(resultState).toEqual(expectedState);
+      assert.deepEqual(resultState, expectedState);
     });
   });
 
@@ -122,7 +124,7 @@ describe('layer Reducer tests', () => {
         layers: [...initialLayers, newLayer],
         granuleLayers: {},
       });
-      expect(resultState).toEqual(expectedState);
+      assert.deepEqual(resultState, expectedState);
     });
   });
 
@@ -134,9 +136,9 @@ describe('layer Reducer tests', () => {
       overlayGroups: initialGroups,
       eventLayers: initialEventLayers,
     });
-    expect(response.active.layers).toEqual(initialLayers);
-    expect(response.active.overlayGroups).toEqual(initialGroups);
-    expect(response.active.prevLayers).toEqual([]);
+    assert.deepEqual(response.active.layers, initialLayers);
+    assert.deepEqual(response.active.overlayGroups, initialGroups);
+    assert.deepEqual(response.active.prevLayers, []);
   });
 
   test('REORDER_OVERLAY_GROUPS sets new groups, layers, and clears prevLayers [layers-reducer-reorder-overlay-groups]', () => {
@@ -147,41 +149,41 @@ describe('layer Reducer tests', () => {
       overlayGroups: initialGroups,
       eventLayers: initialEventLayers,
     });
-    expect(response.active.layers).toEqual(initialLayers);
-    expect(response.active.overlayGroups).toEqual(initialGroups);
-    expect(response.active.prevLayers).toEqual([]);
+    assert.deepEqual(response.active.layers, initialLayers);
+    assert.deepEqual(response.active.overlayGroups, initialGroups);
+    assert.deepEqual(response.active.prevLayers, []);
   });
 
   test('INIT_SECOND_LAYER_GROUP copies current layer state [layers-reducer-second-layer-group]', () => {
     const response = layerReducer(initialState, {
       type: INIT_SECOND_LAYER_GROUP,
     });
-    expect(initialState.activeB.layers).toEqual([]);
-    expect(initialState.active).toEqual(response.activeB);
+    assert.deepEqual(initialState.activeB.layers, []);
+    assert.deepEqual(initialState.active, response.activeB);
   });
 
   test('SYNC_SECOND_LAYER_GROUP copies current layer state [layers-reducer-sync-second-layer-group]', () => {
     const response = layerReducer(initialState, {
       type: SYNC_SECOND_LAYER_GROUP,
     });
-    expect(initialState.activeB.layers).toEqual([]);
-    expect(initialState.active).toEqual(response.active);
+    assert.deepEqual(initialState.activeB.layers, []);
+    assert.deepEqual(initialState.active, response.active);
   });
 
   test('SET_FILTER_RANGE updates filter range [layers-reducer-set-filter-range]', () => {
     const response = layerReducer(initialState, {
       type: SET_FILTER_RANGE,
     });
-    expect(initialState.activeB.layers).toEqual([]);
-    expect(initialState.active).toEqual(response.active);
+    assert.deepEqual(initialState.activeB.layers, []);
+    assert.deepEqual(initialState.active, response.active);
   });
 
   test('CLEAR_VECTORSTYLE clears vector style [layers-reducer-clear-vectorstyle]', () => {
     const response = layerReducer(initialState, {
       type: CLEAR_VECTORSTYLE,
     });
-    expect(initialState.activeB.layers).toEqual([]);
-    expect(initialState.active).toEqual(response.active);
+    assert.deepEqual(initialState.activeB.layers, []);
+    assert.deepEqual(initialState.active, response.active);
   });
 
   test('TOGGLE_LAYER_VISIBILITY action toggles layer state visibility [layers-reducer-toggle-visibility]', () => {
@@ -191,8 +193,8 @@ describe('layer Reducer tests', () => {
       visible: false,
       activeString: 'active',
     });
-    expect(getTestLayer(initialLayers).visible).toBeTruthy();
-    expect(getTestLayer(response.active.layers).visible).toBeFalsy();
+    assert.ok(getTestLayer(initialLayers).visible);
+    assert.ok(!getTestLayer(response.active.layers).visible);
   });
 
   test('TOGGLE_COLLAPSE_OVERLAY_GROUP toggles collapsed state of group [layers-reducer-collapse-overlay-group]', () => {
@@ -202,8 +204,8 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       collapsed: true,
     });
-    expect(getTestGroup(initialGroups).collapsed).toBeFalsy();
-    expect(getTestGroup(response.active.overlayGroups)).toBeTruthy();
+    assert.ok(!getTestGroup(initialGroups).collapsed);
+    assert.ok(getTestGroup(response.active.overlayGroups));
   });
 
   test('TOGGLE_OVERLAY_GROUPS ungroups layers when grouped [layers-reducer-ungroup-layers]', () => {
@@ -215,10 +217,10 @@ describe('layer Reducer tests', () => {
       layers: mockLayers,
       overlayGroups: [],
     });
-    expect(response.active.groupOverlays).toBeFalsy();
-    expect(response.active.overlayGroups).toEqual([]);
-    expect(response.active.layers).toEqual(mockLayers);
-    expect(response.active.prevLayers).toEqual(undefined);
+    assert.ok(!response.active.groupOverlays);
+    assert.deepEqual(response.active.overlayGroups, []);
+    assert.deepEqual(response.active.layers, mockLayers);
+    assert.deepEqual(response.active.prevLayers, undefined);
   });
 
   test('TOGGLE_OVERLAY_GROUPS groups layers when ungrouped [layers-reducer-group-layers]', () => {
@@ -230,10 +232,10 @@ describe('layer Reducer tests', () => {
       overlayGroups: initialGroups,
       prevLayers: initialLayers,
     });
-    expect(response.active.groupOverlays).toBeTruthy();
-    expect(response.active.layers).toEqual(initialLayers);
-    expect(response.active.overlayGroups).toEqual(initialGroups);
-    expect(response.active.prevLayers).toEqual(initialLayers);
+    assert.ok(response.active.groupOverlays);
+    assert.deepEqual(response.active.layers, initialLayers);
+    assert.deepEqual(response.active.overlayGroups, initialGroups);
+    assert.deepEqual(response.active.prevLayers, initialLayers);
   });
 
   test('SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP action updates palette-related props [layers-reducer-update-palettes]', () => {
@@ -244,11 +246,11 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
     });
     const responseLayer = getTestLayer(response.active.layers);
-    expect(getTestLayer(initialLayers).squash).toEqual(undefined);
-    expect(getTestLayer(initialLayers).noclip).toEqual(undefined);
-    expect(responseLayer.squash).toBeTruthy();
-    expect(responseLayer.noclip).toBeTruthy();
-    expect(responseLayer.min).toEqual(0.3);
+    assert.deepEqual(getTestLayer(initialLayers).squash, undefined);
+    assert.deepEqual(getTestLayer(initialLayers).noclip, undefined);
+    assert.ok(responseLayer.squash);
+    assert.ok(responseLayer.noclip);
+    assert.deepEqual(responseLayer.min, 0.3);
   });
 
   test('CLEAR_CUSTOM_PALETTE action removed custom value [layers-reducer-clear-custom-palette]', () => {
@@ -264,8 +266,8 @@ describe('layer Reducer tests', () => {
       id: 'terra-cr',
       activeString: 'active',
     });
-    expect(getTestLayer(customInitial.active.layers).custom).toEqual('custom-id');
-    expect(getTestLayer(response.active.layers).custom).toEqual(undefined);
+    assert.deepEqual(getTestLayer(customInitial.active.layers).custom, 'custom-id');
+    assert.deepEqual(getTestLayer(response.active.layers).custom, undefined);
   });
 
   test('SET_CUSTOM_PALETTE action removed custom value [layers-reducer-set-custom-palette]', () => {
@@ -276,8 +278,8 @@ describe('layer Reducer tests', () => {
       paletteId: 'custom-id',
     });
 
-    expect(getTestLayer(initialLayers).custom).toEqual(undefined);
-    expect(getTestLayer(response.active.layers).custom).toEqual(['custom-id']);
+    assert.deepEqual(getTestLayer(initialLayers).custom, undefined);
+    assert.deepEqual(getTestLayer(response.active.layers).custom, ['custom-id']);
   });
 
   test('UPDATE_OPACITY action updates opacity for given layer [layers-reducer-update-opacity]', () => {
@@ -287,7 +289,7 @@ describe('layer Reducer tests', () => {
       opacity: 0.4,
       id: 'terra-cr',
     });
-    expect(getTestLayer(response.active.layers).opacity).toEqual(0.4);
+    assert.deepEqual(getTestLayer(response.active.layers).opacity, 0.4);
   });
 
   test('UPDATE_DAY_COUNT action updates dayCount for given layer [layers-reducer-update-day-count]', () => {
@@ -297,7 +299,7 @@ describe('layer Reducer tests', () => {
       dayCount: 5,
       id: 'terra-cr',
     });
-    expect(getTestLayer(response.active.layers).dayCount).toEqual(5);
+    assert.deepEqual(getTestLayer(response.active.layers).dayCount, 5);
   });
 
   test('UPDATE_DAY_COUNT returns unchanged state when layer id not found [layers-reducer-update-day-count-not-found]', () => {
@@ -307,7 +309,7 @@ describe('layer Reducer tests', () => {
       dayCount: 5,
       id: 'non-existent-layer',
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('TOGGLE_LAYER_VISIBILITY returns unchanged state when layer id not found [layers-reducer-toggle-visibility-not-found]', () => {
@@ -317,7 +319,7 @@ describe('layer Reducer tests', () => {
       visible: false,
       activeString: 'active',
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('TOGGLE_COLLAPSE_OVERLAY_GROUP returns unchanged state when group not found [layers-reducer-collapse-group-not-found]', () => {
@@ -327,7 +329,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       collapsed: true,
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('SYNC_SECOND_LAYER_GROUP adds new A layers not present in B [layers-reducer-sync-second-layer-group-adds-layers]', () => {
@@ -342,9 +344,9 @@ describe('layer Reducer tests', () => {
       type: SYNC_SECOND_LAYER_GROUP,
       lastExitALayerIds: [],
     });
-    expect(response.activeB.layers.length).toEqual(3);
-    expect(response.activeB.layers.map((l) => l.id)).toContain('aqua-cr');
-    expect(response.activeB.layers.map((l) => l.id)).toContain('terra-cr');
+    assert.deepEqual(response.activeB.layers.length, 3);
+    assert.ok(response.activeB.layers.map((l) => l.id).includes('aqua-cr'));
+    assert.ok(response.activeB.layers.map((l) => l.id).includes('terra-cr'));
   });
 
   test('SYNC_SECOND_LAYER_GROUP does not re-add layers that were in lastExitALayerIds [layers-reducer-sync-second-layer-group-respects-last-exit]', () => {
@@ -360,8 +362,8 @@ describe('layer Reducer tests', () => {
       lastExitALayerIds: ['aqua-cr'],
     });
     const bIds = response.activeB.layers.map((l) => l.id);
-    expect(bIds).not.toContain('aqua-cr');
-    expect(bIds).toContain('terra-cr');
+    assert.ok(!bIds.includes('aqua-cr'));
+    assert.ok(bIds.includes('terra-cr'));
   });
 
   test('SYNC_SECOND_LAYER_GROUP removes layers that were removed from A while compare was off [layers-reducer-sync-second-layer-group-removes-layers]', () => {
@@ -378,9 +380,9 @@ describe('layer Reducer tests', () => {
       type: SYNC_SECOND_LAYER_GROUP,
       lastExitALayerIds: ['granule-cr', 'aqua-cr', 'terra-cr'],
     });
-    expect(response.activeB.layers.map((l) => l.id)).not.toContain('granule-cr');
-    expect(response.activeB.granuleLayers).toEqual({});
-    expect(response.activeB.overlayGroups.map((g) => g.groupName)).not.toContain('Granules');
+    assert.ok(!response.activeB.layers.map((l) => l.id).includes('granule-cr'));
+    assert.deepEqual(response.activeB.granuleLayers, {});
+    assert.ok(!response.activeB.overlayGroups.map((g) => g.groupName).includes('Granules'));
   });
 
   test('SYNC_SECOND_LAYER_GROUP keeps layers added to B during compare [layers-reducer-sync-second-layer-group-keeps-b-layers]', () => {
@@ -396,7 +398,7 @@ describe('layer Reducer tests', () => {
       type: SYNC_SECOND_LAYER_GROUP,
       lastExitALayerIds: ['aqua-cr', 'terra-cr'],
     });
-    expect(response.activeB.layers.map((l) => l.id)).toContain('b-only');
+    assert.ok(response.activeB.layers.map((l) => l.id).includes('b-only'));
   });
 
   test('ADD_LAYERS_FOR_EVENT sets eventLayers when provided [layers-reducer-add-layer-for-event-with-event-layers]', () => {
@@ -408,7 +410,7 @@ describe('layer Reducer tests', () => {
       overlayGroups: initialGroups,
       eventLayers: mockEventLayers,
     });
-    expect(response.eventLayers).toEqual(mockEventLayers);
+    assert.deepEqual(response.eventLayers, mockEventLayers);
   });
 
   test('REORDER_OVERLAY_GROUPS with undefined eventLayers pushes nothing to eventLayers [layers-reducer-reorder-overlay-groups-no-event-layers]', () => {
@@ -418,7 +420,7 @@ describe('layer Reducer tests', () => {
       layers: initialLayers,
       overlayGroups: initialGroups,
     });
-    expect(response.eventLayers).toEqual([]);
+    assert.deepEqual(response.eventLayers, []);
   });
 
   test('SET_VECTORSTYLE sets custom vectorStyleId on the layer [layers-reducer-set-vectorstyle]', () => {
@@ -428,7 +430,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       vectorStyleId: 'my-vector-style',
     });
-    expect(getTestLayer(response.active.layers).custom).toEqual('my-vector-style');
+    assert.deepEqual(getTestLayer(response.active.layers).custom, 'my-vector-style');
   });
 
   test('CLEAR_VECTORSTYLE clears custom on a layer [layers-reducer-clear-vectorstyle-layer]', () => {
@@ -444,7 +446,7 @@ describe('layer Reducer tests', () => {
       id: 'terra-cr',
       activeString: 'active',
     });
-    expect(getTestLayer(response.active.layers).custom).toEqual('some-style');
+    assert.deepEqual(getTestLayer(response.active.layers).custom, 'some-style');
   });
 
   test('SET_DISABLED_CLASSIFICATION merges props onto the target layer [layers-reducer-set-disabled-classification]', () => {
@@ -454,7 +456,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       props: { disabledClassification: [0, 1] },
     });
-    expect(getTestLayer(response.active.layers).disabledClassification).toEqual([0, 1]);
+    assert.deepEqual(getTestLayer(response.active.layers).disabledClassification, [0, 1]);
   });
 
   test('SET_DISABLED_CLASSIFICATION returns unchanged state when layer not found [layers-reducer-set-disabled-classification-not-found]', () => {
@@ -464,7 +466,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       props: { disabledClassification: [0] },
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('CLEAR_CUSTOM_PALETTE returns unchanged state when layer not found [layers-reducer-clear-custom-palette-not-found]', () => {
@@ -473,7 +475,7 @@ describe('layer Reducer tests', () => {
       id: 'non-existent-layer',
       activeString: 'active',
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP returns unchanged state when layer not found [layers-reducer-update-palettes-not-found]', () => {
@@ -483,7 +485,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       props: { squash: true },
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('ADD_GRANULE_LAYER_DATES adds granule layer entry to active state [layers-reducer-add-granule-layer-dates]', () => {
@@ -498,12 +500,12 @@ describe('layer Reducer tests', () => {
       granulePlatform: 'Terra',
       count: 2,
     });
-    expect(response.active.granuleLayers['terra-cr']).toBeDefined();
-    expect(response.active.granuleLayers['terra-cr'].dates).toEqual(granuleDates);
-    expect(response.active.granuleLayers['terra-cr'].granulePlatform).toEqual('Terra');
-    expect(response.active.granuleLayers['terra-cr'].count).toEqual(2);
-    expect(response.active.granuleFootprints).toEqual(granuleFootprints);
-    expect(response.active.granulePlatform).toEqual('Terra');
+    assert.notEqual(response.active.granuleLayers['terra-cr'], undefined);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].dates, granuleDates);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].granulePlatform, 'Terra');
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].count, 2);
+    assert.deepEqual(response.active.granuleFootprints, granuleFootprints);
+    assert.deepEqual(response.active.granulePlatform, 'Terra');
   });
 
   test('UPDATE_GRANULE_LAYER_OPTIONS merges count and dates into existing granule layer [layers-reducer-update-granule-layer-options]', () => {
@@ -524,8 +526,8 @@ describe('layer Reducer tests', () => {
       count: 5,
       dates: newDates,
     });
-    expect(response.active.granuleLayers['terra-cr'].count).toEqual(5);
-    expect(response.active.granuleLayers['terra-cr'].dates).toEqual(newDates);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].count, 5);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].dates, newDates);
   });
 
   test('UPDATE_GRANULE_LAYER_OPTIONS creates the granule layer entry when missing [layers-reducer-update-granule-layer-options-missing]', () => {
@@ -536,7 +538,7 @@ describe('layer Reducer tests', () => {
       count: 12,
       dates: null,
     });
-    expect(response.active.granuleLayers['terra-cr'].count).toEqual(12);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].count, 12);
   });
 
   test('UPDATE_GRANULE_LAYER_OPTIONS keeps existing dates when none are passed [layers-reducer-update-granule-layer-options-keep-dates]', () => {
@@ -555,7 +557,7 @@ describe('layer Reducer tests', () => {
       count: 3,
       dates: null,
     });
-    expect(response.active.granuleLayers['terra-cr']).toEqual({ dates, count: 3 });
+    assert.deepEqual(response.active.granuleLayers['terra-cr'], { dates, count: 3 });
   });
 
   test('UPDATE_GRANULE_LAYER_GEOMETRY updates geometry and footprints for granule layer [layers-reducer-update-granule-layer-geometry]', () => {
@@ -578,9 +580,9 @@ describe('layer Reducer tests', () => {
       granuleFootprints: newFootprints,
       count: 3,
     });
-    expect(response.active.granuleLayers['terra-cr'].granuleFootprints).toEqual(newFootprints);
-    expect(response.active.granuleLayers['terra-cr'].count).toEqual(3);
-    expect(response.active.granuleFootprints).toEqual(newFootprints);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].granuleFootprints, newFootprints);
+    assert.deepEqual(response.active.granuleLayers['terra-cr'].count, 3);
+    assert.deepEqual(response.active.granuleFootprints, newFootprints);
   });
 
   test('CHANGE_GRANULE_SATELLITE_INSTRUMENT_GROUP sets granulePlatform and geometry [layers-reducer-change-granule-satellite]', () => {
@@ -591,8 +593,8 @@ describe('layer Reducer tests', () => {
       granulePlatform: 'Aqua',
       geometry,
     });
-    expect(response.active.granulePlatform).toEqual('Aqua');
-    expect(response.active.granuleFootprints).toEqual(geometry);
+    assert.deepEqual(response.active.granulePlatform, 'Aqua');
+    assert.deepEqual(response.active.granuleFootprints, geometry);
   });
 
   test('ADD_GRANULE_DATE_RANGES sets granuleDateRanges on the target layer [layers-reducer-add-granule-date-ranges]', () => {
@@ -603,7 +605,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       granuleDateRanges: dateRanges,
     });
-    expect(getTestLayer(response.active.layers).granuleDateRanges).toEqual(dateRanges);
+    assert.deepEqual(getTestLayer(response.active.layers).granuleDateRanges, dateRanges);
   });
 
   test('ADD_GRANULE_DATE_RANGES returns unchanged state when layer not found [layers-reducer-add-granule-date-ranges-not-found]', () => {
@@ -613,7 +615,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       granuleDateRanges: [],
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('ADD_TEMPO_DATE_RANGES sets tempoDateRanges on the target layer [layers-reducer-add-tempo-date-ranges]', () => {
@@ -624,7 +626,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       tempoDateRanges: tempoRanges,
     });
-    expect(getTestLayer(response.active.layers).tempoDateRanges).toEqual(tempoRanges);
+    assert.deepEqual(getTestLayer(response.active.layers).tempoDateRanges, tempoRanges);
   });
 
   test('ADD_TEMPO_DATE_RANGES returns unchanged state when layer not found [layers-reducer-add-tempo-date-ranges-not-found]', () => {
@@ -634,7 +636,7 @@ describe('layer Reducer tests', () => {
       activeString: 'active',
       tempoDateRanges: [],
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 
   test('UPDATE_COLLECTION initializes a new collection entry when id does not exist [layers-reducer-update-collection-new]', () => {
@@ -649,9 +651,9 @@ describe('layer Reducer tests', () => {
       type: UPDATE_COLLECTION,
       payload,
     });
-    expect(response.collections['new-collection-layer']).toBeDefined();
-    expect(response.collections['new-collection-layer'].dates).toHaveLength(1);
-    expect(response.collections['new-collection-layer'].dates[0].version).toEqual('006');
+    assert.notEqual(response.collections['new-collection-layer'], undefined);
+    assert.equal(response.collections['new-collection-layer'].dates.length, 1);
+    assert.deepEqual(response.collections['new-collection-layer'].dates[0].version, '006');
   });
 
   test('UPDATE_COLLECTION pushes a new date entry when collection id already exists [layers-reducer-update-collection-existing]', () => {
@@ -675,8 +677,8 @@ describe('layer Reducer tests', () => {
       type: UPDATE_COLLECTION,
       payload,
     });
-    expect(response.collections['existing-collection'].dates).toHaveLength(2);
-    expect(response.collections['existing-collection'].dates[1].date).toEqual('2021-06-01');
+    assert.equal(response.collections['existing-collection'].dates.length, 2);
+    assert.deepEqual(response.collections['existing-collection'].dates[1].date, '2021-06-01');
   });
 
   test('UPDATE_DDV_LAYER moves the target layer to the specified index [layers-reducer-update-ddv-layer]', () => {
@@ -688,13 +690,13 @@ describe('layer Reducer tests', () => {
       layerIndex: 0,
       layers: layersCopy,
     });
-    expect(response.active.layers[0].id).toEqual('terra-cr');
+    assert.deepEqual(response.active.layers[0].id, 'terra-cr');
   });
 
   test('unknown action type returns unchanged state [layers-reducer-default]', () => {
     const response = layerReducer(initialState, {
       type: 'UNKNOWN_ACTION_TYPE',
     });
-    expect(response).toEqual(initialState);
+    assert.deepEqual(response, initialState);
   });
 });

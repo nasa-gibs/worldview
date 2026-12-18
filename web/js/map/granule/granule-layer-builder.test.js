@@ -1,3 +1,7 @@
+import {
+  describe, it, beforeEach, afterEach, mock,
+} from 'node:test';
+import assert from 'node:assert/strict';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import fixtures from '../../fixtures';
@@ -35,8 +39,31 @@ function buildOptionsAndAttributes(date, overrides = {}) {
   return { options, attributes };
 }
 
+// Stand-in for jest-fetch-mock: fetch() resolves to an empty 200 response
+// until mockFetchResponse() installs a responder.
+let fetchMock;
+function resetFetchMock() {
+  fetchMock?.mock.restore();
+  fetchMock = mock.method(globalThis, 'fetch', async () => new Response(''));
+}
+
+// Like jest-fetch-mock's fetch.mockResponse(fn): `respond` receives the
+// request (its `url` exactly as passed to fetch) and resolves to
+// { status, body }, which becomes the Response. A rejection rejects fetch.
+function mockFetchResponse(respond) {
+  fetchMock.mock.mockImplementation(async (url, init) => {
+    const { status, body } = await respond({ ...init, url: String(url) });
+    return new Response(body, { status });
+  });
+}
+
+// Like jest-fetch-mock's fetch.mockReject(error).
+function mockFetchReject(error) {
+  fetchMock.mock.mockImplementation(() => Promise.reject(error));
+}
+
 function mockSuccessfulCmrFetch() {
-  fetch.mockResponse((req) => {
+  mockFetchResponse((req) => {
     if (
       req.url === `${mockBaseCmrApi}granules.json${queryString}` ||
       req.url === `${mockBaseCmrApi}granules.json${queryString2}`
@@ -51,11 +78,11 @@ function mockSuccessfulCmrFetch() {
 }
 
 function mockFailingCmrFetch() {
-  fetch.mockReject(new Error('Network failure'));
+  mockFetchReject(new Error('Network failure'));
 }
 
 function mockEmptyCmrFetch() {
-  fetch.mockResponse(() =>
+  mockFetchResponse(() =>
     Promise.resolve({
       status: 200,
       body: JSON.stringify({ feed: { entry: [] } }),
@@ -69,8 +96,13 @@ describe('granule layer builder', () => {
     const { createLayerWMTS } = layerbuilder(config, cache, store);
     const { getGranuleLayer } = granuleLayerBuilder(cache, store, createLayerWMTS);
     createGranuleLayer = getGranuleLayer;
-    fetch.resetMocks();
+    resetFetchMock();
     mockSuccessfulCmrFetch();
+  });
+
+  afterEach(() => {
+    fetchMock.mock.restore();
+    fetchMock = undefined;
   });
 
   describe('date range guard', () => {
@@ -79,10 +111,10 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(store.getActions().length).toEqual(0);
-      expect(granuleLayer).toBeDefined();
-      expect(granuleLayer.wv).toBeDefined();
-      expect(granuleLayer.wv.date).toEqual(OUT_OF_RANGE_DATE);
+      assert.deepEqual(store.getActions().length, 0);
+      assert.notEqual(granuleLayer, undefined);
+      assert.notEqual(granuleLayer.wv, undefined);
+      assert.deepEqual(granuleLayer.wv.date, OUT_OF_RANGE_DATE);
     });
 
     it('proceeds past the date guard and dispatches loading actions when the date is in range', async () => {
@@ -91,8 +123,8 @@ describe('granule layer builder', () => {
       await createGranuleLayer(granuleLayerDef, attributes, options);
 
       const types = store.getActions().map((a) => a.type);
-      expect(types).toContain(LOADING_START);
-      expect(types).toContain(LOADING_STOP);
+      assert.ok(types.includes(LOADING_START));
+      assert.ok(types.includes(LOADING_STOP));
     });
   });
 
@@ -102,8 +134,8 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
-      expect(granuleLayer.get('layerId')).toBe(`${granuleLayerDef.id}-${options.group}`);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
+      assert.equal(granuleLayer.get('layerId'), `${granuleLayerDef.id}-${options.group}`);
     });
 
     it('uses the granule count of the compare side being built', async () => {
@@ -126,7 +158,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await builder.getGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.wv.count).toBe(3);
+      assert.equal(granuleLayer.wv.count, 3);
     });
 
     it('attaches wv.visibleGranules and wv.invisibleGranules arrays to the layer', async () => {
@@ -134,8 +166,8 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(Array.isArray(granuleLayer.wv.visibleGranules)).toBe(true);
-      expect(Array.isArray(granuleLayer.wv.invisibleGranules)).toBe(true);
+      assert.equal(Array.isArray(granuleLayer.wv.visibleGranules), true);
+      assert.equal(Array.isArray(granuleLayer.wv.invisibleGranules), true);
     });
 
     it('attaches wv.granuleDates array that is the union of visible and invisible dates', async () => {
@@ -148,7 +180,7 @@ describe('granule layer builder', () => {
         ...visibleGranules.map((g) => g.date),
         ...invisibleGranules.map((g) => g.date),
       ];
-      expect(granuleDates).toEqual(expectedDates);
+      assert.deepEqual(granuleDates, expectedDates);
     });
   });
 
@@ -159,8 +191,8 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.wv.pendingCmrRebuild).toBe(true);
-      expect(granuleLayer.wv.cmrRebuildAttempts).toBe(1);
+      assert.equal(granuleLayer.wv.pendingCmrRebuild, true);
+      assert.equal(granuleLayer.wv.cmrRebuildAttempts, 1);
     });
 
     it('accumulates cmrRebuildAttempts across successive empty responses', async () => {
@@ -171,7 +203,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.wv.cmrRebuildAttempts).toBe(4);
+      assert.equal(granuleLayer.wv.cmrRebuildAttempts, 4);
     });
 
     it('sets pendingCmrRebuild=false and does not increment cmrRebuildAttempts when visible granules exist', async () => {
@@ -180,8 +212,8 @@ describe('granule layer builder', () => {
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
       if (granuleLayer.wv.visibleGranules.length > 0) {
-        expect(granuleLayer.wv.pendingCmrRebuild).toBe(false);
-        expect(granuleLayer.wv.cmrRebuildAttempts).toBe(0);
+        assert.equal(granuleLayer.wv.pendingCmrRebuild, false);
+        assert.equal(granuleLayer.wv.cmrRebuildAttempts, 0);
       }
     });
   });
@@ -193,7 +225,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(defWithShift, attributes, options);
 
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
     });
 
     it('creates the layer when shiftadjacentdays is explicitly false', async () => {
@@ -202,7 +234,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(defWithoutShift, attributes, options);
 
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
     });
 
     it('defaults shiftadjacentdays to true when the property is absent', async () => {
@@ -210,9 +242,7 @@ describe('granule layer builder', () => {
       delete defNoShiftProp.shiftadjacentdays;
       const { options, attributes } = buildOptionsAndAttributes(IN_RANGE_DATE);
 
-      await expect(
-        createGranuleLayer(defNoShiftProp, attributes, options),
-      ).resolves.toBeDefined();
+      assert.notEqual(await createGranuleLayer(defNoShiftProp, attributes, options), undefined);
     });
   });
 
@@ -223,7 +253,7 @@ describe('granule layer builder', () => {
       await createGranuleLayer(granuleLayerDef, attributes, options);
 
       const types = store.getActions().map((a) => a.type);
-      expect(types).toContain('LAYERS/ADD_GRANULE_LAYER_DATES');
+      assert.ok(types.includes('LAYERS/ADD_GRANULE_LAYER_DATES'));
     });
 
     it('does NOT dispatch updateGranuleLayerState when animation IS playing', async () => {
@@ -240,7 +270,7 @@ describe('granule layer builder', () => {
       await createGranuleLayer(granuleLayerDef, attributes, options);
 
       const types = store.getActions().map((a) => a.type);
-      expect(types).not.toContain('LAYERS/ADD_GRANULE_LAYER_DATES');
+      assert.ok(!types.includes('LAYERS/ADD_GRANULE_LAYER_DATES'));
     });
   });
 
@@ -258,8 +288,8 @@ describe('granule layer builder', () => {
         (a) => a.type === LOADING_STOP && a.key === LOADING_GRANULES,
       );
 
-      expect(startIndex).toBeGreaterThanOrEqual(0);
-      expect(stopIndex).toBeGreaterThan(startIndex);
+      assert.ok(startIndex >= 0);
+      assert.ok(stopIndex > startIndex);
     });
 
     it('still dispatches LOADING_STOP even when the CMR fetch throws', async () => {
@@ -269,8 +299,8 @@ describe('granule layer builder', () => {
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
       const types = store.getActions().map((a) => a.type);
-      expect(types).toContain(LOADING_STOP);
-      expect(granuleLayer).toBeDefined();
+      assert.ok(types.includes(LOADING_STOP));
+      assert.notEqual(granuleLayer, undefined);
     });
   });
 
@@ -283,12 +313,12 @@ describe('granule layer builder', () => {
 
       const actions = store.getActions();
       const types = actions.map((a) => a.type);
-      expect(types).toContain('LOADING/START');
-      expect(types).toContain('LOADING/STOP');
+      assert.ok(types.includes('LOADING/START'));
+      assert.ok(types.includes('LOADING/STOP'));
 
       const granuleDatesAction = actions.find((a) => a.type === 'LAYERS/ADD_GRANULE_LAYER_DATES');
-      expect(granuleDatesAction).toBeDefined();
-      expect(granuleDatesAction.dates).toEqual([]);
+      assert.notEqual(granuleDatesAction, undefined);
+      assert.deepEqual(granuleDatesAction.dates, []);
     });
 
     it('does NOT dispatch the CMR error modal on a successful fetch', async () => {
@@ -298,7 +328,7 @@ describe('granule layer builder', () => {
 
       const actions = store.getActions();
       const modalAction = actions.find((a) => a.type === 'MODAL/OPEN_BASIC_CONTENT');
-      expect(modalAction).toBeUndefined();
+      assert.equal(modalAction, undefined);
     });
   });
 
@@ -306,7 +336,7 @@ describe('granule layer builder', () => {
     it('removes duplicate granules that share the same time_start across standard and NRT feeds', async () => {
       const sharedEntry = cmrGranules.feed.entry[0];
       const duplicateFeed = JSON.stringify({ feed: { entry: [sharedEntry] } });
-      fetch.mockResponse((req) => {
+      mockFetchResponse((req) => {
         if (req.url.includes('VJ102IMG') || req.url.includes('VJ102IMG_NRT')) {
           return Promise.resolve({ status: 200, body: duplicateFeed });
         }
@@ -318,7 +348,7 @@ describe('granule layer builder', () => {
 
       const allDates = granuleLayer.wv.granuleDates;
       const uniqueDates = [...new Set(allDates)];
-      expect(allDates.length).toEqual(uniqueDates.length);
+      assert.deepEqual(allDates.length, uniqueDates.length);
     });
   });
 
@@ -330,9 +360,9 @@ describe('granule layer builder', () => {
       store.clearActions();
       const secondLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(firstLayer.get('granuleGroup')).toBe(true);
-      expect(secondLayer.get('granuleGroup')).toBe(true);
-      expect(firstLayer.wv.visibleGranules.length).toEqual(secondLayer.wv.visibleGranules.length);
+      assert.equal(firstLayer.get('granuleGroup'), true);
+      assert.equal(secondLayer.get('granuleGroup'), true);
+      assert.deepEqual(firstLayer.wv.visibleGranules.length, secondLayer.wv.visibleGranules.length);
     });
   });
 
@@ -343,8 +373,8 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.wv.visibleGranules.length).toBe(0);
-      expect(granuleLayer.wv.invisibleGranules.length).toBe(0);
+      assert.equal(granuleLayer.wv.visibleGranules.length, 0);
+      assert.equal(granuleLayer.wv.invisibleGranules.length, 0);
     });
 
     it('returns empty granule lists when granuleCount is high but CMR returns no data', async () => {
@@ -353,9 +383,9 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(highCountDef, attributes, options);
 
-      expect(granuleLayer.wv.visibleGranules.length).toBe(0);
-      expect(granuleLayer.wv.invisibleGranules.length).toBe(0);
-      expect(granuleLayer.wv.count).toBe(9999);
+      assert.equal(granuleLayer.wv.visibleGranules.length, 0);
+      assert.equal(granuleLayer.wv.invisibleGranules.length, 0);
+      assert.equal(granuleLayer.wv.count, 9999);
     });
   });
 
@@ -369,7 +399,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(coveredDef, attributes, options);
 
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
     });
 
     it('fetches granuleDateRanges when none are provided on the layer definition', async () => {
@@ -377,9 +407,7 @@ describe('granule layer builder', () => {
       delete defWithoutRanges.granuleDateRanges;
       const { options, attributes } = buildOptionsAndAttributes(IN_RANGE_DATE);
 
-      await expect(
-        createGranuleLayer(defWithoutRanges, attributes, options),
-      ).resolves.toBeDefined();
+      assert.notEqual(await createGranuleLayer(defWithoutRanges, attributes, options), undefined);
     });
   });
 
@@ -389,7 +417,7 @@ describe('granule layer builder', () => {
 
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.getExtent()).toBeDefined();
+      assert.notEqual(granuleLayer.getExtent(), undefined);
     });
 
     it('sets the projection maxExtent for a non-geographic (polar) projection', async () => {
@@ -406,19 +434,19 @@ describe('granule layer builder', () => {
       const { createLayerWMTS } = layerbuilder(config, cache, store);
       const { getGranuleLayer } = granuleLayerBuilder(cache, store, createLayerWMTS);
       createGranuleLayer = getGranuleLayer;
-      fetch.resetMocks();
+      resetFetchMock();
       mockSuccessfulCmrFetch();
 
       const { options, attributes } = buildOptionsAndAttributes(IN_RANGE_DATE);
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer.getExtent()).toEqual([-4194304, -4194304, 4194304, 4194304]);
+      assert.deepEqual(granuleLayer.getExtent(), [-4194304, -4194304, 4194304, 4194304]);
     });
   });
 
   describe('partial CMR responses', () => {
     it('builds the layer from NRT data alone when the standard CMR request rejects', async () => {
-      fetch.mockResponse((req) => {
+      mockFetchResponse((req) => {
         if (req.url === `${mockBaseCmrApi}granules.json${queryString}`) {
           return Promise.reject(new Error('Standard CMR unavailable'));
         }
@@ -431,12 +459,12 @@ describe('granule layer builder', () => {
       const { options, attributes } = buildOptionsAndAttributes(IN_RANGE_DATE);
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer).toBeDefined();
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
+      assert.notEqual(granuleLayer, undefined);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
     });
 
     it('builds the layer from standard data alone when the NRT CMR request rejects', async () => {
-      fetch.mockResponse((req) => {
+      mockFetchResponse((req) => {
         if (req.url === `${mockBaseCmrApi}granules.json${queryString}`) {
           return Promise.resolve({ status: 200, body: cmrGranules });
         }
@@ -446,8 +474,8 @@ describe('granule layer builder', () => {
       const { options, attributes } = buildOptionsAndAttributes(IN_RANGE_DATE);
       const granuleLayer = await createGranuleLayer(granuleLayerDef, attributes, options);
 
-      expect(granuleLayer).toBeDefined();
-      expect(granuleLayer.get('granuleGroup')).toBe(true);
+      assert.notEqual(granuleLayer, undefined);
+      assert.equal(granuleLayer.get('granuleGroup'), true);
     });
   });
 
@@ -456,7 +484,7 @@ describe('granule layer builder', () => {
       const { createLayerWMTS } = layerbuilder(config, cache, store);
       const builder = granuleLayerBuilder(cache, store, createLayerWMTS);
 
-      expect(typeof builder.getGranuleLayer).toBe('function');
+      assert.equal(typeof builder.getGranuleLayer, 'function');
     });
   });
 });

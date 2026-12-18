@@ -3,50 +3,61 @@
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, returns, useFakeTimers } from '#test/mock';
 
-jest.mock('ol/Overlay', () =>
-  jest.fn().mockImplementation((opts) => ({
-    ...opts,
-    getId: jest.fn(() => opts.id),
-    getPosition: jest.fn(() => opts.position),
-  })),
-);
-
-jest.mock('ol/proj', () => ({
-  transform: jest.fn((coords) => coords),
-}));
-
-jest.mock('../util', () => ({
-  mapUtilZoomAction: jest.fn(),
-}));
-
-jest.mock('../../modules/date/util', () => ({
-  formatDisplayDate: jest.fn((date) => `formatted-${date}`),
-}));
-
-jest.mock('../../modules/map/constants', () => ({
-  CRS: { GEOGRAPHIC: 'EPSG:4326' },
-}));
+mock.module('ol/Overlay', {
+  cache: true,
+  exports: {
+    default: mock.fn((opts) => ({
+      ...opts,
+      getId: mock.fn(() => opts.id),
+      getPosition: mock.fn(() => opts.position),
+    })),
+  },
+});
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    transform: mock.fn((coords) => coords),
+  },
+});
+mock.module('../util', {
+  cache: true,
+  exports: {
+    mapUtilZoomAction: mock.fn(),
+  },
+});
+mock.module('../../modules/date/util', {
+  cache: true,
+  exports: {
+    formatDisplayDate: mock.fn((date) => `formatted-${date}`),
+  },
+});
+mock.module('../../modules/map/constants', {
+  cache: true,
+  exports: {
+    CRS: { GEOGRAPHIC: 'EPSG:4326' },
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Imports
 // ---------------------------------------------------------------------------
-import OlOverlay from 'ol/Overlay';
-import * as olProj from 'ol/proj';
-import { mapUtilZoomAction } from '../util';
-import { formatDisplayDate } from '../../modules/date/util';
-import {
-  getTrackPoint,
-  getArrows,
-  getTrackLines,
-  getClusterPointEl,
-} from './util';
+const OlOverlay = require('ol/Overlay');
+const olProj = require('ol/proj');
+const { mapUtilZoomAction } = require('../util');
+const { formatDisplayDate } = require('../../modules/date/util');
+const { getTrackPoint, getArrows, getTrackLines, getClusterPointEl } = require('./util');
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 const geographicProj = () => ({ selected: { id: 'geographic', crs: 'EPSG:4326' } });
+
 const polarProj = () => ({ selected: { id: 'arctic', crs: 'EPSG:3413' } });
 
 const buildClusterPoint = (overrides = {}) => ({
@@ -65,20 +76,20 @@ const buildClusterPoint = (overrides = {}) => ({
 
 const buildMap = (pixelOverrides = {}) => {
   const view = {
-    getRotation: jest.fn(() => 0),
-    getZoom: jest.fn(() => 5),
+    getRotation: mock.fn(() => 0),
+    getZoom: mock.fn(() => 5),
   };
   return {
-    getView: jest.fn(() => view),
-    getPixelFromCoordinate: jest.fn((coord) => coord),
-    getCoordinateFromPixel: jest.fn((pixel) => pixel),
+    getView: mock.fn(() => view),
+    getPixelFromCoordinate: mock.fn((coord) => coord),
+    getCoordinateFromPixel: mock.fn((pixel) => pixel),
     ...pixelOverrides,
   };
 };
 
 const defaultHighlightOptions = () => ({
-  callbackHighlight: jest.fn(),
-  callbackUnhighlight: jest.fn(),
+  callbackHighlight: mock.fn(),
+  callbackUnhighlight: mock.fn(),
   isHighlighted: false,
 });
 
@@ -88,12 +99,12 @@ const defaultHighlightOptions = () => ({
 
 describe('natural-events/util', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
+    clearAllMocks();
+    useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   // -------------------------------------------------------------------------
@@ -105,11 +116,11 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      expect(OlOverlay).toHaveBeenCalled();
-      expect(point).toBeDefined();
+      assert.ok(OlOverlay.mock.callCount() > 0);
+      assert.notEqual(point, undefined);
     });
 
     it('sets the overlay id to eventID + date string', () => {
@@ -117,11 +128,11 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.id).toBe('event-12023-01-01');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.id, 'event-12023-01-01');
     });
 
     it('uses geographic coordinates unchanged when proj is geographic', () => {
@@ -129,12 +140,12 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      expect(olProj.transform).not.toHaveBeenCalled();
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.position).toEqual([10, 20]);
+      assert.equal(olProj.transform.mock.callCount(), 0);
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.deepEqual(opts.position, [10, 20]);
     });
 
     it('transforms coordinates for polar projections', () => {
@@ -142,10 +153,10 @@ describe('natural-events/util', () => {
         polarProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      expect(olProj.transform).toHaveBeenCalledWith([10, 20], 'EPSG:4326', 'EPSG:3413');
+      assertCalledWith(olProj.transform, [10, 20], 'EPSG:4326', 'EPSG:3413');
     });
 
     it('sets selected className on overlayEl when isSelected is true', () => {
@@ -153,11 +164,11 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         true,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.element.className).toBe('track-marker-case track-marker-case-selected');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.element.className, 'track-marker-case track-marker-case-selected');
     });
 
     it('sets unselected className on overlayEl when isSelected is false', () => {
@@ -165,15 +176,15 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.element.className).toBe('track-marker-case');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.element.className, 'track-marker-case');
     });
 
     it('calls callback with eventID and date on click', () => {
-      const callback = jest.fn();
+      const callback = mock.fn();
       getTrackPoint(
         geographicProj(),
         buildClusterPoint(),
@@ -181,37 +192,37 @@ describe('natural-events/util', () => {
         callback,
         defaultHighlightOptions(),
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       overlayEl.onclick();
-      expect(callback).toHaveBeenCalledWith('event-1', '2023-01-01');
+      assertCalledWith(callback, 'event-1', '2023-01-01');
     });
 
     it('calls callbackHighlight on mouseenter', () => {
-      const callbackHighlight = jest.fn();
+      const callbackHighlight = mock.fn();
       getTrackPoint(
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), callbackHighlight },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       overlayEl.onmouseenter();
-      expect(callbackHighlight).toHaveBeenCalledWith('event-1', '2023-01-01');
+      assertCalledWith(callbackHighlight, 'event-1', '2023-01-01');
     });
 
     it('calls callbackUnhighlight on mouseleave', () => {
-      const callbackUnhighlight = jest.fn();
+      const callbackUnhighlight = mock.fn();
       getTrackPoint(
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), callbackUnhighlight },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       overlayEl.onmouseleave();
-      expect(callbackUnhighlight).toHaveBeenCalled();
+      assert.ok(callbackUnhighlight.mock.callCount() > 0);
     });
 
     it('sets textEl className to selected when isHighlighted is true', () => {
@@ -219,12 +230,12 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: true },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const textEl = overlayEl.querySelector('span');
-      expect(textEl.className).toBe('track-marker-date track-marker-date-selected');
+      assert.equal(textEl.className, 'track-marker-date track-marker-date-selected');
     });
 
     it('resets textEl className after 5 seconds when isHighlighted is true', () => {
@@ -232,13 +243,13 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: true },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const textEl = overlayEl.querySelector('span');
-      jest.advanceTimersByTime(5000);
-      expect(textEl.className).toBe('track-marker-date');
+      mock.timers.tick(5000);
+      assert.equal(textEl.className, 'track-marker-date');
     });
 
     it('sets textEl className to track-marker-date when isHighlighted is false', () => {
@@ -246,12 +257,12 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: false },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const textEl = overlayEl.querySelector('span');
-      expect(textEl.className).toBe('track-marker-date');
+      assert.equal(textEl.className, 'track-marker-date');
     });
 
     it('sets circleEl height/width/borderRadius when isHighlighted is true', () => {
@@ -259,14 +270,14 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: true },
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const circleEl = overlayEl.querySelector('div');
-      expect(circleEl.style.height).toBe('13px');
-      expect(circleEl.style.width).toBe('13px');
-      expect(circleEl.style.borderRadius).toBe('7px');
+      assert.equal(circleEl.style.height, '13px');
+      assert.equal(circleEl.style.width, '13px');
+      assert.equal(circleEl.style.borderRadius, '7px');
     });
 
     it('leaves circleEl height/width/borderRadius empty when isHighlighted is false', () => {
@@ -274,67 +285,67 @@ describe('natural-events/util', () => {
         geographicProj(),
         buildClusterPoint(),
         false,
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const circleEl = overlayEl.querySelector('div');
-      expect(circleEl.style.height).toBe('');
-      expect(circleEl.style.width).toBe('');
+      assert.equal(circleEl.style.height, '');
+      assert.equal(circleEl.style.width, '');
     });
 
     it('sets textEl top style to -40px when hasMagnitude is true', () => {
       const point = buildClusterPoint({
         geometry: { coordinates: [10, 20], magnitudeValue: 100, magnitudeUnit: 'kts' },
       });
-      getTrackPoint(geographicProj(), point, false, jest.fn(), defaultHighlightOptions());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      getTrackPoint(geographicProj(), point, false, mock.fn(), defaultHighlightOptions());
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const textEl = overlayEl.querySelector('span');
-      expect(textEl.style.top).toBe('-40px');
+      assert.equal(textEl.style.top, '-40px');
     });
 
     it('sets textEl top style to -28px when hasMagnitude is false', () => {
       getTrackPoint(geographicProj(), buildClusterPoint(),
-        false, jest.fn(), defaultHighlightOptions());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+        false, mock.fn(), defaultHighlightOptions());
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const textEl = overlayEl.querySelector('span');
-      expect(textEl.style.top).toBe('-28px');
+      assert.equal(textEl.style.top, '-28px');
     });
 
     it('appends kts magnitude content without superscript', () => {
       const point = buildClusterPoint({
         geometry: { coordinates: [10, 20], magnitudeValue: 150, magnitudeUnit: 'kts' },
       });
-      getTrackPoint(geographicProj(), point, false, jest.fn(), defaultHighlightOptions());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      getTrackPoint(geographicProj(), point, false, mock.fn(), defaultHighlightOptions());
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const magnitudeEl = overlayEl.querySelector('span > div');
-      expect(magnitudeEl.textContent).toContain('150');
-      expect(magnitudeEl.textContent).toContain(' kts');
+      assert.ok(magnitudeEl.textContent.includes('150'));
+      assert.ok(magnitudeEl.textContent.includes(' kts'));
     });
 
     it('appends NM magnitude content with superscript 2', () => {
       const point = buildClusterPoint({
         geometry: { coordinates: [10, 20], magnitudeValue: 200, magnitudeUnit: 'NM' },
       });
-      getTrackPoint(geographicProj(), point, false, jest.fn(), defaultHighlightOptions());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      getTrackPoint(geographicProj(), point, false, mock.fn(), defaultHighlightOptions());
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const magnitudeEl = overlayEl.querySelector('span > div');
-      expect(magnitudeEl.textContent).toContain('200');
-      expect(magnitudeEl.querySelector('sup').textContent).toBe('2');
+      assert.ok(magnitudeEl.textContent.includes('200'));
+      assert.equal(magnitudeEl.querySelector('sup').textContent, '2');
     });
 
     it('sets overlayEl id and data-id correctly', () => {
       getTrackPoint(geographicProj(), buildClusterPoint(),
-        false, jest.fn(), defaultHighlightOptions());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
-      expect(overlayEl.id).toBe('track-marker-case-2023-01-01');
-      expect(overlayEl.dataset.id).toBe('event-1');
+        false, mock.fn(), defaultHighlightOptions());
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
+      assert.equal(overlayEl.id, 'track-marker-case-2023-01-01');
+      assert.equal(overlayEl.dataset.id, 'event-1');
     });
 
     it('calls formatDisplayDate with the event date', () => {
       getTrackPoint(geographicProj(), buildClusterPoint(),
-        false, jest.fn(), defaultHighlightOptions());
-      expect(formatDisplayDate).toHaveBeenCalledWith('2023-01-01');
+        false, mock.fn(), defaultHighlightOptions());
+      assertCalledWith(formatDisplayDate, '2023-01-01');
     });
   });
 
@@ -344,103 +355,95 @@ describe('natural-events/util', () => {
   describe('getArrows()', () => {
     it('returns an OlOverlay instance', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      expect(OlOverlay).toHaveBeenCalled();
+      assert.ok(OlOverlay.mock.callCount() > 0);
     });
 
     it('sets arrowEl className to event-track-arrows', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const arrowEl = overlayEl.querySelector('div');
-      expect(arrowEl.className).toBe('event-track-arrows');
+      assert.equal(arrowEl.className, 'event-track-arrows');
     });
 
     it('sets backgroundSize when isHighlighted is true', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, true);
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const arrowEl = overlayEl.querySelector('div');
-      expect(arrowEl.style.backgroundSize).toBe('200px');
+      assert.equal(arrowEl.style.backgroundSize, '200px');
     });
 
     it('leaves backgroundSize empty when isHighlighted is false', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const arrowEl = overlayEl.querySelector('div');
-      expect(arrowEl.style.backgroundSize).toBe('');
+      assert.equal(arrowEl.style.backgroundSize, '');
     });
 
     it('computes the rotation angle from coordinate delta and map rotation', () => {
       const map = buildMap();
-      map.getView().getRotation.mockReturnValue(0);
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 0]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 0]);
+      map.getView().getRotation.mock.mockImplementation(() => 0);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 0]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 0]));
 
       // dxCoord = 10-0=10, dyCoord = 20-0=20 → angle = atan2(20,10) in degrees
       getArrows([[10, 20], [0, 0]], map, false);
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
       const expectedAngle = -(Math.atan2(20, 10) * (180 / Math.PI));
-      expect(overlayEl.style.transform).toContain(`rotate(${expectedAngle}deg)`);
+      assert.ok(overlayEl.style.transform.includes(`rotate(${expectedAngle}deg)`));
     });
 
     it('sets overlay id based on midpoint pixel coordinates', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.id).toContain('arrow');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.ok(opts.id.includes('arrow'));
     });
 
     it('calls getCoordinateFromPixel to set the overlay position', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      expect(map.getCoordinateFromPixel).toHaveBeenCalled();
+      assert.ok(map.getCoordinateFromPixel.mock.callCount() > 0);
     });
 
     it('sets overlayEl dimensions to 1px × 1px', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([50, 25]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([50, 25]));
 
       getArrows([[10, 20], [0, 0]], map, false);
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
-      expect(overlayEl.style.width).toBe('1px');
-      expect(overlayEl.style.height).toBe('1px');
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
+      assert.equal(overlayEl.style.width, '1px');
+      assert.equal(overlayEl.style.height, '1px');
     });
   });
 
@@ -450,149 +453,142 @@ describe('natural-events/util', () => {
   describe('getTrackLines()', () => {
     it('returns undefined when trackCoords is empty', () => {
       const map = buildMap();
-      const result = getTrackLines(map, [], 'event-1', '2023-01-01', jest.fn(), defaultHighlightOptions());
-      expect(result).toBeUndefined();
+      const result = getTrackLines(map, [], 'event-1', '2023-01-01', mock.fn(), defaultHighlightOptions());
+      assert.equal(result, undefined);
     });
 
     it('returns an OlOverlay when trackCoords has entries', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      expect(OlOverlay).toHaveBeenCalled();
+      assert.ok(OlOverlay.mock.callCount() > 0);
     });
 
     it('sets overlay id to event-track-{eventID}', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.id).toBe('event-track-event-1');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.id, 'event-track-event-1');
     });
 
     it('uses highlighted-track-line class when isHighlighted is true', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: true },
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.className).toContain('highlighted-track-line');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.ok(opts.className.includes('highlighted-track-line'));
     });
 
     it('uses event-track-line class when isHighlighted is false', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.className).toBe('event-track-line');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.className, 'event-track-line');
     });
 
     it('creates SVG polyline elements for each track segment', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       const polylines = svgEl.querySelectorAll('polyline');
       // 3 polylines per segment: outline, click, line
-      expect(polylines.length).toBe(3);
+      assert.equal(polylines.length, 3);
     });
 
     it('sets stroke to yellow on the line polyline when isHighlighted is true', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), isHighlighted: true },
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       // Last polyline is the visible line element
       const polylines = svgEl.querySelectorAll('polyline');
       const lineEl = polylines[polylines.length - 1];
-      expect(lineEl.style.stroke).toBe('yellow');
+      assert.equal(lineEl.style.stroke, 'yellow');
     });
 
     it('calls callback with eventID and date when clickEl is clicked', () => {
-      const callback = jest.fn();
+      const callback = mock.fn();
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
@@ -602,84 +598,81 @@ describe('natural-events/util', () => {
         callback,
         defaultHighlightOptions(),
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       const clickEl = svgEl.querySelector('.clickable-track-line');
       clickEl.onclick();
-      expect(callback).toHaveBeenCalledWith('event-1', '2023-01-01');
+      assertCalledWith(callback, 'event-1', '2023-01-01');
     });
 
     it('calls callbackHighlight when clickEl mouseover fires', () => {
-      const callbackHighlight = jest.fn();
+      const callbackHighlight = mock.fn();
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), callbackHighlight },
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       const clickEl = svgEl.querySelector('.clickable-track-line');
       clickEl.onmouseover();
-      expect(callbackHighlight).toHaveBeenCalledWith('event-1', '2023-01-01');
+      assertCalledWith(callbackHighlight, 'event-1', '2023-01-01');
     });
 
     it('calls callbackUnhighlight when clickEl mouseleave fires', () => {
-      const callbackUnhighlight = jest.fn();
+      const callbackUnhighlight = mock.fn();
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         { ...defaultHighlightOptions(), callbackUnhighlight },
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       const clickEl = svgEl.querySelector('.clickable-track-line');
       clickEl.onmouseleave();
-      expect(callbackUnhighlight).toHaveBeenCalled();
+      assert.ok(callbackUnhighlight.mock.callCount() > 0);
     });
 
     it('handles multiple track segments correctly', () => {
       const map = buildMap();
-      map.getPixelFromCoordinate
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([50, 25])
-        .mockReturnValueOnce([50, 25])
-        .mockReturnValueOnce([100, 50])
-        .mockReturnValueOnce([0, 0])
-        .mockReturnValueOnce([50, 25])
-        .mockReturnValueOnce([50, 25])
-        .mockReturnValueOnce([100, 50]);
-      map.getCoordinateFromPixel.mockReturnValue([0, 0]);
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([50, 25]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([50, 25]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([0, 0]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([50, 25]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([50, 25]));
+      mockImplementationOnce(map.getPixelFromCoordinate, returns([100, 50]));
+      map.getCoordinateFromPixel.mock.mockImplementation(returns([0, 0]));
 
       getTrackLines(
         map,
         [[[0, 0], [5, 5]], [[5, 5], [10, 10]]],
         'event-1',
         '2023-01-01',
-        jest.fn(),
+        mock.fn(),
         defaultHighlightOptions(),
       );
-      const svgEl = OlOverlay.mock.calls[0][0].element;
+      const svgEl = OlOverlay.mock.calls[0].arguments[0].element;
       const polylines = svgEl.querySelectorAll('polyline');
-      expect(polylines.length).toBe(6); // 3 per segment × 2 segments
+      assert.equal(polylines.length, 6); // 3 per segment × 2 segments
     });
   });
 
@@ -702,41 +695,41 @@ describe('natural-events/util', () => {
     });
 
     const buildPointClusterObj = () => ({
-      getClusterExpansionZoom: jest.fn(() => 7),
+      getClusterExpansionZoom: mock.fn(() => 7),
     });
 
     it('returns an OlOverlay instance', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      expect(OlOverlay).toHaveBeenCalled();
+      assert.ok(OlOverlay.mock.callCount() > 0);
     });
 
     it('uses geographic coordinates unchanged when proj is geographic', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      expect(olProj.transform).not.toHaveBeenCalled();
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.position).toEqual([10, 20]);
+      assert.equal(olProj.transform.mock.callCount(), 0);
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.deepEqual(opts.position, [10, 20]);
     });
 
     it('transforms coordinates for polar projections', () => {
       const map = buildMap();
       getClusterPointEl(polarProj(), buildCluster(), map, buildPointClusterObj());
-      expect(olProj.transform).toHaveBeenCalledWith([10, 20], 'EPSG:4326', 'EPSG:3413');
+      assertCalledWith(olProj.transform, [10, 20], 'EPSG:4326', 'EPSG:3413');
     });
 
     it('sets overlay id to clusterId + startDate + endDate', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.id).toBe('cluster-12023-01-012023-01-10');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.id, 'cluster-12023-01-012023-01-10');
     });
 
     it('sets the cluster className to event-track-cluster-point', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      const opts = OlOverlay.mock.calls[0][0];
-      expect(opts.className).toBe('event-track-cluster-point');
+      const opts = OlOverlay.mock.calls[0].arguments[0];
+      assert.equal(opts.className, 'event-track-cluster-point');
     });
 
     it('assigns small size class for point count < 10', () => {
@@ -747,9 +740,9 @@ describe('natural-events/util', () => {
         map,
         buildPointClusterObj(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
+      const opts = OlOverlay.mock.calls[0].arguments[0];
       const circleEl = opts.element.querySelector('div');
-      expect(circleEl.className).toContain('cluster-marker-small');
+      assert.ok(circleEl.className.includes('cluster-marker-small'));
     });
 
     it('assigns medium size class for point count between 10 and 19', () => {
@@ -760,9 +753,9 @@ describe('natural-events/util', () => {
         map,
         buildPointClusterObj(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
+      const opts = OlOverlay.mock.calls[0].arguments[0];
       const circleEl = opts.element.querySelector('div');
-      expect(circleEl.className).toContain('cluster-marker-medium');
+      assert.ok(circleEl.className.includes('cluster-marker-medium'));
     });
 
     it('assigns large size class for point count >= 20', () => {
@@ -773,44 +766,39 @@ describe('natural-events/util', () => {
         map,
         buildPointClusterObj(),
       );
-      const opts = OlOverlay.mock.calls[0][0];
+      const opts = OlOverlay.mock.calls[0].arguments[0];
       const circleEl = opts.element.querySelector('div');
-      expect(circleEl.className).toContain('cluster-marker-large');
+      assert.ok(circleEl.className.includes('cluster-marker-large'));
     });
 
     it('calls mapUtilZoomAction with correct args when circleEl is clicked', () => {
       const map = buildMap();
       const view = map.getView();
-      view.getZoom.mockReturnValue(4);
+      view.getZoom.mock.mockImplementation(() => 4);
       const pointClusterObj = buildPointClusterObj();
-      pointClusterObj.getClusterExpansionZoom.mockReturnValue(7);
+      pointClusterObj.getClusterExpansionZoom.mock.mockImplementation(() => 7);
 
       getClusterPointEl(geographicProj(), buildCluster(), map, pointClusterObj);
-      const circleEl = OlOverlay.mock.calls[0][0].element.querySelector('div');
+      const circleEl = OlOverlay.mock.calls[0].arguments[0].element.querySelector('div');
       circleEl.onclick();
 
-      expect(mapUtilZoomAction).toHaveBeenCalledWith(
-        map,
-        7 - 4, // zoomTo - mapZoom
-        450,
-        [10, 20],
-      );
+      assertCalledWith(mapUtilZoomAction, map, 7 - 4, 450, [10, 20]);
     });
 
     it('calls formatDisplayDate for startDate and endDate', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      expect(formatDisplayDate).toHaveBeenCalledWith('2023-01-01');
-      expect(formatDisplayDate).toHaveBeenCalledWith('2023-01-10');
+      assertCalledWith(formatDisplayDate, '2023-01-01');
+      assertCalledWith(formatDisplayDate, '2023-01-10');
     });
 
     it('sets the correct class names on overlayEl and textEl', () => {
       const map = buildMap();
       getClusterPointEl(geographicProj(), buildCluster(), map, buildPointClusterObj());
-      const overlayEl = OlOverlay.mock.calls[0][0].element;
-      expect(overlayEl.className).toBe('cluster-track-marker-case track-marker-case');
+      const overlayEl = OlOverlay.mock.calls[0].arguments[0].element;
+      assert.equal(overlayEl.className, 'cluster-track-marker-case track-marker-case');
       const textEl = overlayEl.querySelector('span');
-      expect(textEl.className).toBe('cluster-track-marker-date track-marker-date');
+      assert.equal(textEl.className, 'cluster-track-marker-date track-marker-date');
     });
   });
 });

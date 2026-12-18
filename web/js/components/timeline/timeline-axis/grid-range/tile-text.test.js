@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render } from '@testing-library/react';
 import TileText from './tile-text';
 
@@ -15,10 +17,10 @@ describe('TileText', () => {
     });
     const dayText = container.querySelector('.axis-grid-text-day');
     const yearText = container.querySelector('.axis-grid-text-year');
-    expect(dayText.textContent).toBe('01');
-    expect(yearText.textContent).toBe('2023');
+    assert.equal(dayText.textContent, '01');
+    assert.equal(yearText.textContent, '2023');
     // index(2) * gridWidth(12) + xOffset(8) = 32
-    expect(container.querySelector('g').getAttribute('transform')).toBe('translate(32)');
+    assert.equal(container.querySelector('g').getAttribute('transform'), 'translate(32)');
   });
 
   it('renders an hour tile with a formatted time label at 6/12/18', () => {
@@ -27,7 +29,7 @@ describe('TileText', () => {
       date: 'fallback',
       dateObject: { hours: 12 },
     });
-    expect(container.querySelector('.axis-grid-text-hour').textContent).toBe('12:00');
+    assert.equal(container.querySelector('.axis-grid-text-hour').textContent, '12:00');
   });
 
   it('falls back to item.date for other hours', () => {
@@ -36,7 +38,7 @@ describe('TileText', () => {
       date: '3 AM',
       dateObject: { hours: 3 },
     });
-    expect(container.querySelector('.axis-grid-text-hour').textContent).toBe('3 AM');
+    assert.equal(container.querySelector('.axis-grid-text-hour').textContent, '3 AM');
   });
 
   it('uses a smaller x offset for month tiles', () => {
@@ -46,8 +48,8 @@ describe('TileText', () => {
       dateObject: { months: 4 },
     }, 1, 10);
     // index(1) * gridWidth(10) + xOffset(5) = 15
-    expect(container.querySelector('g').getAttribute('transform')).toBe('translate(15)');
-    expect(container.querySelector('.axis-grid-text-month').textContent).toBe('May');
+    assert.equal(container.querySelector('g').getAttribute('transform'), 'translate(15)');
+    assert.equal(container.querySelector('.axis-grid-text-month').textContent, 'May');
   });
 
   it('uses a smaller x offset for year tiles', () => {
@@ -56,7 +58,7 @@ describe('TileText', () => {
       date: '2020',
       dateObject: { years: 2020 },
     }, 0, 10);
-    expect(container.querySelector('g').getAttribute('transform')).toBe('translate(5)');
+    assert.equal(container.querySelector('g').getAttribute('transform'), 'translate(5)');
   });
 
   it('renders a minute tile with the default offset and no year text', () => {
@@ -65,7 +67,7 @@ describe('TileText', () => {
       date: ':30',
       dateObject: { minutes: 30 },
     });
-    expect(container.querySelector('.axis-grid-text-minute').textContent).toBe(':30');
-    expect(container.querySelector('.axis-grid-text-year')).toBeNull();
+    assert.equal(container.querySelector('.axis-grid-text-minute').textContent, ':30');
+    assert.equal(container.querySelector('.axis-grid-text-year'), null);
   });
 });

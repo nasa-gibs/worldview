@@ -1,40 +1,62 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import PaletteLegend from './paletteLegend';
-
-// reactstrap Tooltip tries to locate its target in the DOM on mount and throws in jsdom
-jest.mock('reactstrap', () => ({
-  ...jest.requireActual('reactstrap'),
-  Tooltip: ({ children }) => <span className="mock-tooltip">{children}</span>,
-}));
 
 // VisibilitySensor renders its child via a render-prop
-jest.mock('../util/visibility-sensor', () => ({ children }) => children());
+mock.module('../util/visibility-sensor', {
+  cache: true,
+  exports: { default: ({ children }) => children() },
+});
+mock.module('../../modules/palettes/util', {
+  cache: true,
+  exports: {
+    drawSidebarPaletteOnCanvas: mock.fn(),
+    drawTicksOnCanvas: mock.fn(),
+  },
+});
+mock.module('../../modules/settings/util', {
+  cache: true,
+  exports: {
+    checkTemperatureUnitConversion: mock.fn(() => ({ needsConversion: false, legendTempUnit: 'K' })),
+    convertPaletteValue: mock.fn((val) => `conv(${val})`),
+  },
+});
+mock.module('../../modules/layers/util', {
+  cache: true,
+  exports: {
+    getOrbitTrackTitle: mock.fn(() => 'Orbit Track'),
+  },
+});
+mock.module('../../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    setToggledClassification: mock.fn((...args) => ({ type: 'TOGGLE', args })),
+    refreshDisabledClassification: mock.fn((...args) => ({ type: 'REFRESH', args })),
+  },
+});
+// reactstrap Tooltip tries to locate its target in the DOM on mount and throws in jsdom
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    default: {
+      ...require('reactstrap'),
+      Tooltip: ({ children }) => <span className="mock-tooltip">{children}</span>,
+    },
+  },
+});
 
-jest.mock('../../modules/palettes/util', () => ({
-  drawSidebarPaletteOnCanvas: jest.fn(),
-  drawTicksOnCanvas: jest.fn(),
-}));
-
-jest.mock('../../modules/settings/util', () => ({
-  checkTemperatureUnitConversion: jest.fn(() => ({ needsConversion: false, legendTempUnit: 'K' })),
-  convertPaletteValue: jest.fn((val) => `conv(${val})`),
-}));
-
-jest.mock('../../modules/layers/util', () => ({
-  getOrbitTrackTitle: jest.fn(() => 'Orbit Track'),
-}));
-
-jest.mock('../../modules/palettes/actions', () => ({
-  setToggledClassification: jest.fn((...args) => ({ type: 'TOGGLE', args })),
-  refreshDisabledClassification: jest.fn((...args) => ({ type: 'REFRESH', args })),
-}));
+const { default: PaletteLegend } = require('./paletteLegend');
 
 const settingsUtil = require('../../modules/settings/util');
+
 const palettesUtil = require('../../modules/palettes/util');
+
 const palettesActions = require('../../modules/palettes/actions');
 
 const continuousLegend = {
@@ -87,9 +109,9 @@ const mockStore = configureStore([]);
 
 function renderLegend(props = {}) {
   const palette = props.palette || buildPalette();
-  const getPalette = props.getPalette || jest.fn(() => palette);
+  const getPalette = props.getPalette || mock.fn(() => palette);
   const store = mockStore({});
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
 
   const allProps = {
     isRunningData: false,
@@ -109,7 +131,7 @@ function renderLegend(props = {}) {
     isCustomPalette: false,
     showingVectorHand: false,
     showingChartingIcon: false,
-    toggleAllClassifications: jest.fn(),
+    toggleAllClassifications: mock.fn(),
     ...props,
     layer: buildLayer(props.layer),
   };
@@ -125,34 +147,34 @@ function renderLegend(props = {}) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  settingsUtil.checkTemperatureUnitConversion.mockReturnValue({
+  clearAllMocks();
+  settingsUtil.checkTemperatureUnitConversion.mock.mockImplementation(returns({
     needsConversion: false,
     legendTempUnit: 'K',
-  });
+  }));
 });
 
 describe('PaletteLegend rendering', () => {
   it('returns nothing when the layer has no palette', () => {
     const { container } = renderLegend({ layer: { palette: null } });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders the panel with the palette id', () => {
     const { container } = renderLegend();
-    expect(container.querySelector('#palette-1_panel')).toBeTruthy();
+    assert.ok(container.querySelector('#palette-1_panel'));
   });
 
   it('renders a continuous colorbar canvas', () => {
     const { container } = renderLegend();
-    expect(container.querySelector('canvas.wv-palettes-colorbar')).toBeTruthy();
-    expect(palettesUtil.drawSidebarPaletteOnCanvas).toHaveBeenCalled();
+    assert.ok(container.querySelector('canvas.wv-palettes-colorbar'));
+    assert.ok(palettesUtil.drawSidebarPaletteOnCanvas.mock.callCount() > 0);
   });
 
   it('renders min/max labels with units', () => {
     const { getByText } = renderLegend();
-    expect(getByText('lo K')).toBeTruthy();
-    expect(getByText(/hi K/)).toBeTruthy();
+    assert.ok(getByText('lo K'));
+    assert.ok(getByText(/hi K/));
   });
 
   it('renders a title when there is more than one colorbar', () => {
@@ -160,13 +182,13 @@ describe('PaletteLegend rendering', () => {
       paletteLegends: [continuousLegend, { ...continuousLegend, id: 'leg1b' }],
     });
     const titles = container.querySelectorAll('.wv-palettes-title');
-    expect(titles.length).toBe(2);
-    expect(titles[0].textContent).toBe('Continuous Legend');
+    assert.equal(titles.length, 2);
+    assert.equal(titles[0].textContent, 'Continuous Legend');
   });
 
   it('renders classification legends through the visibility sensor', () => {
     const { container } = renderLegend({ paletteLegends: [classificationLegend] });
-    expect(container.querySelector('.wv-palettes-classes')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-palettes-classes'));
   });
 
   it('ignores colormaps with an unsupported type', () => {
@@ -174,17 +196,17 @@ describe('PaletteLegend rendering', () => {
       paletteLegends: [{ ...continuousLegend, type: 'mystery' }],
     });
     // panel renders but no colorbar for the unsupported type
-    expect(container.querySelector('canvas.wv-palettes-colorbar')).toBeNull();
+    assert.equal(container.querySelector('canvas.wv-palettes-colorbar'), null);
   });
 
   it('applies the custom palette class', () => {
     const { container } = renderLegend({ isCustomPalette: true });
-    expect(container.querySelector('.is_custom')).toBeTruthy();
+    assert.ok(container.querySelector('.is_custom'));
   });
 
   it('applies bottomspace class when showing the charting icon', () => {
     const { container } = renderLegend({ showingChartingIcon: true });
-    expect(container.querySelector('.bottomspace-palette')).toBeTruthy();
+    assert.ok(container.querySelector('.bottomspace-palette'));
   });
 
   it('applies bottomspace class for AERONET vector hand', () => {
@@ -192,13 +214,13 @@ describe('PaletteLegend rendering', () => {
       showingVectorHand: true,
       layer: { id: 'AERONET_Layer' },
     });
-    expect(container.querySelector('.bottomspace-palette')).toBeTruthy();
+    assert.ok(container.querySelector('.bottomspace-palette'));
   });
 
   it('applies mobile colorbar styling', () => {
     const { container } = renderLegend({ isMobile: true });
     const canvas = container.querySelector('canvas.wv-palettes-colorbar');
-    expect(canvas.style.width).toBe('100%');
+    assert.equal(canvas.style.width, '100%');
   });
 });
 
@@ -209,16 +231,15 @@ describe('PaletteLegend default classification disabling', () => {
     const palette = buildPalette({ disabled: ['0', '1'] });
     renderLegend({
       palette,
-      getPalette: jest.fn(() => palette),
+      getPalette: mock.fn(() => palette),
       layer: { disabled: undefined },
     });
-    expect(palettesActions.refreshDisabledClassification)
-      .toHaveBeenCalledWith('MODIS_Layer', [0, 1], 0, 'active');
+    assertCalledWith(palettesActions.refreshDisabledClassification, 'MODIS_Layer', [0, 1], 0, 'active');
   });
 
   it('does not toggle when the layer already has a disabled value', () => {
     renderLegend({ layer: { disabled: false } });
-    expect(palettesActions.refreshDisabledClassification).not.toHaveBeenCalled();
+    assert.equal(palettesActions.refreshDisabledClassification.mock.callCount(), 0);
   });
 });
 
@@ -228,26 +249,26 @@ describe('PaletteLegend running data (continuous)', () => {
       isRunningData: true,
       colorHex: 'ff0000ff',
     });
-    expect(container.querySelector('.wv-running')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-running'));
   });
 
   it('converts min/max labels when temperature conversion is needed', () => {
-    settingsUtil.checkTemperatureUnitConversion.mockReturnValue({
+    settingsUtil.checkTemperatureUnitConversion.mock.mockImplementation(returns({
       needsConversion: true,
       legendTempUnit: 'K',
-    });
+    }));
     renderLegend({ isRunningData: true, colorHex: 'ff0000ff', globalTemperatureUnit: 'C' });
-    expect(settingsUtil.convertPaletteValue).toHaveBeenCalled();
+    assert.ok(settingsUtil.convertPaletteValue.mock.callCount() > 0);
   });
 
   it('handles noclip palettes that label values outside the range', () => {
     const palette = buildPalette({ noclip: true, min: 1, max: 1 });
-    expect(() => renderLegend({
+    assert.doesNotThrow(() => renderLegend({
       isRunningData: true,
       colorHex: 'ff0000ff',
       palette,
-      getPalette: jest.fn(() => palette),
-    })).not.toThrow();
+      getPalette: mock.fn(() => palette),
+    }));
   });
 
   it('adjusts running offset when embed mode is active', () => {
@@ -256,7 +277,7 @@ describe('PaletteLegend running data (continuous)', () => {
       colorHex: 'ff0000ff',
       isEmbedModeActive: true,
     });
-    expect(container.querySelector('.wv-palettes-legend')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-palettes-legend'));
   });
 });
 
@@ -265,15 +286,15 @@ describe('PaletteLegend colorbar interactions', () => {
     const { container } = renderLegend();
     const canvas = container.querySelector('canvas.wv-palettes-colorbar');
     fireEvent.mouseEnter(canvas);
-    expect(container.querySelector('.active-legend')).toBeTruthy();
+    assert.ok(container.querySelector('.active-legend'));
     fireEvent.mouseLeave(canvas);
-    expect(container.querySelector('.active-legend')).toBeNull();
+    assert.equal(container.querySelector('.active-legend'), null);
   });
 
   it('reads canvas color on mouse move', () => {
     const { container } = renderLegend();
     const canvas = container.querySelector('canvas.wv-palettes-colorbar');
-    expect(() => fireEvent.mouseMove(canvas, { clientX: 5, clientY: 5 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.mouseMove(canvas, { clientX: 5, clientY: 5 }));
   });
 });
 
@@ -284,7 +305,7 @@ describe('PaletteLegend classification rendering', () => {
       isRunningData: true,
       colorHex: 'ff0000ff',
     });
-    expect(container.querySelector('.wv-active')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-active'));
   });
 
   it('renders a single-key classification with a category label', () => {
@@ -295,8 +316,8 @@ describe('PaletteLegend classification rendering', () => {
     };
     const { container } = renderLegend({ paletteLegends: [singleKeyLegend] });
     const label = container.querySelector('.wv-running-category-label');
-    expect(label).toBeTruthy();
-    expect(label.textContent).toBe('Only Class');
+    assert.ok(label);
+    assert.equal(label.textContent, 'Only Class');
   });
 
   it('renders an orbit track label for track layers', () => {
@@ -309,8 +330,7 @@ describe('PaletteLegend classification rendering', () => {
       paletteLegends: [singleKeyLegend],
       layer: { track: 'ascending' },
     });
-    expect(container.querySelector('.wv-running-category-label').textContent)
-      .toContain('Orbit Track');
+    assert.ok(container.querySelector('.wv-running-category-label').textContent.includes('Orbit Track'));
   });
 
   it('renders an invisible (checkerbox) classification key without a tooltip', () => {
@@ -320,7 +340,7 @@ describe('PaletteLegend classification rendering', () => {
       tooltips: ['Invisible', 'Visible'],
     };
     const { container } = renderLegend({ paletteLegends: [invisibleLegend] });
-    expect(container.querySelector('.checkerbox-bg')).toBeTruthy();
+    assert.ok(container.querySelector('.checkerbox-bg'));
   });
 
   it('marks disabled classification keys', () => {
@@ -328,9 +348,9 @@ describe('PaletteLegend classification rendering', () => {
     const { container } = renderLegend({
       paletteLegends: [classificationLegend],
       palette,
-      getPalette: jest.fn(() => palette),
+      getPalette: mock.fn(() => palette),
     });
-    expect(container.querySelector('.disabled-classification')).toBeTruthy();
+    assert.ok(container.querySelector('.disabled-classification'));
   });
 
   it('uses a custom palette color when palette.custom is set', () => {
@@ -338,10 +358,10 @@ describe('PaletteLegend classification rendering', () => {
     const { container } = renderLegend({
       paletteLegends: [classificationLegend],
       palette,
-      getPalette: jest.fn(() => palette),
+      getPalette: mock.fn(() => palette),
       palettes: { custom: { myCustom: { colors: ['abcdefff'] } } },
     });
-    expect(container.querySelector('.wv-palettes-class')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-palettes-class'));
   });
 
   it('renders a sublayer key when a parentLayer is provided', () => {
@@ -349,7 +369,7 @@ describe('PaletteLegend classification rendering', () => {
       paletteLegends: [classificationLegend],
       parentLayer: { id: 'PARENT' },
     });
-    expect(container.querySelector('.wv-palettes-classes')).toBeTruthy();
+    assert.ok(container.querySelector('.wv-palettes-classes'));
   });
 
   it('handles classification mouse interactions', () => {
@@ -358,7 +378,7 @@ describe('PaletteLegend classification rendering', () => {
     fireEvent.mouseMove(key);
     fireEvent.mouseEnter(key);
     fireEvent.mouseLeave(key);
-    expect(key).toBeTruthy();
+    assert.ok(key);
   });
 });
 
@@ -366,7 +386,7 @@ describe('PaletteLegend prop change effects', () => {
   const baseProps = () => {
     const palette = buildPalette();
     return {
-      getPalette: jest.fn(() => palette),
+      getPalette: mock.fn(() => palette),
       width: 231,
       height: 12,
       parentLayer: null,
@@ -381,31 +401,31 @@ describe('PaletteLegend prop change effects', () => {
       isCustomPalette: false,
       showingVectorHand: false,
       showingChartingIcon: false,
-      toggleAllClassifications: jest.fn(),
+      toggleAllClassifications: mock.fn(),
     };
   };
 
   it('recomputes the canvas when the layer changes', () => {
     const store = mockStore({});
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
     const props = baseProps();
     const { rerender } = render(
       <Provider store={store}>
         <PaletteLegend {...props} isRunningData={false} colorHex={null} layer={buildLayer()} />
       </Provider>,
     );
-    palettesUtil.drawSidebarPaletteOnCanvas.mockClear();
+    palettesUtil.drawSidebarPaletteOnCanvas.mock.resetCalls();
     rerender(
       <Provider store={store}>
         <PaletteLegend {...props} isRunningData={false} colorHex={null} layer={buildLayer({ id: 'NEW_Layer' })} />
       </Provider>,
     );
-    expect(palettesUtil.drawSidebarPaletteOnCanvas).toHaveBeenCalled();
+    assert.ok(palettesUtil.drawSidebarPaletteOnCanvas.mock.callCount() > 0);
   });
 
   it('updates color hex and running-data state when those props change', () => {
     const store = mockStore({});
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
     const props = baseProps();
     const { rerender, container } = render(
       <Provider store={store}>
@@ -417,6 +437,6 @@ describe('PaletteLegend prop change effects', () => {
         <PaletteLegend {...props} isRunningData colorHex="00ff00ff" layer={buildLayer()} />
       </Provider>,
     );
-    expect(container.querySelector('#palette-1_panel')).toBeTruthy();
+    assert.ok(container.querySelector('#palette-1_panel'));
   });
 });

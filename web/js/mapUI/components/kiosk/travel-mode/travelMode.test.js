@@ -1,9 +1,18 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
 import { render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import TravelMode from './travelMode';
 
-jest.mock('./travelModeTitle', () => () => <div data-testid="travel-mode-title" />);
-jest.mock('./travelModeColorbars', () => () => <div data-testid="travel-mode-colorbars" />);
+mock.module('./travelModeTitle', {
+  cache: true,
+  exports: { default: () => <div data-testid="travel-mode-title" /> },
+});
+mock.module('./travelModeColorbars', {
+  cache: true,
+  exports: { default: () => <div data-testid="travel-mode-colorbars" /> },
+});
+
+const { default: TravelMode } = require('./travelMode');
 
 function renderComponent() {
   return render(<TravelMode />);
@@ -12,27 +21,27 @@ function renderComponent() {
 describe('TravelMode', () => {
   describe('Rendering', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders the outer wrapper with id "travel-mode"', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#travel-mode')).toBeInTheDocument();
+      assertInDocument(container.querySelector('#travel-mode'));
     });
 
     it('renders TravelModeTitle', () => {
       renderComponent();
-      expect(screen.getByTestId('travel-mode-title')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('travel-mode-title'));
     });
 
     it('renders TravelModeColorbars', () => {
       renderComponent();
-      expect(screen.getByTestId('travel-mode-colorbars')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('travel-mode-colorbars'));
     });
 
     it('renders exactly two children inside the wrapper', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#travel-mode').children).toHaveLength(2);
+      assert.equal(container.querySelector('#travel-mode').children.length, 2);
     });
   });
 
@@ -42,20 +51,20 @@ describe('TravelMode', () => {
       const children = Array.from(container.querySelector('#travel-mode').children);
       const titleIdx = children.findIndex((el) => el.dataset.testid === 'travel-mode-title');
       const colorbarsIdx = children.findIndex((el) => el.dataset.testid === 'travel-mode-colorbars');
-      expect(titleIdx).toBeLessThan(colorbarsIdx);
+      assert.ok(titleIdx < colorbarsIdx);
     });
 
     it('renders TravelModeTitle as the first child', () => {
       const { container } = renderComponent();
       const firstChild = container.querySelector('#travel-mode').children[0];
-      expect(firstChild).toHaveAttribute('data-testid', 'travel-mode-title');
+      assertHasAttribute(firstChild, 'data-testid', 'travel-mode-title');
     });
 
     it('renders TravelModeColorbars as the last child', () => {
       const { container } = renderComponent();
       const wrapper = container.querySelector('#travel-mode');
       const lastChild = wrapper.children[wrapper.children.length - 1];
-      expect(lastChild).toHaveAttribute('data-testid', 'travel-mode-colorbars');
+      assertHasAttribute(lastChild, 'data-testid', 'travel-mode-colorbars');
     });
   });
 });

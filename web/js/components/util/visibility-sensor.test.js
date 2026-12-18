@@ -1,14 +1,16 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasStyle, assertHasTextContent, assertInDocument } from '#test/dom';
 import { render, screen, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import VisibilitySensor from './visibility-sensor';
 
 // Helpers to capture and fire IntersectionObserver callbacks
 let observerCallback;
 let observerOptions;
 let observeTarget;
-const mockDisconnect = jest.fn();
-const mockObserve = jest.fn((el) => { observeTarget = el; });
+const mockDisconnect = mock.fn();
+const mockObserve = mock.fn((el) => { observeTarget = el; });
 
 function MockIntersectionObserver(cb, options) {
   observerCallback = cb;
@@ -34,8 +36,8 @@ beforeEach(() => {
   observerCallback = null;
   observerOptions = null;
   observeTarget = null;
-  mockDisconnect.mockClear();
-  mockObserve.mockClear();
+  mockDisconnect.mock.resetCalls();
+  mockObserve.mock.resetCalls();
   global.IntersectionObserver = MockIntersectionObserver;
 });
 
@@ -48,13 +50,13 @@ describe('VisibilitySensor', () => {
     it('renders a wrapper div with display:contents style', () => {
       const { container } = renderComponent();
       const wrapper = container.firstChild;
-      expect(wrapper.tagName).toBe('DIV');
-      expect(wrapper).toHaveStyle({ display: 'contents' });
+      assert.equal(wrapper.tagName, 'DIV');
+      assertHasStyle(wrapper, { display: 'contents' });
     });
 
     it('renders node children', () => {
       renderComponent();
-      expect(screen.getByTestId('child')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('child'));
     });
 
     it('renders function children, passing isVisible', () => {
@@ -63,42 +65,42 @@ describe('VisibilitySensor', () => {
           <span data-testid="fn-child">{isVisible ? 'visible' : 'hidden'}</span>
         ),
       });
-      expect(screen.getByTestId('fn-child')).toHaveTextContent('hidden');
+      assertHasTextContent(screen.getByTestId('fn-child'), 'hidden');
     });
   });
 
   describe('IntersectionObserver setup', () => {
     it('creates an IntersectionObserver and observes the container element', () => {
       const { container } = renderComponent();
-      expect(mockObserve).toHaveBeenCalledTimes(1);
-      expect(observeTarget).toBe(container.firstChild);
+      assert.equal(mockObserve.mock.callCount(), 1);
+      assert.equal(observeTarget, container.firstChild);
     });
 
     it('uses threshold=1 by default (partialVisibility=false)', () => {
       renderComponent();
-      expect(observerOptions.threshold).toBe(1);
+      assert.equal(observerOptions.threshold, 1);
     });
 
     it('uses threshold=0 when partialVisibility=true', () => {
       renderComponent({ partialVisibility: true });
-      expect(observerOptions.threshold).toBe(0);
+      assert.equal(observerOptions.threshold, 0);
     });
 
     it('uses root=null by default (containment not provided)', () => {
       renderComponent();
-      expect(observerOptions.root).toBeNull();
+      assert.equal(observerOptions.root, null);
     });
 
     it('uses the provided containment element as root', () => {
       const containment = document.createElement('div');
       renderComponent({ containment });
-      expect(observerOptions.root).toBe(containment);
+      assert.equal(observerOptions.root, containment);
     });
 
     it('disconnects the observer on unmount', () => {
       const { unmount } = renderComponent();
       unmount();
-      expect(mockDisconnect).toHaveBeenCalledTimes(1);
+      assert.equal(mockDisconnect.mock.callCount(), 1);
     });
   });
 
@@ -109,7 +111,7 @@ describe('VisibilitySensor', () => {
           <span data-testid="state">{String(isVisible)}</span>
         ),
       });
-      expect(screen.getByTestId('state')).toHaveTextContent('false');
+      assertHasTextContent(screen.getByTestId('state'), 'false');
     });
 
     it('sets isVisible=true when entry.isIntersecting=true', () => {
@@ -119,7 +121,7 @@ describe('VisibilitySensor', () => {
         ),
       });
       fireIntersection(true);
-      expect(screen.getByTestId('state')).toHaveTextContent('true');
+      assertHasTextContent(screen.getByTestId('state'), 'true');
     });
 
     it('sets isVisible=false when entry.isIntersecting=false', () => {
@@ -130,7 +132,7 @@ describe('VisibilitySensor', () => {
       });
       fireIntersection(true);
       fireIntersection(false);
-      expect(screen.getByTestId('state')).toHaveTextContent('false');
+      assertHasTextContent(screen.getByTestId('state'), 'false');
     });
 
     it('passes updated isVisible to function children', () => {
@@ -139,9 +141,9 @@ describe('VisibilitySensor', () => {
           <span data-testid="fn-child">{isVisible ? 'visible' : 'hidden'}</span>
         ),
       });
-      expect(screen.getByTestId('fn-child')).toHaveTextContent('hidden');
+      assertHasTextContent(screen.getByTestId('fn-child'), 'hidden');
       fireIntersection(true);
-      expect(screen.getByTestId('fn-child')).toHaveTextContent('visible');
+      assertHasTextContent(screen.getByTestId('fn-child'), 'visible');
     });
   });
 
@@ -153,7 +155,7 @@ describe('VisibilitySensor', () => {
         ),
       });
       act(() => { observerCallback([]); });
-      expect(screen.getByTestId('state')).toHaveTextContent('false');
+      assertHasTextContent(screen.getByTestId('state'), 'false');
     });
 
     it('handles null entries gracefully', () => {
@@ -163,7 +165,7 @@ describe('VisibilitySensor', () => {
         ),
       });
       act(() => { observerCallback(null); });
-      expect(screen.getByTestId('state')).toHaveTextContent('false');
+      assertHasTextContent(screen.getByTestId('state'), 'false');
     });
   });
 
@@ -175,19 +177,19 @@ describe('VisibilitySensor', () => {
           <span data-testid="state">{String(isVisible)}</span>
         ),
       });
-      expect(screen.getByTestId('state')).toHaveTextContent('true');
+      assertHasTextContent(screen.getByTestId('state'), 'true');
     });
 
     it('does not throw when IntersectionObserver is unavailable', () => {
       delete global.IntersectionObserver;
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
   });
 
   describe('re-render on prop changes', () => {
     it('recreates the observer when partialVisibility changes', () => {
       const { rerender } = renderComponent({ partialVisibility: false });
-      expect(observerOptions.threshold).toBe(1);
+      assert.equal(observerOptions.threshold, 1);
       act(() => {
         rerender(
           <VisibilitySensor partialVisibility>
@@ -195,14 +197,14 @@ describe('VisibilitySensor', () => {
           </VisibilitySensor>,
         );
       });
-      expect(observerOptions.threshold).toBe(0);
+      assert.equal(observerOptions.threshold, 0);
     });
 
     it('recreates the observer when containment changes', () => {
       const root1 = document.createElement('div');
       const root2 = document.createElement('div');
       const { rerender } = renderComponent({ containment: root1 });
-      expect(observerOptions.root).toBe(root1);
+      assert.equal(observerOptions.root, root1);
       act(() => {
         rerender(
           <VisibilitySensor containment={root2}>
@@ -210,8 +212,8 @@ describe('VisibilitySensor', () => {
           </VisibilitySensor>,
         );
       });
-      expect(observerOptions.root).toBe(root2);
-      expect(mockDisconnect).toHaveBeenCalledTimes(1);
+      assert.equal(observerOptions.root, root2);
+      assert.equal(mockDisconnect.mock.callCount(), 1);
     });
   });
 });

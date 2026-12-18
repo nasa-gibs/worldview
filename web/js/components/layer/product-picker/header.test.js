@@ -1,50 +1,72 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, returns, useFakeTimers } from '#test/mock';
 import { render, fireEvent, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import ProductPickerHeader from './header';
 
-jest.mock('@elastic/react-search-ui', () => ({
-  withSearch: () => (Component) => Component,
-}));
+mock.module('@elastic/react-search-ui', {
+  cache: true,
+  exports: {
+    withSearch: () => (Component) => Component,
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    InputGroup: ({ children, ...props }) => <div {...props}>{children}</div>,
+    Input: ({ innerRef, ...props }) => <input ref={innerRef} {...props} />,
+    Button: ({
+      children,
+      onClick,
+      ...props
+    }) => <button onClick={onClick} {...props}>{children}</button>,
+    Breadcrumb: ({ children, ...props }) => <nav {...props}>{children}</nav>,
+    BreadcrumbItem: ({ children, tag: Tag = 'div', ...props }) => <Tag {...props}>{children}</Tag>,
+    UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
+  },
+});
+mock.module('../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    selectLayer: mock.fn(() => ({ type: 'SELECT_LAYER' })),
+    toggleCategoryMode: mock.fn(() => ({ type: 'TOGGLE_CATEGORY_MODE' })),
+    toggleSearchMode: mock.fn(() => ({ type: 'TOGGLE_SEARCH_MODE' })),
+    toggleMobileFacets: mock.fn(() => ({ type: 'TOGGLE_MOBILE_FACETS' })),
+    saveSearchState: mock.fn(() => ({ type: 'SAVE_SEARCH_STATE' })),
+  },
+});
+mock.module('../../../modules/product-picker/selectors', {
+  cache: true,
+  exports: {
+    getLayersForProjection: mock.fn(() => Array.from({ length: 5 })),
+  },
+});
+mock.module('../../../util/util', {
+  cache: true,
+  exports: {
+    default: {
+      default: { events: { trigger: mock.fn() } },
+    },
+  },
+});
+mock.module('../../../util/constants', {
+  cache: true,
+  exports: {
+    JOYRIDE_INCREMENT: 'JOYRIDE_INCREMENT',
+  },
+});
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
-}));
-
-jest.mock('reactstrap', () => ({
-  InputGroup: ({ children, ...props }) => <div {...props}>{children}</div>,
-  Input: ({ innerRef, ...props }) => <input ref={innerRef} {...props} />,
-  Button: ({
-    children,
-    onClick,
-    ...props
-  }) => <button onClick={onClick} {...props}>{children}</button>,
-  Breadcrumb: ({ children, ...props }) => <nav {...props}>{children}</nav>,
-  BreadcrumbItem: ({ children, tag: Tag = 'div', ...props }) => <Tag {...props}>{children}</Tag>,
-  UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
-}));
-
-jest.mock('../../../modules/product-picker/actions', () => ({
-  selectLayer: jest.fn(() => ({ type: 'SELECT_LAYER' })),
-  toggleCategoryMode: jest.fn(() => ({ type: 'TOGGLE_CATEGORY_MODE' })),
-  toggleSearchMode: jest.fn(() => ({ type: 'TOGGLE_SEARCH_MODE' })),
-  toggleMobileFacets: jest.fn(() => ({ type: 'TOGGLE_MOBILE_FACETS' })),
-  saveSearchState: jest.fn(() => ({ type: 'SAVE_SEARCH_STATE' })),
-}));
-
-jest.mock('../../../modules/product-picker/selectors', () => ({
-  getLayersForProjection: jest.fn(() => Array.from({ length: 5 })),
-}));
-
-jest.mock('../../../util/util', () => ({
-  default: { events: { trigger: jest.fn() } },
-}));
-
-jest.mock('../../../util/constants', () => ({
-  JOYRIDE_INCREMENT: 'JOYRIDE_INCREMENT',
-}));
+const { default: ProductPickerHeader } = require('./header');
 
 const mockConfigureStore = configureStore([]);
 
@@ -69,13 +91,13 @@ function renderHeader(ownProps = {}, stateOverrides = {}) {
     proj: { ...baseState.proj, ...(stateOverrides.proj || {}) },
   };
   const store = mockConfigureStore(state);
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
 
   const defaults = {
     filters: [],
     results: [],
     searchTerm: '',
-    setSearchTerm: jest.fn(),
+    setSearchTerm: mock.fn(),
     width: 800,
   };
 
@@ -89,23 +111,23 @@ function renderHeader(ownProps = {}, stateOverrides = {}) {
 
 describe('ProductPickerHeader', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
+    clearAllMocks();
+    useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   describe('search input', () => {
     it('renders the search input', () => {
       const { container } = renderHeader();
-      expect(container.querySelector('#layers-search-input')).toBeTruthy();
+      assert.ok(container.querySelector('#layers-search-input'));
     });
 
     it('displays the current searchTerm as input value', () => {
       const { container } = renderHeader({ searchTerm: 'fire' });
-      expect(container.querySelector('#layers-search-input').value).toBe('fire');
+      assert.equal(container.querySelector('#layers-search-input').value, 'fire');
     });
 
     it('adds faded class when not in search mode but searchTerm exists', () => {
@@ -113,7 +135,7 @@ describe('ProductPickerHeader', () => {
         { searchTerm: 'fire' },
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
-      expect(container.querySelector('#layers-search-input').className).toContain('faded');
+      assert.ok(container.querySelector('#layers-search-input').className.includes('faded'));
     });
 
     it('does not add faded class in search mode', () => {
@@ -121,18 +143,18 @@ describe('ProductPickerHeader', () => {
         { searchTerm: 'fire' },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(container.querySelector('#layers-search-input').className).not.toContain('faded');
+      assert.ok(!container.querySelector('#layers-search-input').className.includes('faded'));
     });
   });
 
   describe('handleChange', () => {
     it('calls setSearchTerm with the input value', () => {
-      const setSearchTerm = jest.fn();
+      const setSearchTerm = mock.fn();
       const { container } = renderHeader({ setSearchTerm });
       fireEvent.change(container.querySelector('#layers-search-input'), {
         target: { value: 'clouds' },
       });
-      expect(setSearchTerm).toHaveBeenCalledWith('clouds', { shouldClearFilters: false, debounce: 200 });
+      assertCalledWith(setSearchTerm, 'clouds', { shouldClearFilters: false, debounce: 200 });
     });
 
     it('calls toggleMobileFacets when showMobileFacets is true', () => {
@@ -147,7 +169,7 @@ describe('ProductPickerHeader', () => {
       fireEvent.change(container.querySelector('#layers-search-input'), {
         target: { value: 'test' },
       });
-      expect(store.dispatch).toBeDefined();
+      assert.notEqual(store.dispatch, undefined);
     });
   });
 
@@ -158,7 +180,7 @@ describe('ProductPickerHeader', () => {
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
       fireEvent.click(container.querySelector('#layers-search-input'));
-      expect(store.dispatch).toHaveBeenCalled();
+      assert.ok(store.dispatch.mock.callCount() > 0);
     });
 
     it('does not dispatch toggleSearchMode when already in search mode', () => {
@@ -167,7 +189,7 @@ describe('ProductPickerHeader', () => {
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
       fireEvent.click(container.querySelector('#layers-search-input'));
-      expect(store.dispatch).not.toHaveBeenCalled();
+      assert.equal(store.dispatch.mock.callCount(), 0);
     });
   });
 
@@ -177,7 +199,7 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(container.querySelector('#layer-back-button')).toBeTruthy();
+      assert.ok(container.querySelector('#layer-back-button'));
     });
 
     it('renders back button in measurements mode for geographic projection', () => {
@@ -185,7 +207,7 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'measurements' } },
       );
-      expect(container.querySelector('#layer-back-button')).toBeTruthy();
+      assert.ok(container.querySelector('#layer-back-button'));
     });
 
     it('does not render back button in category mode', () => {
@@ -193,7 +215,7 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
-      expect(container.querySelector('#layer-back-button')).toBeNull();
+      assert.equal(container.querySelector('#layer-back-button'), null);
     });
 
     it('does not render back button for featured-all category', () => {
@@ -207,7 +229,7 @@ describe('ProductPickerHeader', () => {
           },
         },
       );
-      expect(container.querySelector('#layer-back-button')).toBeNull();
+      assert.equal(container.querySelector('#layer-back-button'), null);
     });
 
     it('calls revertToInitialScreen on back button click', () => {
@@ -216,7 +238,7 @@ describe('ProductPickerHeader', () => {
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
       fireEvent.click(container.querySelector('#layer-back-button'));
-      expect(store.dispatch).toHaveBeenCalled();
+      assert.ok(store.dispatch.mock.callCount() > 0);
     });
   });
 
@@ -226,7 +248,7 @@ describe('ProductPickerHeader', () => {
         { width: 800 },
         { productPicker: { ...baseState.productPicker, mode: 'measurements' } },
       );
-      expect(container.querySelector('.layer-bread-crumb')).toBeTruthy();
+      assert.ok(container.querySelector('.layer-bread-crumb'));
     });
 
     it('does not render breadcrumb in search mode', () => {
@@ -234,7 +256,7 @@ describe('ProductPickerHeader', () => {
         { width: 800 },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(container.querySelector('.layer-bread-crumb')).toBeNull();
+      assert.equal(container.querySelector('.layer-bread-crumb'), null);
     });
 
     it('does not render breadcrumb when width <= 650', () => {
@@ -242,7 +264,7 @@ describe('ProductPickerHeader', () => {
         { width: 600 },
         { productPicker: { ...baseState.productPicker, mode: 'measurements' } },
       );
-      expect(container.querySelector('.layer-bread-crumb')).toBeNull();
+      assert.equal(container.querySelector('.layer-bread-crumb'), null);
     });
 
     it('renders category title in breadcrumb', () => {
@@ -256,7 +278,7 @@ describe('ProductPickerHeader', () => {
           },
         },
       );
-      expect(getByText('My Category')).toBeTruthy();
+      assert.ok(getByText('My Category'));
     });
 
     it('calls revertToInitialScreen on Categories breadcrumb click', () => {
@@ -265,7 +287,7 @@ describe('ProductPickerHeader', () => {
         { productPicker: { ...baseState.productPicker, mode: 'measurements' } },
       );
       fireEvent.click(getByText('Categories'));
-      expect(store.dispatch).toHaveBeenCalled();
+      assert.ok(store.dispatch.mock.callCount() > 0);
     });
   });
 
@@ -275,7 +297,7 @@ describe('ProductPickerHeader', () => {
         { filters: [{ field: 'categories', values: ['Fires'] }] },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(getByText('Reset')).toBeTruthy();
+      assert.ok(getByText('Reset'));
     });
 
     it('renders reset button when searchTerm exists in search mode', () => {
@@ -283,7 +305,7 @@ describe('ProductPickerHeader', () => {
         { searchTerm: 'fire' },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(getByText('Reset')).toBeTruthy();
+      assert.ok(getByText('Reset'));
     });
 
     it('does not render reset button outside search mode', () => {
@@ -291,7 +313,7 @@ describe('ProductPickerHeader', () => {
         { searchTerm: 'fire' },
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
-      expect(queryByText('Reset')).toBeNull();
+      assert.equal(queryByText('Reset'), null);
     });
 
     it('does not render reset button when no filters or searchTerm in search mode', () => {
@@ -299,17 +321,17 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(queryByText('Reset')).toBeNull();
+      assert.equal(queryByText('Reset'), null);
     });
 
     it('calls resetSearch when reset button clicked', () => {
-      const setSearchTerm = jest.fn();
+      const setSearchTerm = mock.fn();
       const { getByText } = renderHeader(
         { searchTerm: 'fire', setSearchTerm },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
       fireEvent.click(getByText('Reset'));
-      expect(setSearchTerm).toHaveBeenCalledWith('', { shouldClearFilters: true, debounce: 100 });
+      assertCalledWith(setSearchTerm, '', { shouldClearFilters: true, debounce: 100 });
     });
   });
 
@@ -319,7 +341,7 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'category', selectedLayer: null } },
       );
-      expect(container.querySelector('#layer-filter-button')).toBeTruthy();
+      assert.ok(container.querySelector('#layer-filter-button'));
     });
 
     it('does not render filter button in category mode with selectedLayer', () => {
@@ -333,7 +355,7 @@ describe('ProductPickerHeader', () => {
           },
         },
       );
-      expect(container.querySelector('#layer-filter-button')).toBeNull();
+      assert.equal(container.querySelector('#layer-filter-button'), null);
     });
 
     it('renders filter button in recent categoryType', () => {
@@ -341,7 +363,7 @@ describe('ProductPickerHeader', () => {
         {},
         { productPicker: { ...baseState.productPicker, mode: 'category', categoryType: 'recent' } },
       );
-      expect(container.querySelector('#layer-filter-button')).toBeTruthy();
+      assert.ok(container.querySelector('#layer-filter-button'));
     });
 
     it('dispatches toggleSearchMode when filter button clicked in non-search mode', () => {
@@ -350,7 +372,7 @@ describe('ProductPickerHeader', () => {
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
       fireEvent.click(container.querySelector('#layer-filter-button'));
-      expect(store.dispatch).toHaveBeenCalled();
+      assert.ok(store.dispatch.mock.callCount() > 0);
     });
 
     it('renders filter button in search mode on mobile without facets shown', () => {
@@ -361,7 +383,7 @@ describe('ProductPickerHeader', () => {
           screenSize: { isMobileDevice: true },
         },
       );
-      expect(container.querySelector('#layer-filter-button')).toBeTruthy();
+      assert.ok(container.querySelector('#layer-filter-button'));
     });
   });
 
@@ -371,27 +393,27 @@ describe('ProductPickerHeader', () => {
         { results: [{ id: 'a' }, { id: 'b' }] },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(getByText(/Showing 2/)).toBeTruthy();
+      assert.ok(getByText(/Showing 2/));
     });
 
     it('shows "X out of Y" when results fewer than layerCount', () => {
       const { getLayersForProjection } = require('../../../modules/product-picker/selectors');
-      getLayersForProjection.mockReturnValueOnce(Array.from({ length: 100 }));
+      mockImplementationOnce(getLayersForProjection, returns(Array.from({ length: 100 })));
       const { getByText } = renderHeader(
         { results: [{ id: 'a' }] },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(getByText(/out of/)).toBeTruthy();
+      assert.ok(getByText(/out of/));
     });
 
     it('shows "Showing N layers" when results equal layerCount', () => {
       const { getLayersForProjection } = require('../../../modules/product-picker/selectors');
-      getLayersForProjection.mockReturnValueOnce(Array.from({ length: 2 }));
+      mockImplementationOnce(getLayersForProjection, returns(Array.from({ length: 2 })));
       const { getByText } = renderHeader(
         { results: [{ id: 'a' }, { id: 'b' }] },
         { productPicker: { ...baseState.productPicker, mode: 'search' } },
       );
-      expect(getByText('Showing 2 layers')).toBeTruthy();
+      assert.ok(getByText('Showing 2 layers'));
     });
 
     it('does not render results count outside search mode', () => {
@@ -399,19 +421,19 @@ describe('ProductPickerHeader', () => {
         { results: [{ id: 'a' }] },
         { productPicker: { ...baseState.productPicker, mode: 'category' } },
       );
-      expect(queryByText(/Showing/)).toBeNull();
+      assert.equal(queryByText(/Showing/), null);
     });
   });
 
   describe('componentDidMount focus', () => {
     it('focuses input after mount on desktop', () => {
-      const focusMock = jest.fn();
+      const focusMock = mock.fn();
       const { container } = renderHeader({}, { screenSize: { isMobileDevice: false } });
       const input = container.querySelector('#layers-search-input');
       input.focus = focusMock;
-      act(() => { jest.runAllTimers(); });
+      act(() => { mock.timers.runAll(); });
       // The focus is called via internal ref; just verify no error thrown
-      expect(container.querySelector('#layers-search-input')).toBeTruthy();
+      assert.ok(container.querySelector('#layers-search-input'));
     });
   });
 
@@ -424,7 +446,7 @@ describe('ProductPickerHeader', () => {
           proj: { id: 'arctic' },
         },
       );
-      expect(container.querySelector('#layer-back-button')).toBeNull();
+      assert.equal(container.querySelector('#layer-back-button'), null);
     });
   });
 
@@ -440,7 +462,7 @@ describe('ProductPickerHeader', () => {
           },
         },
       );
-      expect(container.querySelector('#layer-back-button')).toBeNull();
+      assert.equal(container.querySelector('#layer-back-button'), null);
     });
   });
 });

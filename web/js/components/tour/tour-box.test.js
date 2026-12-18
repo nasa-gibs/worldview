@@ -1,6 +1,10 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasClass, assertInDocument, assertNotHasClass } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import TourBox from './tour-box';
 
 const defaultProps = {
@@ -12,7 +16,7 @@ const defaultProps = {
   description: 'Test story description.',
   backgroundImage: 'bg.jpg',
   backgroundImageHover: 'bg-hover.jpg',
-  selectTour: jest.fn(),
+  selectTour: mock.fn(),
   className: 'tour-box story',
 };
 
@@ -21,41 +25,41 @@ const renderComponent = (props = {}) => render(
 );
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
 });
 
 describe('TourBox', () => {
   describe('initial render', () => {
     it('renders the anchor element', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('a[href="#"]')).toBeInTheDocument();
+      assertInDocument(container.querySelector('a[href="#"]'));
     });
 
     it('renders the title', () => {
       renderComponent();
-      expect(screen.getByText('Test Story Title')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Test Story Title'));
     });
 
     it('renders the description', () => {
       renderComponent();
-      expect(screen.getByText('Test story description.')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Test story description.'));
     });
 
     it('renders the tour-box-icon element', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.tour-box-icon')).toBeInTheDocument();
+      assertInDocument(container.querySelector('.tour-box-icon'));
     });
 
     it('renders the tour-box-gradient element', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('.tour-box-gradient')).toBeInTheDocument();
+      assertInDocument(container.querySelector('.tour-box-gradient'));
     });
 
     it('applies the className prop to the anchor', () => {
       const { container } = renderComponent({ className: 'tour-box custom-type' });
       const anchor = container.querySelector('a');
-      expect(anchor).toHaveClass('tour-box');
-      expect(anchor).toHaveClass('custom-type');
+      assertHasClass(anchor, 'tour-box');
+      assertHasClass(anchor, 'custom-type');
     });
   });
 
@@ -63,15 +67,13 @@ describe('TourBox', () => {
     it('sets backgroundImage style when backgroundImage prop is provided', () => {
       const { container } = renderComponent({ backgroundImage: 'cover.jpg', storyId: 'story-1' });
       const anchor = container.querySelector('a');
-      expect(anchor.style.backgroundImage).toContain(
-        'config/metadata/stories/story-1/cover.jpg',
-      );
+      assert.ok(anchor.style.backgroundImage.includes('config/metadata/stories/story-1/cover.jpg'));
     });
 
     it('has empty style object when backgroundImage is not provided', () => {
       const { container } = renderComponent({ backgroundImage: undefined });
       const anchor = container.querySelector('a');
-      expect(anchor.style.backgroundImage).toBe('');
+      assert.equal(anchor.style.backgroundImage, '');
     });
   });
 
@@ -79,19 +81,19 @@ describe('TourBox', () => {
     it('adds tour-box-float when index is the last item', () => {
       // storyOrder.length=3, index=2: length-(index+1)=0 → float
       const { container } = renderComponent({ index: 2, storyOrder: ['a', 'b', 'c'] });
-      expect(container.querySelector('a')).toHaveClass('tour-box-float');
+      assertHasClass(container.querySelector('a'), 'tour-box-float');
     });
 
     it('adds tour-box-float when index is second-to-last', () => {
       // storyOrder.length=3, index=1: length-(index+2)=0 → float
       const { container } = renderComponent({ index: 1, storyOrder: ['a', 'b', 'c'] });
-      expect(container.querySelector('a')).toHaveClass('tour-box-float');
+      assertHasClass(container.querySelector('a'), 'tour-box-float');
     });
 
     it('does not add tour-box-float for earlier items in a long list', () => {
       // storyOrder.length=4, index=0: length-(0+1)=3, length-(0+2)=2 → no float
       const { container } = renderComponent({ index: 0, storyOrder: ['a', 'b', 'c', 'd'] });
-      expect(container.querySelector('a')).not.toHaveClass('tour-box-float');
+      assertNotHasClass(container.querySelector('a'), 'tour-box-float');
     });
   });
 
@@ -103,9 +105,7 @@ describe('TourBox', () => {
       });
       const anchor = container.querySelector('a');
       act(() => { fireEvent.mouseOver(anchor); });
-      expect(anchor.style.backgroundImage).toContain(
-        'config/metadata/stories/story-1/hover.jpg',
-      );
+      assert.ok(anchor.style.backgroundImage.includes('config/metadata/stories/story-1/hover.jpg'));
     });
 
     it('does not change style on mouse over when backgroundImageHover is absent', () => {
@@ -117,7 +117,7 @@ describe('TourBox', () => {
       const anchor = container.querySelector('a');
       const originalBg = anchor.style.backgroundImage;
       act(() => { fireEvent.mouseOver(anchor); });
-      expect(anchor.style.backgroundImage).toBe(originalBg);
+      assert.equal(anchor.style.backgroundImage, originalBg);
     });
   });
 
@@ -130,11 +130,9 @@ describe('TourBox', () => {
       });
       const anchor = container.querySelector('a');
       act(() => { fireEvent.mouseOver(anchor); });
-      expect(anchor.style.backgroundImage).toContain('hover.jpg');
+      assert.ok(anchor.style.backgroundImage.includes('hover.jpg'));
       act(() => { fireEvent.mouseOut(anchor); });
-      expect(anchor.style.backgroundImage).toContain(
-        'config/metadata/stories/story-1/cover.jpg',
-      );
+      assert.ok(anchor.style.backgroundImage.includes('config/metadata/stories/story-1/cover.jpg'));
     });
 
     it('does not change style on mouse out when backgroundImage is absent', () => {
@@ -144,23 +142,18 @@ describe('TourBox', () => {
       });
       const anchor = container.querySelector('a');
       act(() => { fireEvent.mouseOut(anchor); });
-      expect(anchor.style.backgroundImage).toBe('');
+      assert.equal(anchor.style.backgroundImage, '');
     });
   });
 
   describe('onClick — selectTour', () => {
     it('calls selectTour with event, story, index, storyId when clicked', () => {
-      const selectTour = jest.fn();
+      const selectTour = mock.fn();
       const story = { id: 'story-1', title: 'S' };
       const { container } = renderComponent({ selectTour, story, index: 2, storyId: 'story-1' });
       act(() => { fireEvent.click(container.querySelector('a')); });
-      expect(selectTour).toHaveBeenCalledTimes(1);
-      expect(selectTour).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'click' }),
-        story,
-        2,
-        'story-1',
-      );
+      assert.equal(selectTour.mock.callCount(), 1);
+      assertCalledWith(selectTour, match.objectContaining({ type: 'click' }), story, 2, 'story-1');
     });
   });
 });

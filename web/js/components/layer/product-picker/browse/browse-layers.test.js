@@ -1,48 +1,71 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import BrowseLayers from './browse-layers';
-import {
-  selectCategoryType,
-} from '../../../../modules/product-picker/actions';
 
-jest.mock('./browse-layers-list', () => () => <div data-testid="browse-layer-list" />);
-jest.mock('./category-grid', () => () => <div data-testid="category-grid" />);
-jest.mock('./measurement-metadata-detail', () => () => <div data-testid="measurement-metadata-detail" />);
-jest.mock('./recent-layers', () => () => <div data-testid="recent-layers" />);
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ onClick }) => <svg data-testid="fa-icon" onClick={onClick} />,
-}));
-
-jest.mock('reactstrap', () => ({
-  Button: ({ children, onClick, ...props }) => {
-    <button onClick={onClick} {...props}>{children}</button>;
+mock.module('./browse-layers-list', {
+  cache: true,
+  exports: { default: () => <div data-testid="browse-layer-list" /> },
+});
+mock.module('./category-grid', {
+  cache: true,
+  exports: { default: () => <div data-testid="category-grid" /> },
+});
+mock.module('./measurement-metadata-detail', {
+  cache: true,
+  exports: { default: () => <div data-testid="measurement-metadata-detail" /> },
+});
+mock.module('./recent-layers', {
+  cache: true,
+  exports: { default: () => <div data-testid="recent-layers" /> },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ onClick }) => <svg data-testid="fa-icon" onClick={onClick} />,
   },
-  Nav: ({ children }) => <nav>{children}</nav>,
-  NavItem: ({ children }) => <div>{children}</div>,
-  NavLink: ({ children, onClick }) => <a onClick={onClick} data-testid="nav-link">{children}</a>,
-  DropdownMenu: ({ children }) => <div>{children}</div>,
-  Dropdown: ({ children, isOpen, toggle }) => <div onClick={toggle} data-testid="dropdown">{children}</div>,
-  DropdownItem: ({ children, onClick }) => <div onClick={onClick} data-testid="dropdown-item">{children}</div>,
-  DropdownToggle: ({ children }) => <div>{children}</div>,
-  Tooltip: ({ children, toggle }) => <div onClick={toggle} data-testid="tooltip">{children}</div>,
-}));
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({ children, onClick, ...props }) => {
+      <button onClick={onClick} {...props}>{children}</button>;
+    },
+    Nav: ({ children }) => <nav>{children}</nav>,
+    NavItem: ({ children }) => <div>{children}</div>,
+    NavLink: ({ children, onClick }) => <a onClick={onClick} data-testid="nav-link">{children}</a>,
+    DropdownMenu: ({ children }) => <div>{children}</div>,
+    Dropdown: ({ children, isOpen, toggle }) => <div onClick={toggle} data-testid="dropdown">{children}</div>,
+    DropdownItem: ({ children, onClick }) => <div onClick={onClick} data-testid="dropdown-item">{children}</div>,
+    DropdownToggle: ({ children }) => <div>{children}</div>,
+    Tooltip: ({ children, toggle }) => <div onClick={toggle} data-testid="tooltip">{children}</div>,
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    selectCategoryType: mock.fn(() => ({ type: 'SELECT_CATEGORY' })),
+    toggleMeasurementsTab: mock.fn(() => ({ type: 'TOGGLE_MEASUREMENTS' })),
+    toggleFeatureTab: mock.fn(() => ({ type: 'TOGGLE_FEATURE' })),
+    toggleRecentLayersTab: mock.fn(() => ({ type: 'TOGGLE_RECENT_LAYERS' })),
+    clearRecentLayers: mock.fn(() => ({ type: 'CLEAR_RECENT_LAYERS' })),
+  },
+});
+mock.module('../../../../util/local-storage', { cache: true, exports: {} });
+mock.module('../../../../modules/product-picker/util', {
+  cache: true,
+  exports: {
+    recentLayerInfo: 'Mock recent layer info',
+  },
+});
 
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  selectCategoryType: jest.fn(() => ({ type: 'SELECT_CATEGORY' })),
-  toggleMeasurementsTab: jest.fn(() => ({ type: 'TOGGLE_MEASUREMENTS' })),
-  toggleFeatureTab: jest.fn(() => ({ type: 'TOGGLE_FEATURE' })),
-  toggleRecentLayersTab: jest.fn(() => ({ type: 'TOGGLE_RECENT_LAYERS' })),
-  clearRecentLayers: jest.fn(() => ({ type: 'CLEAR_RECENT_LAYERS' })),
-}));
-
-jest.mock('../../../../util/local-storage', () => ({}));
-jest.mock('../../../../modules/product-picker/util', () => ({
-  recentLayerInfo: 'Mock recent layer info',
-}));
+const { default: BrowseLayers } = require('./browse-layers');
+const { selectCategoryType } = require('../../../../modules/product-picker/actions');
 
 const mockStore = configureStore([]);
 
@@ -79,7 +102,7 @@ describe('BrowseLayers - Additional Coverage', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('toggles tooltip state when tooltip is clicked', () => {
@@ -90,7 +113,7 @@ describe('BrowseLayers - Additional Coverage', () => {
     );
     const tooltip = screen.getByTestId('tooltip');
     fireEvent.click(tooltip);
-    expect(tooltip).toBeInTheDocument();
+    assertInDocument(tooltip);
   });
 
   it('dispatches selectCategoryType when dropdown item or nav link is clicked', () => {
@@ -103,7 +126,7 @@ describe('BrowseLayers - Additional Coverage', () => {
     const dropdownItems = screen.queryAllByTestId('categories-dropdown-item');
     if (dropdownItems.length > 0) {
       fireEvent.click(dropdownItems[0]);
-      expect(selectCategoryType).toHaveBeenCalled();
+      assert.ok(selectCategoryType.mock.callCount() > 0);
     }
 
     const navLinks = screen.queryAllByTestId('nav-link');
@@ -122,7 +145,7 @@ describe('BrowseLayers - Additional Coverage', () => {
     const dropdown = screen.queryByTestId('dropdown');
     if (dropdown) {
       fireEvent.click(dropdown);
-      expect(dropdown).toBeInTheDocument();
+      assertInDocument(dropdown);
     }
   });
 
@@ -134,6 +157,6 @@ describe('BrowseLayers - Additional Coverage', () => {
         <BrowseLayers width={1000} />
       </Provider>,
     );
-    expect(container).toBeInTheDocument();
+    assertInDocument(container);
   });
 });

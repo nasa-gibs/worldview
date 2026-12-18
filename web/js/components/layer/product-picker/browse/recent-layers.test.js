@@ -1,47 +1,71 @@
 /* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertContainsEqual } from '#test/assert';
+import { assertHasAttribute, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import RecentLayersList from './recent-layers';
-import { clearRecentLayers as clearRecentLayersAction } from '../../../../modules/product-picker/actions';
 
-jest.mock('../search/search-layers-list', () => ({ results }) => (
-  <div data-testid="search-layer-list">
-    {results && results.map((r) => <div key={r.id}>{r.id}</div>)}
-  </div>
-));
+mock.module('../search/search-layers-list', {
+  cache: true,
+  exports: {
+    default: ({ results }) => (
+      <div data-testid="search-layer-list">
+        {results && results.map((r) => <div key={r.id}>{r.id}</div>)}
+      </div>
+    ),
+  },
+});
+mock.module('../search/layer-metadata-detail', {
+  cache: true,
+  exports: {
+    default: ({ layer }) => (
+      <div data-testid="layer-metadata-detail">
+        {layer && layer.id}
+      </div>
+    ),
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, id }) => <svg data-testid={`fa-icon-${icon}`} id={id} />,
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Button: ({ children, onClick, id }) => (
+      <button onClick={onClick} id={id}>
+        {children}
+      </button>
+    ),
+    Tooltip: ({ children, toggle, isOpen }) => (
+      <div data-testid="tooltip" onClick={toggle} data-is-open={isOpen}>
+        {children}
+      </div>
+    ),
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    clearRecentLayers: mock.fn(() => ({ type: 'CLEAR_RECENT_LAYERS' })),
+  },
+});
+mock.module('../../../../modules/product-picker/util', {
+  cache: true,
+  exports: {
+    recentLayerInfo: 'This is recent layer info text.',
+  },
+});
 
-jest.mock('../search/layer-metadata-detail', () => ({ layer }) => (
-  <div data-testid="layer-metadata-detail">
-    {layer && layer.id}
-  </div>
-));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, id }) => <svg data-testid={`fa-icon-${icon}`} id={id} />,
-}));
-
-jest.mock('reactstrap', () => ({
-  Button: ({ children, onClick, id }) => (
-    <button onClick={onClick} id={id}>
-      {children}
-    </button>
-  ),
-  Tooltip: ({ children, toggle, isOpen }) => (
-    <div data-testid="tooltip" onClick={toggle} data-is-open={isOpen}>
-      {children}
-    </div>
-  ),
-}));
-
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  clearRecentLayers: jest.fn(() => ({ type: 'CLEAR_RECENT_LAYERS' })),
-}));
-
-jest.mock('../../../../modules/product-picker/util', () => ({
-  recentLayerInfo: 'This is recent layer info text.',
-}));
+const { default: RecentLayersList } = require('./recent-layers');
+const {
+  clearRecentLayers: clearRecentLayersAction,
+} = require('../../../../modules/product-picker/actions');
 
 const mockStore = configureStore([]);
 
@@ -63,7 +87,7 @@ describe('RecentLayersList', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders without crashing', () => {
@@ -73,7 +97,7 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.getByTestId('search-layer-list')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('search-layer-list'));
   });
 
   it('renders the header with title and clear button on desktop when there are recent layers', () => {
@@ -83,8 +107,8 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Recently Used Layers')).toBeInTheDocument();
-    expect(screen.getByText('Clear List')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Recently Used Layers'));
+    assertInDocument(screen.getByText('Clear List'));
   });
 
   it('does not render the header on mobile', () => {
@@ -105,8 +129,8 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.queryByText('Recently Used Layers')).not.toBeInTheDocument();
-    expect(screen.queryByText('Clear List')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByText('Recently Used Layers'));
+    assertNotInDocument(screen.queryByText('Clear List'));
   });
 
   it('does not render the header when there are no recent layers', () => {
@@ -127,8 +151,8 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.queryByText('Recently Used Layers')).not.toBeInTheDocument();
-    expect(screen.queryByText('Clear List')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByText('Recently Used Layers'));
+    assertNotInDocument(screen.queryByText('Clear List'));
   });
 
   it('calls clearRecentLayers action when Clear List button is clicked', () => {
@@ -141,8 +165,8 @@ describe('RecentLayersList', () => {
     const clearButton = screen.getByText('Clear List');
     fireEvent.click(clearButton);
 
-    expect(clearRecentLayersAction).toHaveBeenCalled();
-    expect(store.getActions()).toContainEqual({ type: 'CLEAR_RECENT_LAYERS' });
+    assert.ok(clearRecentLayersAction.mock.callCount() > 0);
+    assertContainsEqual(store.getActions(), { type: 'CLEAR_RECENT_LAYERS' });
   });
 
   it('renders SearchLayerList with recent layers', () => {
@@ -153,9 +177,9 @@ describe('RecentLayersList', () => {
     );
 
     const searchLayerList = screen.getByTestId('search-layer-list');
-    expect(searchLayerList).toBeInTheDocument();
-    expect(screen.getByText('layer1')).toBeInTheDocument();
-    expect(screen.getByText('layer2')).toBeInTheDocument();
+    assertInDocument(searchLayerList);
+    assertInDocument(screen.getByText('layer1'));
+    assertInDocument(screen.getByText('layer2'));
   });
 
   it('renders LayerMetadataDetail when selectedLayer exists and there are recent layers', () => {
@@ -177,8 +201,8 @@ describe('RecentLayersList', () => {
     );
 
     const metadataDetail = screen.getByTestId('layer-metadata-detail');
-    expect(metadataDetail).toBeInTheDocument();
-    expect(screen.getByText('selected-layer')).toBeInTheDocument();
+    assertInDocument(metadataDetail);
+    assertInDocument(screen.getByText('selected-layer'));
   });
 
   it('does not render LayerMetadataDetail when selectedLayer is null and smallView is true', () => {
@@ -201,7 +225,7 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.queryByTestId('layer-metadata-detail')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('layer-metadata-detail'));
   });
 
   it('renders LayerMetadataDetail when not smallView even without selectedLayer', () => {
@@ -214,7 +238,7 @@ describe('RecentLayersList', () => {
     );
 
     const metadataDetail = screen.getByTestId('layer-metadata-detail');
-    expect(metadataDetail).toBeInTheDocument();
+    assertInDocument(metadataDetail);
   });
 
   it('does not render LayerMetadataDetail when there are no recent layers', () => {
@@ -235,7 +259,7 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.queryByTestId('layer-metadata-detail')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('layer-metadata-detail'));
   });
 
   it('toggles tooltip visibility when tooltip is clicked', () => {
@@ -246,13 +270,13 @@ describe('RecentLayersList', () => {
     );
 
     const tooltip = screen.getByTestId('tooltip');
-    expect(tooltip).toHaveAttribute('data-is-open', 'false');
+    assertHasAttribute(tooltip, 'data-is-open', 'false');
 
     fireEvent.click(tooltip);
-    expect(tooltip).toHaveAttribute('data-is-open', 'true');
+    assertHasAttribute(tooltip, 'data-is-open', 'true');
 
     fireEvent.click(tooltip);
-    expect(tooltip).toHaveAttribute('data-is-open', 'false');
+    assertHasAttribute(tooltip, 'data-is-open', 'false');
   });
 
   it('renders the tooltip with recentLayerInfo text', () => {
@@ -262,7 +286,7 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('This is recent layer info text.')).toBeInTheDocument();
+    assertInDocument(screen.getByText('This is recent layer info text.'));
   });
 
   it('renders the question-circle icon', () => {
@@ -272,6 +296,6 @@ describe('RecentLayersList', () => {
       </Provider>,
     );
 
-    expect(screen.getByTestId('fa-icon-question-circle')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('fa-icon-question-circle'));
   });
 });

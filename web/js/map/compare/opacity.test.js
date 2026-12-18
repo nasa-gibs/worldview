@@ -1,24 +1,39 @@
-import { createRoot } from 'react-dom/client';
-import Opacity from './opacity'; // Adjust the import path if necessary
-import { getCompareDates } from '../../modules/compare/selectors';
-import util from '../../util/util';
-import { COMPARE_MOVE_END } from '../../util/constants';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns, useFakeTimers } from '#test/mock';
 
-jest.mock('react-dom/client', () => ({
-  createRoot: jest.fn(),
-}));
-
-jest.mock('../../components/compare/opacity-slider', () => () => <div data-testid="opacity-slider" />);
-
-jest.mock('../../modules/compare/selectors', () => ({
-  getCompareDates: jest.fn(),
-}));
-
-jest.mock('../../util/util', () => ({
-  events: {
-    trigger: jest.fn(),
+mock.module('react-dom/client', {
+  cache: true,
+  exports: {
+    createRoot: mock.fn(),
   },
-}));
+});
+mock.module('../../components/compare/opacity-slider', {
+  cache: true,
+  exports: { default: () => <div data-testid="opacity-slider" /> },
+});
+mock.module('../../modules/compare/selectors', {
+  cache: true,
+  exports: {
+    getCompareDates: mock.fn(),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    events: {
+      trigger: mock.fn(),
+    },
+  },
+});
+
+const { createRoot } = require('react-dom/client');
+const { default: Opacity } = require('./opacity');
+// Adjust the import path if necessary
+const { getCompareDates } = require('../../modules/compare/selectors');
+const util = require('../../util/util');
+const { COMPARE_MOVE_END } = require('../../util/constants');
 
 describe('Opacity Compare Class', () => {
   let mockMap;
@@ -28,82 +43,82 @@ describe('Opacity Compare Class', () => {
   let mockRoot;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useFakeTimers();
+    clearAllMocks();
+    useFakeTimers();
 
     // Setup DOM
     document.body.innerHTML = '<div id="wv-map"></div>';
 
     // Mock createRoot returns
     mockRoot = {
-      render: jest.fn(),
-      unmount: jest.fn(),
+      render: mock.fn(),
+      unmount: mock.fn(),
     };
-    createRoot.mockReturnValue(mockRoot);
+    createRoot.mock.mockImplementation(returns(mockRoot));
 
     // Mock Layers
-    mockFirstLayer = { setOpacity: jest.fn() };
-    mockSecondLayer = { setOpacity: jest.fn() };
+    mockFirstLayer = { setOpacity: mock.fn() };
+    mockSecondLayer = { setOpacity: mock.fn() };
 
     // Mock Map
     mockMap = {
-      getLayers: jest.fn(() => ({
-        getArray: jest.fn(() => [mockFirstLayer, mockSecondLayer]),
+      getLayers: mock.fn(() => ({
+        getArray: mock.fn(() => [mockFirstLayer, mockSecondLayer]),
       })),
     };
 
     // Mock Store
     mockStore = {
-      getState: jest.fn(() => ({})),
+      getState: mock.fn(() => ({})),
     };
 
     // Mock Selectors
-    getCompareDates.mockReturnValue({ dateA: '2023-01-01', dateB: '2023-01-02' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2023-01-01', dateB: '2023-01-02' }));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   it('initializes correctly and sets initial layer opacities', () => {
     const opacityInstance = new Opacity(mockMap, mockStore, {}, 75);
 
-    expect(createRoot).toHaveBeenCalledWith(opacityInstance.sliderCase);
-    expect(getCompareDates).toHaveBeenCalled();
-    expect(opacityInstance.dateA).toBe('2023-01-01');
-    expect(opacityInstance.dateB).toBe('2023-01-02');
+    assertCalledWith(createRoot, opacityInstance.sliderCase);
+    assert.ok(getCompareDates.mock.callCount() > 0);
+    assert.equal(opacityInstance.dateA, '2023-01-01');
+    assert.equal(opacityInstance.dateB, '2023-01-02');
 
     // oninput is called during create
-    expect(mockFirstLayer.setOpacity).toHaveBeenCalledWith(0.25); // 1 - 0.75
-    expect(mockSecondLayer.setOpacity).toHaveBeenCalledWith(0.75);
-    expect(util.events.trigger).toHaveBeenCalledWith(COMPARE_MOVE_END, 75);
+    assertCalledWith(mockFirstLayer.setOpacity, 0.25); // 1 - 0.75
+    assertCalledWith(mockSecondLayer.setOpacity, 0.75);
+    assertCalledWith(util.events.trigger, COMPARE_MOVE_END, 75);
   });
 
   it('uses default value if valueOverride is not provided', () => {
     // eslint-disable-next-line no-unused-vars
     const opacityInstance = new Opacity(mockMap, mockStore, {});
 
-    expect(mockFirstLayer.setOpacity).toHaveBeenCalledWith(0.5);
-    expect(mockSecondLayer.setOpacity).toHaveBeenCalledWith(0.5);
+    assertCalledWith(mockFirstLayer.setOpacity, 0.5);
+    assertCalledWith(mockSecondLayer.setOpacity, 0.5);
   });
 
   it('updates dates and re-renders on update()', () => {
     const opacityInstance = new Opacity(mockMap, mockStore, {}, 50);
 
-    getCompareDates.mockReturnValue({ dateA: '2023-02-01', dateB: '2023-02-02' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2023-02-01', dateB: '2023-02-02' }));
     opacityInstance.update(mockStore);
 
-    expect(opacityInstance.dateA).toBe('2023-02-01');
-    expect(opacityInstance.dateB).toBe('2023-02-02');
-    expect(mockRoot.render).toHaveBeenCalledTimes(2); // 1 for create, 1 for update
+    assert.equal(opacityInstance.dateA, '2023-02-01');
+    assert.equal(opacityInstance.dateB, '2023-02-02');
+    assert.equal(mockRoot.render.mock.callCount(), 2); // 1 for create, 1 for update
   });
 
   it('renders slider into the DOM map container', () => {
     const opacityInstance = new Opacity(mockMap, mockStore, {}, 50);
     const mapCase = document.getElementById('wv-map');
 
-    expect(mapCase.contains(opacityInstance.sliderCase)).toBe(true);
-    expect(mockRoot.render).toHaveBeenCalled();
+    assert.equal(mapCase.contains(opacityInstance.sliderCase), true);
+    assert.ok(mockRoot.render.mock.callCount() > 0);
   });
 
   it('adjusts opacities and triggers event on oninput()', () => {
@@ -111,32 +126,32 @@ describe('Opacity Compare Class', () => {
 
     opacityInstance.oninput(30);
 
-    expect(mockFirstLayer.setOpacity).toHaveBeenCalledWith(0.7); // 1 - 0.3
-    expect(mockSecondLayer.setOpacity).toHaveBeenCalledWith(0.3);
-    expect(util.events.trigger).toHaveBeenCalledWith(COMPARE_MOVE_END, 30);
+    assertCalledWith(mockFirstLayer.setOpacity, 0.7); // 1 - 0.3
+    assertCalledWith(mockSecondLayer.setOpacity, 0.3);
+    assertCalledWith(util.events.trigger, COMPARE_MOVE_END, 30);
   });
 
   it('destroys correctly and unmounts react root asynchronously', () => {
     const opacityInstance = new Opacity(mockMap, mockStore, {}, 50);
     const mapCase = document.getElementById('wv-map');
 
-    expect(mapCase.contains(opacityInstance.sliderCase)).toBe(true);
+    assert.equal(mapCase.contains(opacityInstance.sliderCase), true);
 
     opacityInstance.destroy();
 
     // Immediate state changes
-    expect(opacityInstance.isDestroyed).toBe(true);
-    expect(opacityInstance.root).toBeNull();
+    assert.equal(opacityInstance.isDestroyed, true);
+    assert.equal(opacityInstance.root, null);
 
     // Render should abort if destroyed
     opacityInstance.renderSlider([mockFirstLayer, mockSecondLayer]);
-    expect(mockRoot.render).toHaveBeenCalledTimes(1); // Only the initial render from constructor
+    assert.equal(mockRoot.render.mock.callCount(), 1); // Only the initial render from constructor
 
     // DOM and unmount handled in setTimeout
-    jest.runAllTimers();
+    mock.timers.runAll();
 
-    expect(mockRoot.unmount).toHaveBeenCalled();
-    expect(mapCase.contains(opacityInstance.sliderCase)).toBe(false);
+    assert.ok(mockRoot.unmount.mock.callCount() > 0);
+    assert.equal(mapCase.contains(opacityInstance.sliderCase), false);
   });
 
   it('prevents multiple destruction calls', () => {
@@ -145,7 +160,7 @@ describe('Opacity Compare Class', () => {
     opacityInstance.destroy();
     opacityInstance.destroy(); // Second call
 
-    jest.runAllTimers();
-    expect(mockRoot.unmount).toHaveBeenCalledTimes(1);
+    mock.timers.runAll();
+    assert.equal(mockRoot.unmount.mock.callCount(), 1);
   });
 });

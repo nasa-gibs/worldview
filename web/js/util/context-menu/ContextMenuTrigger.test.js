@@ -1,24 +1,34 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent, act } from '@testing-library/react';
-import ContextMenuTrigger from './ContextMenuTrigger'; // Update path as needed
-import { showMenu, hideMenu } from './actions';
-import { cssClasses } from './helpers';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-jest.mock('./actions', () => ({
-  showMenu: jest.fn(),
-  hideMenu: jest.fn(),
-}));
-
-jest.mock('./helpers', () => ({
-  callIfExists: jest.fn((fn, ...args) => fn && fn(...args)),
-  cssClasses: {
-    menuWrapper: 'react-contextmenu-wrapper',
+mock.module('./actions', {
+  cache: true,
+  exports: {
+    showMenu: mock.fn(),
+    hideMenu: mock.fn(),
   },
-}));
+});
+mock.module('./helpers', {
+  cache: true,
+  exports: {
+    callIfExists: mock.fn((fn, ...args) => fn && fn(...args)),
+    cssClasses: {
+      menuWrapper: 'react-contextmenu-wrapper',
+    },
+  },
+});
+
+const { default: ContextMenuTrigger } = require('./ContextMenuTrigger');
+// Update path as needed
+const { showMenu, hideMenu } = require('./actions');
+const { cssClasses } = require('./helpers');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -43,36 +53,36 @@ function rightClickEvent(overrides = {}) {
 // ---------------------------------------------------------------------------
 
 describe('ContextMenuTrigger rendering', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('renders a div wrapper by default', () => {
     const { container } = renderTrigger();
-    expect(container.firstChild.tagName).toBe('DIV');
+    assert.equal(container.firstChild.tagName, 'DIV');
   });
 
   it('renders a custom tag when renderTag is provided', () => {
     const { container } = renderTrigger({ renderTag: 'span' });
-    expect(container.firstChild.tagName).toBe('SPAN');
+    assert.equal(container.firstChild.tagName, 'SPAN');
   });
 
   it('applies the menuWrapper cssClass', () => {
     const { container } = renderTrigger();
-    expect(container.firstChild.className).toContain(cssClasses.menuWrapper);
+    assert.ok(container.firstChild.className.includes(cssClasses.menuWrapper));
   });
 
   it('applies additional className from attributes prop', () => {
     const { container } = renderTrigger({ attributes: { className: 'extra-class' } });
-    expect(container.firstChild.className).toContain('extra-class');
+    assert.ok(container.firstChild.className.includes('extra-class'));
   });
 
   it('renders children', () => {
     const { getByTestId } = renderTrigger();
-    expect(getByTestId('child')).toBeTruthy();
+    assert.ok(getByTestId('child'));
   });
 
   it('passes through additional attributes to the wrapper element', () => {
     const { container } = renderTrigger({ attributes: { 'data-custom': 'value' } });
-    expect(container.firstChild.getAttribute('data-custom')).toBe('value');
+    assert.equal(container.firstChild.getAttribute('data-custom'), 'value');
   });
 });
 
@@ -81,36 +91,36 @@ describe('ContextMenuTrigger rendering', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleContextMenu()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls showMenu on right-click (button 2)', () => {
     const { container } = renderTrigger();
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
-    expect(showMenu).toHaveBeenCalled();
+    assert.ok(showMenu.mock.callCount() > 0);
   });
 
   it('calls hideMenu before showMenu', () => {
     const callOrder = [];
-    hideMenu.mockImplementation(() => callOrder.push('hide'));
-    showMenu.mockImplementation(() => callOrder.push('show'));
+    hideMenu.mock.mockImplementation(() => callOrder.push('hide'));
+    showMenu.mock.mockImplementation(() => callOrder.push('show'));
 
     const { container } = renderTrigger();
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
 
-    expect(callOrder).toEqual(['hide', 'show']);
+    assert.deepEqual(callOrder, ['hide', 'show']);
   });
 
   it('does not call showMenu when mouseButton does not match', () => {
     const { container } = renderTrigger({ mouseButton: 0 });
     fireEvent.contextMenu(container.firstChild, rightClickEvent({ button: 2 }));
-    expect(showMenu).not.toHaveBeenCalled();
+    assert.equal(showMenu.mock.callCount(), 0);
   });
 
   it('calls the onContextMenu attribute callback', () => {
-    const onContextMenu = jest.fn();
+    const onContextMenu = mock.fn();
     const { container } = renderTrigger({ attributes: { onContextMenu } });
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
-    expect(onContextMenu).toHaveBeenCalled();
+    assert.ok(onContextMenu.mock.callCount() > 0);
   });
 });
 
@@ -119,67 +129,67 @@ describe('handleContextMenu()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleContextClick()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('does not call showMenu when disable is true', () => {
     const { container } = renderTrigger({ disable: true });
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
-    expect(showMenu).not.toHaveBeenCalled();
+    assert.equal(showMenu.mock.callCount(), 0);
   });
 
   it('does not call showMenu when disableIfShiftIsPressed and shiftKey is true', () => {
     const { container } = renderTrigger({ disableIfShiftIsPressed: true });
     fireEvent.contextMenu(container.firstChild, rightClickEvent({ shiftKey: true }));
-    expect(showMenu).not.toHaveBeenCalled();
+    assert.equal(showMenu.mock.callCount(), 0);
   });
 
   it('calls showMenu when disableIfShiftIsPressed but shiftKey is false', () => {
     const { container } = renderTrigger({ disableIfShiftIsPressed: true });
     fireEvent.contextMenu(container.firstChild, rightClickEvent({ shiftKey: false }));
-    expect(showMenu).toHaveBeenCalled();
+    assert.ok(showMenu.mock.callCount() > 0);
   });
 
   it('passes position x/y from clientX/clientY to showMenu', () => {
     const { container } = renderTrigger();
     fireEvent.contextMenu(container.firstChild, rightClickEvent({ clientX: 150, clientY: 250 }));
-    const config = showMenu.mock.calls[0][0];
-    expect(config.position.x).toBe(150);
-    expect(config.position.y).toBe(250);
+    const config = showMenu.mock.calls[0].arguments[0];
+    assert.equal(config.position.x, 150);
+    assert.equal(config.position.y, 250);
   });
 
   it('subtracts posX and posY offsets from position', () => {
     const { container } = renderTrigger({ posX: 10, posY: 20 });
     fireEvent.contextMenu(container.firstChild, rightClickEvent({ clientX: 150, clientY: 250 }));
-    const config = showMenu.mock.calls[0][0];
-    expect(config.position.x).toBe(140);
-    expect(config.position.y).toBe(230);
+    const config = showMenu.mock.calls[0].arguments[0];
+    assert.equal(config.position.x, 140);
+    assert.equal(config.position.y, 230);
   });
 
   it('passes the menu id to showMenu', () => {
     const { container } = renderTrigger();
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
-    const config = showMenu.mock.calls[0][0];
-    expect(config.id).toBe(MENU_ID);
+    const config = showMenu.mock.calls[0].arguments[0];
+    assert.equal(config.id, MENU_ID);
   });
 
   it('includes data from collect function in showMenu config', () => {
-    const collect = jest.fn(() => ({ customKey: 'customValue' }));
+    const collect = mock.fn(() => ({ customKey: 'customValue' }));
     const { container } = renderTrigger({ collect });
     fireEvent.contextMenu(container.firstChild, rightClickEvent());
-    const config = showMenu.mock.calls[0][0];
-    expect(config.data.customKey).toBe('customValue');
+    const config = showMenu.mock.calls[0].arguments[0];
+    assert.equal(config.data.customKey, 'customValue');
   });
 
   it('handles a Promise returned from collect', async () => {
-    const collect = jest.fn(() => Promise.resolve({ asyncKey: 'asyncValue' }));
+    const collect = mock.fn(() => Promise.resolve({ asyncKey: 'asyncValue' }));
     const { container } = renderTrigger({ collect });
 
     await act(async () => {
       fireEvent.contextMenu(container.firstChild, rightClickEvent());
     });
 
-    const config = showMenu.mock.calls[0][0];
-    expect(config.data.asyncKey).toBe('asyncValue');
+    const config = showMenu.mock.calls[0].arguments[0];
+    assert.equal(config.data.asyncKey, 'asyncValue');
   });
 });
 
@@ -188,25 +198,25 @@ describe('handleContextClick()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleMouseClick()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls showMenu when mouseButton is 0 and left click occurs', () => {
     const { container } = renderTrigger({ mouseButton: 0 });
     fireEvent.click(container.firstChild, { button: 0, clientX: 100, clientY: 200 });
-    expect(showMenu).toHaveBeenCalled();
+    assert.ok(showMenu.mock.callCount() > 0);
   });
 
   it('does not call showMenu when button does not match mouseButton', () => {
     const { container } = renderTrigger({ mouseButton: 0 });
     fireEvent.click(container.firstChild, { button: 2 });
-    expect(showMenu).not.toHaveBeenCalled();
+    assert.equal(showMenu.mock.callCount(), 0);
   });
 
   it('calls the onClick attribute callback', () => {
-    const onClick = jest.fn();
+    const onClick = mock.fn();
     const { container } = renderTrigger({ mouseButton: 0, attributes: { onClick } });
     fireEvent.click(container.firstChild, { button: 0, clientX: 100, clientY: 200 });
-    expect(onClick).toHaveBeenCalled();
+    assert.ok(onClick.mock.callCount() > 0);
   });
 });
 
@@ -215,103 +225,103 @@ describe('handleMouseClick()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleMouseDown()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('calls the onMouseDown attribute callback', () => {
-    const onMouseDown = jest.fn();
+    const onMouseDown = mock.fn();
     const { container } = renderTrigger({ attributes: { onMouseDown } });
     fireEvent.mouseDown(container.firstChild, { button: 0 });
-    expect(onMouseDown).toHaveBeenCalled();
+    assert.ok(onMouseDown.mock.callCount() > 0);
   });
 
   it('triggers context click after holdToDisplay timeout on left click', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: 500 });
 
     fireEvent.mouseDown(container.firstChild, {
       button: 0,
       clientX: 100,
       clientY: 200,
-      persist: jest.fn(),
-      stopPropagation: jest.fn(),
+      persist: mock.fn(),
+      stopPropagation: mock.fn(),
     });
 
-    act(() => jest.advanceTimersByTime(500));
+    act(() => mock.timers.tick(500));
 
-    expect(showMenu).toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.ok(showMenu.mock.callCount() > 0);
+    mock.timers.reset();
   });
 
   it('does not trigger hold timeout when holdToDisplay is -1', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: -1 });
 
     fireEvent.mouseDown(container.firstChild, { button: 0 });
 
-    act(() => jest.advanceTimersByTime(2000));
+    act(() => mock.timers.tick(2000));
 
-    expect(showMenu).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.equal(showMenu.mock.callCount(), 0);
+    mock.timers.reset();
   });
 });
 
 describe('handleMouseUp()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('cancels the hold timeout on mouse up', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: 500 });
 
     fireEvent.mouseDown(container.firstChild, {
       button: 0,
       clientX: 100,
       clientY: 200,
-      persist: jest.fn(),
-      stopPropagation: jest.fn(),
+      persist: mock.fn(),
+      stopPropagation: mock.fn(),
     });
 
     fireEvent.mouseUp(container.firstChild, { button: 0 });
-    act(() => jest.advanceTimersByTime(500));
+    act(() => mock.timers.tick(500));
 
-    expect(showMenu).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.equal(showMenu.mock.callCount(), 0);
+    mock.timers.reset();
   });
 
   it('calls the onMouseUp attribute callback', () => {
-    const onMouseUp = jest.fn();
+    const onMouseUp = mock.fn();
     const { container } = renderTrigger({ attributes: { onMouseUp } });
     fireEvent.mouseUp(container.firstChild, { button: 0 });
-    expect(onMouseUp).toHaveBeenCalled();
+    assert.ok(onMouseUp.mock.callCount() > 0);
   });
 });
 
 describe('handleMouseOut()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('cancels the hold timeout on mouse out', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: 500 });
 
     fireEvent.mouseDown(container.firstChild, {
       button: 0,
       clientX: 100,
       clientY: 200,
-      persist: jest.fn(),
-      stopPropagation: jest.fn(),
+      persist: mock.fn(),
+      stopPropagation: mock.fn(),
     });
 
     fireEvent.mouseOut(container.firstChild, { button: 0 });
-    act(() => jest.advanceTimersByTime(500));
+    act(() => mock.timers.tick(500));
 
-    expect(showMenu).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.equal(showMenu.mock.callCount(), 0);
+    mock.timers.reset();
   });
 
   it('calls the onMouseOut attribute callback', () => {
-    const onMouseOut = jest.fn();
+    const onMouseOut = mock.fn();
     const { container } = renderTrigger({ attributes: { onMouseOut } });
     fireEvent.mouseOut(container.firstChild, { button: 0 });
-    expect(onMouseOut).toHaveBeenCalled();
+    assert.ok(onMouseOut.mock.callCount() > 0);
   });
 });
 
@@ -320,70 +330,70 @@ describe('handleMouseOut()', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleTouchstart()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('triggers context click after holdToDisplay timeout on touch', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: 500 });
 
     fireEvent.touchStart(container.firstChild, {
       touches: [{ pageX: 100, pageY: 200 }],
-      persist: jest.fn(),
-      stopPropagation: jest.fn(),
+      persist: mock.fn(),
+      stopPropagation: mock.fn(),
     });
 
-    act(() => jest.advanceTimersByTime(500));
+    act(() => mock.timers.tick(500));
 
-    expect(showMenu).toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.ok(showMenu.mock.callCount() > 0);
+    mock.timers.reset();
   });
 
   it('does not trigger when holdToDisplay is -1', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: -1 });
 
     fireEvent.touchStart(container.firstChild, {
       touches: [{ pageX: 100, pageY: 200 }],
     });
 
-    act(() => jest.advanceTimersByTime(2000));
+    act(() => mock.timers.tick(2000));
 
-    expect(showMenu).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.equal(showMenu.mock.callCount(), 0);
+    mock.timers.reset();
   });
 
   it('calls the onTouchStart attribute callback', () => {
-    const onTouchStart = jest.fn();
+    const onTouchStart = mock.fn();
     const { container } = renderTrigger({ attributes: { onTouchStart } });
     fireEvent.touchStart(container.firstChild);
-    expect(onTouchStart).toHaveBeenCalled();
+    assert.ok(onTouchStart.mock.callCount() > 0);
   });
 });
 
 describe('handleTouchEnd()', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   it('cancels the touch hold timeout on touch end', () => {
-    jest.useFakeTimers();
+    useFakeTimers();
     const { container } = renderTrigger({ holdToDisplay: 500 });
 
     fireEvent.touchStart(container.firstChild, {
       touches: [{ pageX: 100, pageY: 200 }],
-      persist: jest.fn(),
-      stopPropagation: jest.fn(),
+      persist: mock.fn(),
+      stopPropagation: mock.fn(),
     });
 
     fireEvent.touchEnd(container.firstChild);
-    act(() => jest.advanceTimersByTime(500));
+    act(() => mock.timers.tick(500));
 
-    expect(showMenu).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    assert.equal(showMenu.mock.callCount(), 0);
+    mock.timers.reset();
   });
 
   it('calls the onTouchEnd attribute callback', () => {
-    const onTouchEnd = jest.fn();
+    const onTouchEnd = mock.fn();
     const { container } = renderTrigger({ attributes: { onTouchEnd } });
     fireEvent.touchEnd(container.firstChild);
-    expect(onTouchEnd).toHaveBeenCalled();
+    assert.ok(onTouchEnd.mock.callCount() > 0);
   });
 });

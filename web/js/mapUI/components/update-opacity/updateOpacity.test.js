@@ -1,14 +1,25 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 import { render } from '@testing-library/react';
-import * as layerConstants from '../../../modules/layers/constants';
-import { getActiveLayers } from '../../../modules/layers/selectors';
 
-jest.mock('react-redux', () => ({
-  ...jest.requireActual('react-redux'),
-  connect: () => (Component) => Component,
-}));
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: {
+      ...require('react-redux'),
+      connect: () => (Component) => Component,
+    },
+  },
+});
 
-jest.mock('../../../modules/layers/selectors');
+// Stand-in for Jest's automock of this module.
+mock.module('../../../modules/layers/selectors', { cache: true, exports: { getActiveLayers: mock.fn() } });
+
+const layerConstants = require('../../../modules/layers/constants');
+const { getActiveLayers } = require('../../../modules/layers/selectors');
 
 const UpdateOpacity = require('./updateOpacity').default;
 
@@ -25,10 +36,10 @@ const buildProps = (overrides = {}) => ({
   activeLayers: [{ id: 'layer-1', type: 'tile' }],
   activeString: 'active',
   compare: {},
-  findLayer: jest.fn(),
+  findLayer: mock.fn(),
   isCompareActive: false,
   ui: buildUiSelected(),
-  updateLayerVisibilities: jest.fn(),
+  updateLayerVisibilities: mock.fn(),
   ...overrides,
 });
 
@@ -36,15 +47,15 @@ const renderComponent = (props) => render(<UpdateOpacity {...props} />);
 
 describe('UpdateOpacity', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    getActiveLayers.mockReturnValue([]);
+    clearAllMocks();
+    getActiveLayers.mock.mockImplementation(returns([]));
   });
 
   describe('renders null', () => {
     it('returns null from render', () => {
       const props = buildProps();
       const { container } = renderComponent(props);
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -52,7 +63,7 @@ describe('UpdateOpacity', () => {
     it('does not call updateLayerVisibilities for an unrelated action type', () => {
       const props = buildProps({ action: { type: 'SOME_OTHER_ACTION' } });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).not.toHaveBeenCalled();
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 0);
     });
   });
 
@@ -63,49 +74,49 @@ describe('UpdateOpacity', () => {
         action: { type: layerConstants.UPDATE_OPACITY, id: 'missing-layer', opacity: 0.5 },
       });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
-      expect(props.findLayer).not.toHaveBeenCalled();
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
+      assert.equal(props.findLayer.mock.callCount(), 0);
     });
   });
 
   describe('updateOpacity — non-granule layer', () => {
     it('calls setOpacity on the layerGroup', () => {
-      const layerGroup = { setOpacity: jest.fn() };
-      const findLayer = jest.fn().mockReturnValue(layerGroup);
+      const layerGroup = { setOpacity: mock.fn() };
+      const findLayer = mock.fn(returns(layerGroup));
       const props = buildProps({ findLayer });
       renderComponent(props);
-      expect(findLayer).toHaveBeenCalledWith({ id: 'layer-1', type: 'tile' }, 'active');
-      expect(layerGroup.setOpacity).toHaveBeenCalledWith(0.5);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assertCalledWith(findLayer, { id: 'layer-1', type: 'tile' }, 'active');
+      assertCalledWith(layerGroup.setOpacity, 0.5);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('also calls setOpacity on each sublayer when getLayersArray is available', () => {
-      const sublayer1 = { setOpacity: jest.fn() };
-      const sublayer2 = { setOpacity: jest.fn() };
+      const sublayer1 = { setOpacity: mock.fn() };
+      const sublayer2 = { setOpacity: mock.fn() };
       const layerGroup = {
-        setOpacity: jest.fn(),
-        getLayersArray: jest.fn().mockReturnValue([sublayer1, sublayer2]),
+        setOpacity: mock.fn(),
+        getLayersArray: mock.fn(returns([sublayer1, sublayer2])),
       };
-      const findLayer = jest.fn().mockReturnValue(layerGroup);
+      const findLayer = mock.fn(returns(layerGroup));
       const props = buildProps({ findLayer });
       renderComponent(props);
-      expect(sublayer1.setOpacity).toHaveBeenCalledWith(0.5);
-      expect(sublayer2.setOpacity).toHaveBeenCalledWith(0.5);
+      assertCalledWith(sublayer1.setOpacity, 0.5);
+      assertCalledWith(sublayer2.setOpacity, 0.5);
     });
 
     it('calls updateLayerVisibilities and returns early when findLayer returns null', () => {
-      const findLayer = jest.fn().mockReturnValue(null);
+      const findLayer = mock.fn(() => null);
       const props = buildProps({ findLayer });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('calls updateLayerVisibilities and returns early when layerGroup has no setOpacity', () => {
       const layerGroup = {};
-      const findLayer = jest.fn().mockReturnValue(layerGroup);
+      const findLayer = mock.fn(returns(layerGroup));
       const props = buildProps({ findLayer });
       renderComponent(props);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
   });
 
@@ -115,7 +126,7 @@ describe('UpdateOpacity', () => {
       const granuleLayer = {
         className_: 'ol-layer',
         wv: { id: 'granule-1', group: 'active' },
-        setOpacity: jest.fn(),
+        setOpacity: mock.fn(),
       };
       const ui = buildUiSelected([granuleLayer]);
       const props = buildProps({
@@ -127,8 +138,8 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(granuleLayer.setOpacity).toHaveBeenCalledWith(0.7);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assertCalledWith(granuleLayer.setOpacity, 0.7);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('does not call setOpacity when the group does not match', () => {
@@ -136,7 +147,7 @@ describe('UpdateOpacity', () => {
       const granuleLayer = {
         className_: 'ol-layer',
         wv: { id: 'granule-1', group: 'activeB' },
-        setOpacity: jest.fn(),
+        setOpacity: mock.fn(),
       };
       const ui = buildUiSelected([granuleLayer]);
       const props = buildProps({
@@ -147,7 +158,7 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(granuleLayer.setOpacity).not.toHaveBeenCalled();
+      assert.equal(granuleLayer.setOpacity.mock.callCount(), 0);
     });
 
     it('does not call setOpacity when the id does not match', () => {
@@ -155,7 +166,7 @@ describe('UpdateOpacity', () => {
       const granuleLayer = {
         className_: 'ol-layer',
         wv: { id: 'different-id', group: 'active' },
-        setOpacity: jest.fn(),
+        setOpacity: mock.fn(),
       };
       const ui = buildUiSelected([granuleLayer]);
       const props = buildProps({
@@ -166,7 +177,7 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(granuleLayer.setOpacity).not.toHaveBeenCalled();
+      assert.equal(granuleLayer.setOpacity.mock.callCount(), 0);
     });
 
     it('skips layers that are not ol-layer class', () => {
@@ -174,7 +185,7 @@ describe('UpdateOpacity', () => {
       const nonOlLayer = {
         className_: 'other-class',
         wv: { id: 'granule-1', group: 'active' },
-        setOpacity: jest.fn(),
+        setOpacity: mock.fn(),
       };
       const ui = buildUiSelected([nonOlLayer]);
       const props = buildProps({
@@ -185,7 +196,7 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(nonOlLayer.setOpacity).not.toHaveBeenCalled();
+      assert.equal(nonOlLayer.setOpacity.mock.callCount(), 0);
     });
   });
 
@@ -194,7 +205,7 @@ describe('UpdateOpacity', () => {
       compareLayerGroupId,
       tileLayerId,
       tileLayerGroup,
-      compareSetOpacity = jest.fn(),
+      compareSetOpacity = mock.fn(),
     }) => {
       const tileLayer = [{ wv: { id: tileLayerId, group: tileLayerGroup } }];
       const compareLayerGroup = {
@@ -210,7 +221,7 @@ describe('UpdateOpacity', () => {
     };
 
     it('calls setOpacity on compareLayerGroup when tileLayer id and group match', () => {
-      const compareSetOpacity = jest.fn();
+      const compareSetOpacity = mock.fn();
       const { olLayer } = buildCompareGranuleLayer({
         compareLayerGroupId: 'granule-1',
         tileLayerId: 'granule-1',
@@ -228,12 +239,12 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(compareSetOpacity).toHaveBeenCalledWith(0.4);
-      expect(props.updateLayerVisibilities).toHaveBeenCalledTimes(1);
+      assertCalledWith(compareSetOpacity, 0.4);
+      assert.equal(props.updateLayerVisibilities.mock.callCount(), 1);
     });
 
     it('does not call setOpacity when compareLayerGroup id does not match the target id', () => {
-      const compareSetOpacity = jest.fn();
+      const compareSetOpacity = mock.fn();
       const { olLayer } = buildCompareGranuleLayer({
         compareLayerGroupId: 'different-granule',
         tileLayerId: 'granule-1',
@@ -251,11 +262,11 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(compareSetOpacity).not.toHaveBeenCalled();
+      assert.equal(compareSetOpacity.mock.callCount(), 0);
     });
 
     it('does not call setOpacity when tileLayer group does not match activeString', () => {
-      const compareSetOpacity = jest.fn();
+      const compareSetOpacity = mock.fn();
       const { olLayer } = buildCompareGranuleLayer({
         compareLayerGroupId: 'granule-1',
         tileLayerId: 'granule-1',
@@ -273,11 +284,11 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(compareSetOpacity).not.toHaveBeenCalled();
+      assert.equal(compareSetOpacity.mock.callCount(), 0);
     });
 
     it('does not call setOpacity when tileLayer id does not match', () => {
-      const compareSetOpacity = jest.fn();
+      const compareSetOpacity = mock.fn();
       const { olLayer } = buildCompareGranuleLayer({
         compareLayerGroupId: 'granule-1',
         tileLayerId: 'different-tile-id',
@@ -295,15 +306,15 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(compareSetOpacity).not.toHaveBeenCalled();
+      assert.equal(compareSetOpacity.mock.callCount(), 0);
     });
 
     it('skips compare path when compareArg is falsy even if isCompareActive is true', () => {
-      const compareSetOpacity = jest.fn();
+      const compareSetOpacity = mock.fn();
       const granuleLayer = {
         className_: 'ol-layer',
         wv: { id: 'granule-1', group: 'active' },
-        setOpacity: jest.fn(),
+        setOpacity: mock.fn(),
       };
       const ui = buildUiSelected([granuleLayer]);
       const props = buildProps({
@@ -315,8 +326,8 @@ describe('UpdateOpacity', () => {
         ui,
       });
       renderComponent(props);
-      expect(compareSetOpacity).not.toHaveBeenCalled();
-      expect(granuleLayer.setOpacity).toHaveBeenCalledWith(0.3);
+      assert.equal(compareSetOpacity.mock.callCount(), 0);
+      assertCalledWith(granuleLayer.setOpacity, 0.3);
     });
   });
 });

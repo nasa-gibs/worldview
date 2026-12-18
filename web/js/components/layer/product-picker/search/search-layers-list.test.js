@@ -1,41 +1,68 @@
-/* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import { render, act, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import SearchLayerList from './search-layers-list';
-import {
-  selectLayer as selectLayerAction,
-  clearSingleRecentLayer as clearSingleRecentLayerAction,
-} from '../../../../modules/product-picker/actions';
 
-jest.mock('@elastic/react-search-ui', () => ({
-  withSearch: () => (Component) => Component,
-}));
+mock.module('@elastic/react-search-ui', {
+  cache: true,
+  exports: {
+    withSearch: () => (Component) => Component,
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <span data-testid="fa-icon" />,
+  },
+});
+mock.module('./search-layer-row', {
+  cache: true,
+  exports: {
+    default: ({ layer }) => (
+      <div data-testid={`row-${layer.id}`} />
+    ),
+  },
+});
+mock.module('../browse/recent-layers-info', {
+  cache: true,
+  exports: {
+    default: () => (
+      <div data-testid="recent-layers-info" />
+    ),
+  },
+});
+mock.module('../../../util/swipe-to-delete', {
+  cache: true,
+  exports: {
+    default: ({ children, onDelete }) => (
+      <div data-testid="swipe-delete" onClick={onDelete}>{children}</div>
+    ),
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    selectLayer: mock.fn(() => ({ type: 'SELECT_LAYER' })),
+    clearSingleRecentLayer: mock.fn(() => ({ type: 'CLEAR_RECENT' })),
+  },
+});
+mock.module('react-infinite-scroller', {
+  cache: true,
+  exports: {
+    default: ({ children }) => (
+      <div data-testid="infinite-scroll">{children}</div>
+    ),
+  },
+});
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <span data-testid="fa-icon" />,
-}));
-
-jest.mock('./search-layer-row', () => ({ layer }) => (
-  <div data-testid={`row-${layer.id}`} />
-));
-
-jest.mock('../browse/recent-layers-info', () => () => (
-  <div data-testid="recent-layers-info" />
-));
-
-jest.mock('../../../util/swipe-to-delete', () => ({ children, onDelete }) => (
-  <div data-testid="swipe-delete" onClick={onDelete}>{children}</div>
-));
-
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  selectLayer: jest.fn(() => ({ type: 'SELECT_LAYER' })),
-  clearSingleRecentLayer: jest.fn(() => ({ type: 'CLEAR_RECENT' })),
-}));
-
-jest.mock('react-infinite-scroller', () => ({ children }) => (
-  <div data-testid="infinite-scroll">{children}</div>
-));
+const { default: SearchLayerList } = require('./search-layers-list');
+const {
+  selectLayer: selectLayerAction,
+  clearSingleRecentLayer: clearSingleRecentLayerAction,
+} = require('../../../../modules/product-picker/actions');
 
 const mockConfigureStore = configureStore([]);
 
@@ -65,7 +92,7 @@ function renderComponent(ownProps = {}, stateOverrides = {}) {
     },
   };
   const store = mockConfigureStore(state);
-  store.dispatch = jest.fn();
+  store.dispatch = mock.fn();
 
   const { results = [], selectedLayer, isMobile, recentLayerMode } = ownProps;
 
@@ -93,7 +120,7 @@ function renderComponent(ownProps = {}, stateOverrides = {}) {
 
 describe('SearchLayerList', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   // ─── renderNoResults ──────────────────────────────────────────────────────
@@ -101,18 +128,18 @@ describe('SearchLayerList', () => {
   describe('renderNoResults — non-recentLayerMode', () => {
     it('shows the no-results div with "No layers found!" when results are empty', () => {
       const { container, getByText } = renderComponent({ results: [] });
-      expect(container.querySelector('.no-results')).toBeTruthy();
-      expect(getByText(/No layers found!/)).toBeTruthy();
+      assert.ok(container.querySelector('.no-results'));
+      assert.ok(getByText(/No layers found!/));
     });
 
     it('renders the FontAwesome icon in the no-results view', () => {
       const { getByTestId } = renderComponent({ results: [] });
-      expect(getByTestId('fa-icon')).toBeTruthy();
+      assert.ok(getByTestId('fa-icon'));
     });
 
     it('does not render InfiniteScroll when there are no results', () => {
       const { queryByTestId } = renderComponent({ results: [] });
-      expect(queryByTestId('infinite-scroll')).toBeNull();
+      assert.equal(queryByTestId('infinite-scroll'), null);
     });
   });
 
@@ -122,7 +149,7 @@ describe('SearchLayerList', () => {
         { results: [] },
         { productPicker: { selectedLayer: null, categoryType: 'recent' } },
       );
-      expect(getByTestId('recent-layers-info')).toBeTruthy();
+      assert.ok(getByTestId('recent-layers-info'));
     });
 
     it('does not show the no-results div in recentLayerMode', () => {
@@ -130,7 +157,7 @@ describe('SearchLayerList', () => {
         { results: [] },
         { productPicker: { selectedLayer: null, categoryType: 'recent' } },
       );
-      expect(container.querySelector('.no-results')).toBeNull();
+      assert.equal(container.querySelector('.no-results'), null);
     });
   });
 
@@ -140,14 +167,14 @@ describe('SearchLayerList', () => {
     it('renders InfiniteScroll when results are present', () => {
       const results = [{ id: 'layer1' }, { id: 'layer2' }];
       const { getByTestId } = renderComponent({ results });
-      expect(getByTestId('infinite-scroll')).toBeTruthy();
+      assert.ok(getByTestId('infinite-scroll'));
     });
 
     it('renders a SearchLayerRow for each visible item on desktop (non-recentLayerMode)', () => {
       const results = [{ id: 'layer1' }, { id: 'layer2' }];
       const { getByTestId } = renderComponent({ results });
-      expect(getByTestId('row-layer1')).toBeTruthy();
-      expect(getByTestId('row-layer2')).toBeTruthy();
+      assert.ok(getByTestId('row-layer1'));
+      assert.ok(getByTestId('row-layer2'));
     });
 
     it('does not render SwipeToDelete on desktop regardless of recentLayerMode', () => {
@@ -156,7 +183,7 @@ describe('SearchLayerList', () => {
         { results },
         { productPicker: { selectedLayer: null, categoryType: 'recent' } },
       );
-      expect(queryByTestId('swipe-delete')).toBeNull();
+      assert.equal(queryByTestId('swipe-delete'), null);
     });
   });
 
@@ -172,8 +199,8 @@ describe('SearchLayerList', () => {
           screenSize: { isMobileDevice: true },
         },
       );
-      expect(getByTestId('swipe-delete')).toBeTruthy();
-      expect(getByTestId('row-layer1')).toBeTruthy();
+      assert.ok(getByTestId('swipe-delete'));
+      assert.ok(getByTestId('row-layer1'));
     });
 
     it('dispatches clearSingleRecentLayer when SwipeToDelete onDelete fires', () => {
@@ -186,8 +213,8 @@ describe('SearchLayerList', () => {
         },
       );
       fireEvent.click(getByTestId('swipe-delete'));
-      expect(clearSingleRecentLayerAction).toHaveBeenCalledWith(layer);
-      expect(store.dispatch).toHaveBeenCalledWith({ type: 'CLEAR_RECENT' });
+      assertCalledWith(clearSingleRecentLayerAction, layer);
+      assertCalledWith(store.dispatch, { type: 'CLEAR_RECENT' });
     });
   });
 
@@ -198,13 +225,13 @@ describe('SearchLayerList', () => {
       const results = Array.from({ length: 60 }, (_, i) => ({ id: `layer${i}` }));
       const { getAllByTestId } = renderComponent({ results });
       const rows = getAllByTestId(/^row-layer/);
-      expect(rows).toHaveLength(50);
+      assert.equal(rows.length, 50);
     });
 
     it('sets hasMoreItems=false when all results fit within the first 50', () => {
       const results = Array.from({ length: 10 }, (_, i) => ({ id: `layer${i}` }));
       const { getAllByTestId } = renderComponent({ results });
-      expect(getAllByTestId(/^row-layer/)).toHaveLength(10);
+      assert.equal(getAllByTestId(/^row-layer/).length, 10);
     });
   });
 
@@ -218,14 +245,14 @@ describe('SearchLayerList', () => {
         { results: [{ id: 'other-layer' }], selectedLayer },
         { productPicker: { selectedLayer, categoryType: 'search' } },
       );
-      expect(selectLayerAction).toHaveBeenCalledWith(null);
+      assertCalledWith(selectLayerAction, null);
     });
 
     it('calls selectLayer(layer) when no selectedLayer and result is available', () => {
       // componentDidUpdate auto-selects first result when firstLoadAutoSelect is false
       const layer = { id: 'layer1' };
       renderComponent({ results: [layer] });
-      expect(selectLayerAction).toHaveBeenCalledWith(layer);
+      assertCalledWith(selectLayerAction, layer);
     });
 
     it('does NOT re-call selectLayer when layer already selected and has metadata', () => {
@@ -235,7 +262,7 @@ describe('SearchLayerList', () => {
         { productPicker: { selectedLayer: layer, categoryType: 'search' } },
       );
       // selectedLayer in results and has metadata → no re-select
-      expect(selectLayerAction).not.toHaveBeenCalled();
+      assert.equal(selectLayerAction.mock.callCount(), 0);
     });
   });
 
@@ -250,7 +277,7 @@ describe('SearchLayerList', () => {
         { results: [layer], selectedLayer: layer },
         { productPicker: { selectedLayer: layer, categoryType: 'search' } },
       );
-      expect(selectLayerAction).not.toHaveBeenCalled();
+      assert.equal(selectLayerAction.mock.callCount(), 0);
     });
   });
 
@@ -260,12 +287,12 @@ describe('SearchLayerList', () => {
     it('auto-selects the first result when no selectedLayer and results are present', () => {
       const layer = { id: 'layer1' };
       renderComponent({ results: [layer] });
-      expect(selectLayerAction).toHaveBeenCalledWith(layer);
+      assertCalledWith(selectLayerAction, layer);
     });
 
     it('does not auto-select when results array is empty', () => {
       renderComponent({ results: [] });
-      expect(selectLayerAction).not.toHaveBeenCalled();
+      assert.equal(selectLayerAction.mock.callCount(), 0);
     });
   });
 });

@@ -1,26 +1,29 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 import onClickFeedback from './util';
 
 describe('onClickFeedback', () => {
   it('should call feedback.init and feedback.showForm if not initiated and feedback is defined', () => {
     window.feedback = {
-      init: jest.fn(),
-      showForm: jest.fn(),
+      init: mock.fn(),
+      showForm: mock.fn(),
     };
     onClickFeedback(false, false);
-    expect(window.feedback.init).toHaveBeenCalledWith({
+    assertCalledWith(window.feedback.init, {
       showIcon: false,
     });
-    expect(window.feedback.showForm).toHaveBeenCalled();
+    assert.ok(window.feedback.showForm.mock.callCount() > 0);
   });
 
   it('should call feedback.showForm if already initiated and feedback is defined', () => {
     window.feedback = {
-      init: jest.fn(),
-      showForm: jest.fn(),
+      init: mock.fn(),
+      showForm: mock.fn(),
     };
     onClickFeedback(true, false);
-    expect(window.feedback.init).not.toHaveBeenCalled();
-    expect(window.feedback.showForm).toHaveBeenCalled();
+    assert.equal(window.feedback.init.mock.callCount(), 0);
+    assert.ok(window.feedback.showForm.mock.callCount() > 0);
   });
 
   it('should not call feedback methods if feedback is not defined', () => {

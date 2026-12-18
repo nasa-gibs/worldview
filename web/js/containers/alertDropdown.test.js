@@ -1,23 +1,33 @@
 /* eslint-disable react/prop-types */
-
+import { describe, it, beforeEach, mock } from 'node:test';
+import { assertHasAttribute, assertInDocument, assertNotHasAttribute } from '#test/dom';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 let mockState;
-jest.mock('react-redux', () => ({
-  useSelector: (selector) => selector(mockState),
-}));
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: (props) => <i data-testid="fa-icon" data-icon={String(props.icon)} />,
-}));
-
-jest.mock('./alerts', () => () => (
-  <>
-    <div data-testid="alerts" />
-    <div data-testid="alerts-2" />
-  </>
-));
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    useSelector: (selector) => selector(mockState),
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: (props) => <i data-testid="fa-icon" data-icon={String(props.icon)} />,
+  },
+});
+mock.module('./alerts', {
+  cache: true,
+  exports: {
+    default: () => (
+      <>
+        <div data-testid="alerts" />
+        <div data-testid="alerts-2" />
+      </>
+    ),
+  },
+});
 
 const AlertDropdown = require('./alertDropdown').default;
 
@@ -35,48 +45,48 @@ describe('AlertDropdown', () => {
   it('renders the dropdown wrapper visible by default', () => {
     const { container } = render(<AlertDropdown isTourActive={false} />);
     const wrapper = container.querySelector('.wv-alert-dropdown');
-    expect(wrapper).toBeInTheDocument();
-    expect(wrapper).not.toHaveAttribute('hidden');
+    assertInDocument(wrapper);
+    assertNotHasAttribute(wrapper, 'hidden');
   });
 
   it('does not hide the wrapper when distraction free mode is active', () => {
     mockState = makeState({ ui: { isDistractionFreeModeActive: true } });
     const { container } = render(<AlertDropdown isTourActive={false} />);
-    expect(container.querySelector('.wv-alert-dropdown')).not.toHaveAttribute('hidden');
+    assertNotHasAttribute(container.querySelector('.wv-alert-dropdown'), 'hidden');
   });
 
   it('does not hide the wrapper when the tour is active', () => {
     const { container } = render(<AlertDropdown isTourActive />);
-    expect(container.querySelector('.wv-alert-dropdown')).not.toHaveAttribute('hidden');
+    assertNotHasAttribute(container.querySelector('.wv-alert-dropdown'), 'hidden');
   });
 
   it('does not hide the wrapper on mobile devices', () => {
     mockState = makeState({ screenSize: { isMobileDevice: true } });
     const { container } = render(<AlertDropdown isTourActive={false} />);
-    expect(container.querySelector('.wv-alert-dropdown')).not.toHaveAttribute('hidden');
+    assertNotHasAttribute(container.querySelector('.wv-alert-dropdown'), 'hidden');
   });
 
   it('renders Alerts inside the alert container', () => {
     const { getByTestId } = render(<AlertDropdown isTourActive={false} />);
-    expect(getByTestId('alerts')).toBeInTheDocument();
+    assertInDocument(getByTestId('alerts'));
   });
 
   it('toggles the dropdown open and closed via the button', () => {
     const { container } = render(<AlertDropdown isTourActive={false} />);
     const button = container.querySelector('button');
-    expect(container.querySelector('.wv-alert-footer')).toHaveAttribute('hidden');
+    assertHasAttribute(container.querySelector('.wv-alert-footer'), 'hidden');
     fireEvent.click(button);
     // with two children in the container, footer shows when open
-    expect(container.querySelector('.wv-alert-footer')).not.toHaveAttribute('hidden');
+    assertNotHasAttribute(container.querySelector('.wv-alert-footer'), 'hidden');
     fireEvent.click(button);
-    expect(container.querySelector('.wv-alert-footer')).toHaveAttribute('hidden');
+    assertHasAttribute(container.querySelector('.wv-alert-footer'), 'hidden');
   });
 
   it('shows the alert container when the dropdown is open', () => {
     const { container } = render(<AlertDropdown isTourActive={false} />);
     const button = container.querySelector('button');
-    expect(container.querySelector('#wv-alert-container')).toHaveAttribute('hidden');
+    assertHasAttribute(container.querySelector('#wv-alert-container'), 'hidden');
     fireEvent.click(button);
-    expect(container.querySelector('#wv-alert-container')).not.toHaveAttribute('hidden');
+    assertNotHasAttribute(container.querySelector('#wv-alert-container'), 'hidden');
   });
 });

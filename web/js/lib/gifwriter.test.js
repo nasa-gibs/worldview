@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import gifWriter from './gifwriter';
 import { ReadableStream } from 'stream/web'
 
@@ -47,31 +49,31 @@ describe('gifWriter constructor', () => {
   it('returns a ReadableStream', () => {
     const rs = makeFrameStream([]);
     const result = new gifWriter(rs, 100, 100, {});
-    expect(result).toBeInstanceOf(ReadableStream);
+    assert.ok(result instanceof ReadableStream);
   });
 
   it('throws on width <= 0', () => {
-    expect(() => new gifWriter(makeFrameStream(), 0, 100, {})).toThrow('Width/Height invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 0, 100, {}), /Width\/Height invalid\./);
   });
 
   it('throws on height <= 0', () => {
-    expect(() => new gifWriter(makeFrameStream(), 100, 0, {})).toThrow('Width/Height invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 100, 0, {}), /Width\/Height invalid\./);
   });
 
   it('throws on width > 65535', () => {
-    expect(() => new gifWriter(makeFrameStream(), 65536, 100, {})).toThrow('Width/Height invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 65536, 100, {}), /Width\/Height invalid\./);
   });
 
   it('throws on height > 65535', () => {
-    expect(() => new gifWriter(makeFrameStream(), 100, 65536, {})).toThrow('Width/Height invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 100, 65536, {}), /Width\/Height invalid\./);
   });
 
   it('throws on negative loop count', () => {
-    expect(() => new gifWriter(makeFrameStream(), 100, 100, { loop: -1 })).toThrow('Loop count invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 100, 100, { loop: -1 }), /Loop count invalid\./);
   });
 
   it('throws on loop count > 65535', () => {
-    expect(() => new gifWriter(makeFrameStream(), 100, 100, { loop: 65536 })).toThrow('Loop count invalid.');
+    assert.throws(() => new gifWriter(makeFrameStream(), 100, 100, { loop: 65536 }), /Loop count invalid\./);
   });
 
   it('writes GIF header bytes (GIF89a)', async () => {
@@ -79,49 +81,49 @@ describe('gifWriter constructor', () => {
     const stream = new gifWriter(rs, 10, 10, {});
     const data = await collectStream(stream);
     // GIF89a signature
-    expect(data[0]).toBe(0x47); // G
-    expect(data[1]).toBe(0x49); // I
-    expect(data[2]).toBe(0x46); // F
-    expect(data[3]).toBe(0x38); // 8
-    expect(data[4]).toBe(0x39); // 9
-    expect(data[5]).toBe(0x61); // a
+    assert.equal(data[0], 0x47); // G
+    assert.equal(data[1], 0x49); // I
+    assert.equal(data[2], 0x46); // F
+    assert.equal(data[3], 0x38); // 8
+    assert.equal(data[4], 0x39); // 9
+    assert.equal(data[5], 0x61); // a
   });
 
   it('writes correct width in logical screen descriptor', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 300, 200, {});
     const data = await collectStream(stream);
-    expect(data[6]).toBe(300 & 0xff);
-    expect(data[7]).toBe((300 >> 8) & 0xff);
+    assert.equal(data[6], 300 & 0xff);
+    assert.equal(data[7], (300 >> 8) & 0xff);
   });
 
   it('writes correct height in logical screen descriptor', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 300, 200, {});
     const data = await collectStream(stream);
-    expect(data[8]).toBe(200 & 0xff);
-    expect(data[9]).toBe((200 >> 8) & 0xff);
+    assert.equal(data[8], 200 & 0xff);
+    assert.equal(data[9], (200 >> 8) & 0xff);
   });
 
   it('sets global color table flag when palette provided', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 10, 10, { palette: palette4 });
     const data = await collectStream(stream);
-    expect(data[10] & 0x80).toBe(0x80);
+    assert.equal(data[10] & 0x80, 0x80);
   });
 
   it('does not set global color table flag when no palette', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 10, 10, {});
     const data = await collectStream(stream);
-    expect(data[10] & 0x80).toBe(0);
+    assert.equal(data[10] & 0x80, 0);
   });
 
   it('writes terminator byte (0x3b) at end', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 10, 10, {});
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('writes Netscape loop block when loop count provided', async () => {
@@ -129,9 +131,9 @@ describe('gifWriter constructor', () => {
     const stream = new gifWriter(rs, 10, 10, { loop: 0 });
     const data = await collectStream(stream);
     // After LSD (13 bytes), netscape block starts
-    expect(data[13]).toBe(0x21);
-    expect(data[14]).toBe(0xff);
-    expect(data[15]).toBe(0x0b);
+    assert.equal(data[13], 0x21);
+    assert.equal(data[14], 0xff);
+    assert.equal(data[15], 0x0b);
   });
 
   it('does not write Netscape block when loop is not provided', async () => {
@@ -139,14 +141,14 @@ describe('gifWriter constructor', () => {
     const stream = new gifWriter(rs, 10, 10, {});
     const data = await collectStream(stream);
     // After LSD (bytes 0-12), next should be terminator 0x3b (no frames)
-    expect(data[13]).toBe(0x3b);
+    assert.equal(data[13], 0x3b);
   });
 
   it('handles undefined gopts', async () => {
     const rs = makeFrameStream([]);
     const stream = new gifWriter(rs, 10, 10, undefined);
     const data = await collectStream(stream);
-    expect(data[0]).toBe(0x47);
+    assert.equal(data[0], 0x47);
   });
 
   it('writes a frame when provided', async () => {
@@ -155,7 +157,7 @@ describe('gifWriter constructor', () => {
     const stream = new gifWriter(rs, 10, 10, {});
     const data = await collectStream(stream);
     // Should have image separator 0x2c somewhere in data
-    expect(Array.from(data)).toContain(0x2c);
+    assert.ok(Array.from(data).includes(0x2c));
   });
 });
 
@@ -168,146 +170,200 @@ describe('gifWriter addFrame', () => {
   it('throws on x < 0', async () => {
     const frame = [-1, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('x/y invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('x/y invalid.'));
+      return true;
+    });
   });
 
   it('throws on y < 0', async () => {
     const frame = [0, -1, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('x/y invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('x/y invalid.'));
+      return true;
+    });
   });
 
   it('throws on x > 65535', async () => {
     const frame = [65536, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('x/y invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('x/y invalid.'));
+      return true;
+    });
   });
 
   it('throws on y > 65535', async () => {
     const frame = [0, 65536, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('x/y invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('x/y invalid.'));
+      return true;
+    });
   });
 
   it('throws on w <= 0', async () => {
     const frame = [0, 0, 0, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Width/Height invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Width/Height invalid.'));
+      return true;
+    });
   });
 
   it('throws on h <= 0', async () => {
     const frame = [0, 0, 2, 0, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Width/Height invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Width/Height invalid.'));
+      return true;
+    });
   });
 
   it('throws on w > 65535', async () => {
     const frame = [0, 0, 65536, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Width/Height invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Width/Height invalid.'));
+      return true;
+    });
   });
 
   it('throws on h > 65535', async () => {
     const frame = [0, 0, 2, 65536, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Width/Height invalid.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Width/Height invalid.'));
+      return true;
+    });
   });
 
   it('throws when not enough pixels', async () => {
     const frame = [0, 0, 10, 10, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Not enough pixels for the frame size.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Not enough pixels for the frame size.'));
+      return true;
+    });
   });
 
   it('throws when no local or global palette', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, {}];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Must supply either a local or global palette.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Must supply either a local or global palette.'));
+      return true;
+    });
   });
 
   it('throws when palette is null and no global palette', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: null }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Must supply either a local or global palette.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Must supply either a local or global palette.'));
+      return true;
+    });
   });
 
   it('uses global palette when no local palette', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, {}];
     const stream = makeWriter({ palette: palette2 }, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('throws on invalid palette size (not power of 2)', async () => {
     const frame = [0, 0, 1, 1, pixels1x1, { palette: [0xff0000, 0x00ff00, 0x0000ff] }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Invalid code/color length');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Invalid code/color length'));
+      return true;
+    });
   });
 
   it('throws on palette size < 2', async () => {
     const frame = [0, 0, 1, 1, pixels1x1, { palette: [0xff0000] }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Invalid code/color length');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Invalid code/color length'));
+      return true;
+    });
   });
 
   it('throws on palette size > 256', async () => {
     const palette = Array.from({ length: 512 }, (_, i) => i);
     const frame = [0, 0, 1, 1, pixels1x1, { palette }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Invalid code/color length');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Invalid code/color length'));
+      return true;
+    });
   });
 
   it('throws on disposal out of range (< 0)', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, disposal: -1 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Disposal out of range.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Disposal out of range.'));
+      return true;
+    });
   });
 
   it('throws on disposal out of range (> 3)', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, disposal: 4 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Disposal out of range.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Disposal out of range.'));
+      return true;
+    });
   });
 
   it('throws on transparent index out of range', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, transparent: 5 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Transparent color index.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Transparent color index.'));
+      return true;
+    });
   });
 
   it('throws on transparent index < 0', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, transparent: -1 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Transparent color index.');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Transparent color index.'));
+      return true;
+    });
   });
 
   it('writes image separator byte (0x2c)', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(Array.from(data)).toContain(0x2c);
+    assert.ok(Array.from(data).includes(0x2c));
   });
 
   it('writes graphics control extension when delay is set', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, delay: 10 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(Array.from(data)).toContain(0x21);
-    expect(Array.from(data)).toContain(0xf9);
+    assert.ok(Array.from(data).includes(0x21));
+    assert.ok(Array.from(data).includes(0xf9));
   });
 
   it('writes graphics control extension when disposal is set', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, disposal: 1 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(Array.from(data)).toContain(0xf9);
+    assert.ok(Array.from(data).includes(0xf9));
   });
 
   it('writes graphics control extension when transparent is set', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, transparent: 0 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(Array.from(data)).toContain(0xf9);
+    assert.ok(Array.from(data).includes(0xf9));
   });
 
   it('does not write graphics control extension with defaults', async () => {
@@ -319,7 +375,7 @@ describe('gifWriter addFrame', () => {
     // Image separator 0x2c should come before 0x21 0xf9
     const arr = Array.from(data);
     const gceIdx = arr.indexOf(0xf9);
-    expect(gceIdx).toBe(-1);
+    assert.equal(gceIdx, -1);
   });
 
   it('writes local color table when local palette provided', async () => {
@@ -329,14 +385,14 @@ describe('gifWriter addFrame', () => {
     // Local palette flag should be set in image descriptor
     // Image descriptor is at some position after LSD
     // We just verify the stream is valid and non-empty
-    expect(data.length).toBeGreaterThan(20);
+    assert.ok(data.length > 20);
   });
 
   it('does not write local color table when using global palette', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, {}];
     const stream = makeWriter({ palette: palette2 }, [frame]);
     const data = await collectStream(stream);
-    expect(data.length).toBeGreaterThan(20);
+    assert.ok(data.length > 20);
   });
 
   it('writes multiple frames', async () => {
@@ -344,18 +400,18 @@ describe('gifWriter addFrame', () => {
     const frame2 = [0, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame1, frame2]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
     // Two image separators
     const arr = Array.from(data);
     const count = arr.filter((b) => b === 0x2c).length;
-    expect(count).toBeGreaterThanOrEqual(2);
+    assert.ok(count >= 2);
   });
 
   it('handles undefined opts in addFrame', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, undefined];
     const stream = makeWriter({ palette: palette2 }, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('handles 256-color palette', async () => {
@@ -364,7 +420,7 @@ describe('gifWriter addFrame', () => {
     const frame = [0, 0, 16, 16, pixels, { palette: palette256 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('handles all disposal values 0-3', async () => {
@@ -372,7 +428,7 @@ describe('gifWriter addFrame', () => {
       const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2, disposal }];
       const stream = makeWriter({}, [frame]);
       const data = await collectStream(stream);
-      expect(data[data.length - 1]).toBe(0x3b);
+      assert.equal(data[data.length - 1], 0x3b);
     }
   });
 
@@ -383,10 +439,10 @@ describe('gifWriter addFrame', () => {
     // Find image separator and check x, y bytes after it
     const arr = Array.from(data);
     const sepIdx = arr.indexOf(0x2c);
-    expect(arr[sepIdx + 1]).toBe(5); // x low byte
-    expect(arr[sepIdx + 2]).toBe(0); // x high byte
-    expect(arr[sepIdx + 3]).toBe(10); // y low byte
-    expect(arr[sepIdx + 4]).toBe(0); // y high byte
+    assert.equal(arr[sepIdx + 1], 5); // x low byte
+    assert.equal(arr[sepIdx + 2], 0); // x high byte
+    assert.equal(arr[sepIdx + 3], 10); // y low byte
+    assert.equal(arr[sepIdx + 4], 0); // y high byte
   });
 
   it('handles large x/y values correctly', async () => {
@@ -395,10 +451,10 @@ describe('gifWriter addFrame', () => {
     const data = await collectStream(stream);
     const arr = Array.from(data);
     const sepIdx = arr.indexOf(0x2c);
-    expect(arr[sepIdx + 1]).toBe(0);   // 256 & 0xff = 0
-    expect(arr[sepIdx + 2]).toBe(1);   // 256 >> 8 = 1
-    expect(arr[sepIdx + 3]).toBe(0);   // 512 & 0xff = 0
-    expect(arr[sepIdx + 4]).toBe(2);   // 512 >> 8 = 2
+    assert.equal(arr[sepIdx + 1], 0);   // 256 & 0xff = 0
+    assert.equal(arr[sepIdx + 2], 1);   // 256 >> 8 = 1
+    assert.equal(arr[sepIdx + 3], 0);   // 512 & 0xff = 0
+    assert.equal(arr[sepIdx + 4], 2);   // 512 >> 8 = 2
   });
 });
 
@@ -411,32 +467,38 @@ describe('check_palette_and_num_colors (via addFrame)', () => {
   it('accepts palette of size 2', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).resolves.toBeDefined();
+    assert.notEqual(await collectStream(stream), undefined);
   });
 
   it('accepts palette of size 4', async () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette4 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).resolves.toBeDefined();
+    assert.notEqual(await collectStream(stream), undefined);
   });
 
   it('accepts palette of size 256', async () => {
     const pixels = new Uint8Array(4).fill(0);
     const frame = [0, 0, 2, 2, pixels, { palette: palette256 }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).resolves.toBeDefined();
+    assert.notEqual(await collectStream(stream), undefined);
   });
 
   it('rejects palette of size 1', async () => {
     const frame = [0, 0, 1, 1, pixels1x1, { palette: [0xff0000] }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Invalid code/color length');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Invalid code/color length'));
+      return true;
+    });
   });
 
   it('rejects palette of size 3 (not power of 2)', async () => {
     const frame = [0, 0, 1, 1, pixels1x1, { palette: [0xff0000, 0x00ff00, 0x0000ff] }];
     const stream = makeWriter({}, [frame]);
-    await expect(collectStream(stream)).rejects.toMatch('Invalid code/color length');
+    await assert.rejects(collectStream(stream), (error) => {
+      assert.ok(error.includes('Invalid code/color length'));
+      return true;
+    });
   });
 });
 
@@ -451,8 +513,8 @@ describe('GifWriterOutputLZWCodeStream (via addFrame)', () => {
     const frame = [0, 0, 10, 10, pixels, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data.length).toBeGreaterThan(0);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.ok(data.length > 0);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('compresses a stream of alternating pixels', async () => {
@@ -461,7 +523,7 @@ describe('GifWriterOutputLZWCodeStream (via addFrame)', () => {
     const frame = [0, 0, 10, 10, pixels, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('handles large pixel stream requiring code table reset', async () => {
@@ -473,7 +535,7 @@ describe('GifWriterOutputLZWCodeStream (via addFrame)', () => {
     const frame = [0, 0, 100, 80, pixels, { palette: palette256 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 
   it('handles min_code_size < 2 (forces to 2)', async () => {
@@ -481,13 +543,13 @@ describe('GifWriterOutputLZWCodeStream (via addFrame)', () => {
     const frame = [0, 0, 2, 2, pixels2x2, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data.length).toBeGreaterThan(0);
+    assert.ok(data.length > 0);
   });
 
   it('produces output for single pixel frame', async () => {
     const frame = [0, 0, 1, 1, pixels1x1, { palette: palette2 }];
     const stream = makeWriter({}, [frame]);
     const data = await collectStream(stream);
-    expect(data[data.length - 1]).toBe(0x3b);
+    assert.equal(data[data.length - 1], 0x3b);
   });
 });

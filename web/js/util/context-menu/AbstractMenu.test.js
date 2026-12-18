@@ -1,4 +1,6 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render, fireEvent } from '@testing-library/react';
 import AbstractMenu from './AbstractMenu'; // Update path as needed
 import MenuItem from './MenuItem';
@@ -42,7 +44,7 @@ describe('AbstractMenu initial state', () => {
     const { getByText } = renderMenu(
       <MenuItem>Item 1</MenuItem>,
     );
-    expect(getByText('Item 1')).toBeTruthy();
+    assert.ok(getByText('Item 1'));
   });
 
   it('renders multiple children', () => {
@@ -52,8 +54,8 @@ describe('AbstractMenu initial state', () => {
         <MenuItem>Item 2</MenuItem>
       </>,
     );
-    expect(getByText('Item 1')).toBeTruthy();
-    expect(getByText('Item 2')).toBeTruthy();
+    assert.ok(getByText('Item 1'));
+    assert.ok(getByText('Item 2'));
   });
 });
 
@@ -68,7 +70,7 @@ describe('renderChildren()', () => {
         <MenuItem>Wrapped Item</MenuItem>
       </div>,
     );
-    expect(getByText('Wrapped Item')).toBeTruthy();
+    assert.ok(getByText('Wrapped Item'));
   });
 
   it('returns non-element children (strings) unchanged', () => {
@@ -78,7 +80,7 @@ describe('renderChildren()', () => {
         {'plain text'}
       </>,
     );
-    expect(getByText('plain text')).toBeTruthy();
+    assert.ok(getByText('plain text'));
   });
 });
 
@@ -97,7 +99,7 @@ describe('mouse interactions', () => {
 
     fireEvent.mouseMove(getByText('Item A'));
     // After mouseMove, Item A should be selected (gets `selected` prop → no crash)
-    expect(getByText('Item A')).toBeTruthy();
+    assert.ok(getByText('Item A'));
   });
 
   it('clears selectedItem on mouse leave', () => {
@@ -108,7 +110,7 @@ describe('mouse interactions', () => {
     fireEvent.mouseMove(getByText('Item A'));
     fireEvent.mouseLeave(getByText('Item A'));
     // Should not throw and component is still mounted
-    expect(getByText('Item A')).toBeTruthy();
+    assert.ok(getByText('Item A'));
   });
 });
 
@@ -130,37 +132,37 @@ describe('handleKeyNavigation()', () => {
 
   it('does not throw on down arrow keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 40 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 40 }));
   });
 
   it('does not throw on up arrow keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 38 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 38 }));
   });
 
   it('does not throw on escape keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 27 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 27 }));
   });
 
   it('does not throw on left arrow keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 37 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 37 }));
   });
 
   it('does not throw on right arrow keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 39 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 39 }));
   });
 
   it('does not throw on enter keypress', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 13 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 13 }));
   });
 
   it('does not throw on an unhandled key', () => {
     const menu = renderNavigableMenu();
-    expect(() => fireEvent.keyDown(menu, { keyCode: 65 })).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(menu, { keyCode: 65 }));
   });
 
   it('does nothing when isVisible is explicitly false', () => {
@@ -179,9 +181,7 @@ describe('handleKeyNavigation()', () => {
     );
 
     // Should return early without any state change / error
-    expect(
-      () => fireEvent.keyDown(container.firstChild, { keyCode: 40 }),
-    ).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(container.firstChild, { keyCode: 40 }));
   });
 });
 
@@ -199,9 +199,7 @@ describe('selectChildren() with disabled items', () => {
     );
 
     // Down arrow should not throw and nothing should be selected
-    expect(
-      () => fireEvent.keyDown(container.firstChild, { keyCode: 40 }),
-    ).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(container.firstChild, { keyCode: 40 }));
   });
 
   it('skips disabled items during keyboard navigation', () => {
@@ -215,9 +213,7 @@ describe('selectChildren() with disabled items', () => {
 
     // Navigate down twice — should skip the disabled item
     fireEvent.keyDown(container.firstChild, { keyCode: 40 });
-    expect(
-      () => fireEvent.keyDown(container.firstChild, { keyCode: 40 }),
-    ).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(container.firstChild, { keyCode: 40 }));
   });
 });
 
@@ -232,8 +228,6 @@ describe('handleForceClose()', () => {
     );
 
     // Trigger right arrow to potentially set forceSubMenuOpen, then close
-    expect(
-      () => fireEvent.keyDown(container.firstChild, { keyCode: 39 }),
-    ).not.toThrow();
+    assert.doesNotThrow(() => fireEvent.keyDown(container.firstChild, { keyCode: 39 }));
   });
 });

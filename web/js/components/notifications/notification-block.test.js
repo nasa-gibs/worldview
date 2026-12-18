@@ -1,19 +1,27 @@
 /* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasClass, assertInDocument, assertNotHasClass } from '#test/dom';
 import { render, screen } from '@testing-library/react';
-import NotificationBlock from './notification-block';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <svg data-testid={`icon-${Array.isArray(icon) ? icon[1] : icon}`} />,
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <svg data-testid={`icon-${Array.isArray(icon) ? icon[1] : icon}`} />,
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    giveMonth: mock.fn((d) => {
+      const months = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+      return months[d.getMonth()];
+    }),
+  },
+});
 
-jest.mock('../../util/util', () => ({
-  giveMonth: jest.fn((d) => {
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'];
-    return months[d.getMonth()];
-  }),
-}));
+const { default: NotificationBlock } = require('./notification-block');
 
 const makeNotification = (message, createdAt = '2024-03-15T12:00:00Z') => ({
   message,
@@ -27,14 +35,14 @@ describe('NotificationBlock', () => {
       const { container } = render(
         <NotificationBlock arr={arr} type="message" numberNotSeen={0} />,
       );
-      expect(container.querySelectorAll('li')).toHaveLength(2);
+      assert.equal(container.querySelectorAll('li').length, 2);
     });
 
     it('renders nothing inside the list when arr is empty', () => {
       const { container } = render(
         <NotificationBlock arr={[]} type="message" numberNotSeen={0} />,
       );
-      expect(container.querySelectorAll('li')).toHaveLength(0);
+      assert.equal(container.querySelectorAll('li').length, 0);
     });
   });
 
@@ -44,15 +52,15 @@ describe('NotificationBlock', () => {
       render(<NotificationBlock arr={arr} type="message" numberNotSeen={0} />);
       // getDate() on 2024-03-15 UTC may resolve to 14 or 15 depending on local TZ in JSDOM;
       // just assert "March" and "2024" appear
-      expect(screen.getByText(/March/)).toBeInTheDocument();
-      expect(screen.getByText(/2024/)).toBeInTheDocument();
+      assertInDocument(screen.getByText(/March/));
+      assertInDocument(screen.getByText(/2024/));
     });
 
     it('shows the day and year alongside the month', () => {
       const arr = [makeNotification('Test', '2023-07-04T00:00:00Z')];
       render(<NotificationBlock arr={arr} type="message" numberNotSeen={0} />);
-      expect(screen.getByText(/July/)).toBeInTheDocument();
-      expect(screen.getByText(/2023/)).toBeInTheDocument();
+      assertInDocument(screen.getByText(/July/));
+      assertInDocument(screen.getByText(/2023/));
     });
   });
 
@@ -63,9 +71,9 @@ describe('NotificationBlock', () => {
         <NotificationBlock arr={arr} type="alert" numberNotSeen={2} />,
       );
       const items = container.querySelectorAll('li');
-      expect(items[0]).toHaveClass('alert-notification-item');
-      expect(items[1]).toHaveClass('alert-notification-item');
-      expect(items[2]).not.toHaveClass('alert-notification-item');
+      assertHasClass(items[0], 'alert-notification-item');
+      assertHasClass(items[1], 'alert-notification-item');
+      assertNotHasClass(items[2], 'alert-notification-item');
     });
 
     it('applies no active class when numberNotSeen is 0', () => {
@@ -74,7 +82,7 @@ describe('NotificationBlock', () => {
         <NotificationBlock arr={arr} type="message" numberNotSeen={0} />,
       );
       container.querySelectorAll('li').forEach((li) => {
-        expect(li).not.toHaveClass('message-notification-item');
+        assertNotHasClass(li, 'message-notification-item');
       });
     });
 
@@ -84,7 +92,7 @@ describe('NotificationBlock', () => {
         <NotificationBlock arr={arr} type="outage" numberNotSeen={10} />,
       );
       container.querySelectorAll('li').forEach((li) => {
-        expect(li).toHaveClass('outage-notification-item');
+        assertHasClass(li, 'outage-notification-item');
       });
     });
 
@@ -93,7 +101,7 @@ describe('NotificationBlock', () => {
       const { container } = render(
         <NotificationBlock arr={arr} type="outage" numberNotSeen={1} />,
       );
-      expect(container.querySelector('li')).toHaveClass('outage-notification-item');
+      assertHasClass(container.querySelector('li'), 'outage-notification-item');
     });
   });
 
@@ -101,19 +109,19 @@ describe('NotificationBlock', () => {
     it('renders the bolt icon for type "alert"', () => {
       const arr = [makeNotification('A')];
       render(<NotificationBlock arr={arr} type="alert" numberNotSeen={0} />);
-      expect(screen.getByTestId('icon-bolt')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('icon-bolt'));
     });
 
     it('renders the gift icon for type "message"', () => {
       const arr = [makeNotification('A')];
       render(<NotificationBlock arr={arr} type="message" numberNotSeen={0} />);
-      expect(screen.getByTestId('icon-gift')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('icon-gift'));
     });
 
     it('renders the exclamation-circle icon for type "outage"', () => {
       const arr = [makeNotification('A')];
       render(<NotificationBlock arr={arr} type="outage" numberNotSeen={0} />);
-      expect(screen.getByTestId('icon-exclamation-circle')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('icon-exclamation-circle'));
     });
   });
 
@@ -124,7 +132,7 @@ describe('NotificationBlock', () => {
         <NotificationBlock arr={arr} type="message" numberNotSeen={0} />,
       );
       const p = container.querySelector('p');
-      expect(p.innerHTML).toBe('<strong>Important</strong> update');
+      assert.equal(p.innerHTML, '<strong>Important</strong> update');
     });
 
     it('renders multiple messages independently', () => {
@@ -133,8 +141,8 @@ describe('NotificationBlock', () => {
         <NotificationBlock arr={arr} type="message" numberNotSeen={0} />,
       );
       const paragraphs = container.querySelectorAll('p');
-      expect(paragraphs[0].innerHTML).toBe('First message');
-      expect(paragraphs[1].innerHTML).toBe('Second message');
+      assert.equal(paragraphs[0].innerHTML, 'First message');
+      assert.equal(paragraphs[1].innerHTML, 'Second message');
     });
   });
 });

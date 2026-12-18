@@ -1,24 +1,45 @@
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertHasClass,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../../modules/palettes/util', () => ({
-  drawPaletteOnCanvas: jest.fn(),
-}));
-jest.mock('../../../util/util', () => ({
-  hexToRGBA: jest.fn((hex) => `rgba(${hex})`),
-}));
-jest.mock('../../util/scrollbar', () => {
-  function MockScrollbar({ children }) {
-    return <div data-testid="scrollbar">{children}</div>;
-  }
-  return MockScrollbar;
+mock.module('../../../modules/palettes/util', {
+  cache: true,
+  exports: {
+    drawPaletteOnCanvas: mock.fn(),
+  },
+});
+mock.module('../../../util/util', {
+  cache: true,
+  exports: {
+    hexToRGBA: mock.fn((hex) => `rgba(${hex})`),
+  },
+});
+mock.module('../../util/scrollbar', {
+  cache: true,
+  exports: {
+    default: (() => {
+      function MockScrollbar({ children }) {
+        return <div data-testid="scrollbar">{children}</div>;
+      }
+      return MockScrollbar;
+    })(),
+  },
 });
 
-import PaletteSelect from './palette';
+const { default: PaletteSelect } = require('./palette');
 
 const canvas = document.createElement('canvas');
+
 canvas.width = 120;
+
 canvas.height = 10;
 
 const continuousLegend = {
@@ -40,15 +61,15 @@ const layer = {
 const defaultProps = {
   activePalette: '__default',
   canvas,
-  clearCustomPalette: jest.fn(),
-  getCustomPalette: jest.fn(),
-  getDefaultLegend: jest.fn(() => continuousLegend),
+  clearCustomPalette: mock.fn(),
+  getCustomPalette: mock.fn(),
+  getDefaultLegend: mock.fn(() => continuousLegend),
   groupName: 'active',
   index: 0,
   layer,
   paletteOrder: [],
-  palettesTranslate: jest.fn((src, tgt) => tgt),
-  setCustomPalette: jest.fn(),
+  palettesTranslate: mock.fn((src, tgt) => tgt),
+  setCustomPalette: mock.fn(),
 };
 
 const renderPalette = (overrides = {}) => {
@@ -71,53 +92,53 @@ const renderPalette = (overrides = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  defaultProps.getDefaultLegend.mockReturnValue(continuousLegend);
+  clearAllMocks();
+  defaultProps.getDefaultLegend.mock.mockImplementation(returns(continuousLegend));
 });
 
 describe('PaletteSelect', () => {
   describe('layout', () => {
     it('renders the Color Palette heading', () => {
       renderPalette();
-      expect(screen.getByText('Color Palette')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Color Palette'));
     });
 
     it('renders the scrollbar', () => {
       renderPalette();
-      expect(screen.getByTestId('scrollbar')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('scrollbar'));
     });
 
     it('renders the default palette radio input', () => {
       renderPalette();
       // Continuous legend uses legend.name as label
-      expect(screen.getByRole('radio', { name: /My Palette/i })).toBeInTheDocument();
+      assertInDocument(screen.getByRole('radio', { name: /My Palette/i }));
     });
   });
 
   describe('default palette selection', () => {
     it('renders default palette as selected when activePalette is "__default"', () => {
       renderPalette({ activePalette: '__default' });
-      expect(screen.getByRole('radio', { name: /My Palette/i }).closest('.wv-palette-selector-row')).toHaveClass('checked');
+      assertHasClass(screen.getByRole('radio', { name: /My Palette/i }).closest('.wv-palette-selector-row'), 'checked');
     });
 
     it('renders default palette as unselected when activePalette is something else', () => {
       renderPalette({ activePalette: 'custom-id' });
-      expect(screen.getByRole('radio', { name: /My Palette/i }).closest('.wv-palette-selector-row')).not.toHaveClass('checked');
+      assertNotHasClass(screen.getByRole('radio', { name: /My Palette/i }).closest('.wv-palette-selector-row'), 'checked');
     });
 
     it('calls clearCustomPalette when default radio is clicked', () => {
-      const clearCustomPalette = jest.fn();
+      const clearCustomPalette = mock.fn();
       renderPalette({ clearCustomPalette });
       fireEvent.click(screen.getByRole('radio', { name: /My Palette/i }));
-      expect(clearCustomPalette).toHaveBeenCalledWith('test-layer', 0, 'active');
+      assertCalledWith(clearCustomPalette, 'test-layer', 0, 'active');
     });
   });
 
   describe('classification single-color default', () => {
     it('renders single-color item for classification legend', () => {
-      defaultProps.getDefaultLegend.mockReturnValue(classificationLegend);
+      defaultProps.getDefaultLegend.mock.mockImplementation(returns(classificationLegend));
       renderPalette();
-      expect(screen.getByText('Default')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Default'));
     });
   });
 
@@ -130,10 +151,10 @@ describe('PaletteSelect', () => {
       };
       renderPalette({
         paletteOrder: ['custom-blue'],
-        getCustomPalette: jest.fn(() => customPalette),
-        palettesTranslate: jest.fn(() => ['0000ff', '0000aa']),
+        getCustomPalette: mock.fn(() => customPalette),
+        palettesTranslate: mock.fn(() => ['0000ff', '0000aa']),
       });
-      expect(screen.getByText('Blue Palette')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Blue Palette'));
     });
 
     it('calls setCustomPalette when a custom palette radio is clicked', () => {
@@ -142,15 +163,15 @@ describe('PaletteSelect', () => {
         name: 'Blue Palette',
         colors: ['0000ff', '0000aa'],
       };
-      const setCustomPalette = jest.fn();
+      const setCustomPalette = mock.fn();
       renderPalette({
         paletteOrder: ['custom-blue'],
-        getCustomPalette: jest.fn(() => customPalette),
+        getCustomPalette: mock.fn(() => customPalette),
         setCustomPalette,
-        palettesTranslate: jest.fn(() => ['0000ff']),
+        palettesTranslate: mock.fn(() => ['0000ff']),
       });
       fireEvent.click(screen.getByRole('radio', { name: /Blue Palette/i }));
-      expect(setCustomPalette).toHaveBeenCalledWith('test-layer', 'custom-blue', 0, 'active');
+      assertCalledWith(setCustomPalette, 'test-layer', 'custom-blue', 0, 'active');
     });
 
     it('skips palettes listed in layer.palette.recommended', () => {
@@ -158,9 +179,9 @@ describe('PaletteSelect', () => {
       renderPalette({
         layer: layerWithRecommended,
         paletteOrder: ['custom-blue'],
-        getCustomPalette: jest.fn(() => ({ id: 'custom-blue', name: 'Blue', colors: ['0000ff'] })),
+        getCustomPalette: mock.fn(() => ({ id: 'custom-blue', name: 'Blue', colors: ['0000ff'] })),
       });
-      expect(screen.queryByText('Blue')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByText('Blue'));
     });
   });
 });

@@ -1,10 +1,17 @@
-import { getFilteredEvents } from './selectors';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce } from '#test/mock';
 
-jest.mock('./util', () => ({
-  validateGeometryCoords: jest.fn(),
-}));
+mock.module('./util', {
+  cache: true,
+  exports: {
+    validateGeometryCoords: mock.fn(),
+  },
+});
 
-import { validateGeometryCoords } from './util';
+const { getFilteredEvents } = require('./selectors');
+const { validateGeometryCoords } = require('./util');
 
 const buildState = ({ selectedCategories, response, proj } = {}) => ({
   events: {
@@ -20,30 +27,30 @@ const buildState = ({ selectedCategories, response, proj } = {}) => ({
 
 describe('getFilteredEvents', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('returns an empty array when response is null', () => {
     const state = buildState({ response: null });
     const result = getFilteredEvents(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('returns an empty array when response is undefined', () => {
     const state = buildState({ response: undefined });
     const result = getFilteredEvents(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('returns an empty array when response is an empty array', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({ response: [] });
     const result = getFilteredEvents(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('filters out events where all geometries fail validation', () => {
-    validateGeometryCoords.mockReturnValue(false);
+    validateGeometryCoords.mock.mockImplementation(() => false);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -55,13 +62,12 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result).toEqual([]);
+    assert.deepEqual(result, []);
   });
 
   it('includes events where at least one geometry passes validation', () => {
-    validateGeometryCoords
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    mockImplementationOnce(validateGeometryCoords, () => false);
+    mockImplementationOnce(validateGeometryCoords, () => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -73,15 +79,14 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result).toHaveLength(1);
-    expect(result[0].geometry).toHaveLength(1);
+    assert.equal(result.length, 1);
+    assert.equal(result[0].geometry.length, 1);
   });
 
   it('only keeps geometries that pass validation', () => {
-    validateGeometryCoords
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    mockImplementationOnce(validateGeometryCoords, () => true);
+    mockImplementationOnce(validateGeometryCoords, () => false);
+    mockImplementationOnce(validateGeometryCoords, () => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -97,11 +102,11 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result[0].geometry).toHaveLength(2);
+    assert.equal(result[0].geometry.length, 2);
   });
 
   it('filters out categories not present in activeCategories', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -113,11 +118,11 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result[0].categories).toEqual([{ id: 'wildfires' }]);
+    assert.deepEqual(result[0].categories, [{ id: 'wildfires' }]);
   });
 
   it('keeps all categories that match activeCategories', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }, { id: 'floods' }],
       response: [
@@ -129,11 +134,11 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result[0].categories).toHaveLength(2);
+    assert.equal(result[0].categories.length, 2);
   });
 
   it('returns an empty categories array when no categories match', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({
       selectedCategories: [{ id: 'volcanoes' }],
       response: [
@@ -145,14 +150,13 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result[0].categories).toEqual([]);
+    assert.deepEqual(result[0].categories, []);
   });
 
   it('processes multiple events correctly', () => {
-    validateGeometryCoords
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    mockImplementationOnce(validateGeometryCoords, () => true);
+    mockImplementationOnce(validateGeometryCoords, () => false);
+    mockImplementationOnce(validateGeometryCoords, () => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -174,12 +178,12 @@ describe('getFilteredEvents', () => {
       ],
     });
     const result = getFilteredEvents(state);
-    expect(result).toHaveLength(2);
-    expect(result.map((e) => e.id)).toEqual(['e1', 'e3']);
+    assert.equal(result.length, 2);
+    assert.deepEqual(result.map((e) => e.id), ['e1', 'e3']);
   });
 
   it('does not mutate the original event objects', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const originalEvent = {
       id: 'e1',
       categories: [{ id: 'wildfires' }],
@@ -190,12 +194,12 @@ describe('getFilteredEvents', () => {
       response: [originalEvent],
     });
     getFilteredEvents(state);
-    expect(originalEvent.categories).toHaveLength(1);
-    expect(originalEvent.geometry).toHaveLength(1);
+    assert.equal(originalEvent.categories.length, 1);
+    assert.equal(originalEvent.geometry.length, 1);
   });
 
   it('passes the correct projection to validateGeometryCoords', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -208,11 +212,11 @@ describe('getFilteredEvents', () => {
       proj: 'arctic',
     });
     getFilteredEvents(state);
-    expect(validateGeometryCoords).toHaveBeenCalledWith({ coordinates: [0, 0] }, 'arctic');
+    assertCalledWith(validateGeometryCoords, { coordinates: [0, 0] }, 'arctic');
   });
 
   it('returns a memoized result when called with the same state', () => {
-    validateGeometryCoords.mockReturnValue(true);
+    validateGeometryCoords.mock.mockImplementation(() => true);
     const state = buildState({
       selectedCategories: [{ id: 'wildfires' }],
       response: [
@@ -225,6 +229,6 @@ describe('getFilteredEvents', () => {
     });
     const result1 = getFilteredEvents(state);
     const result2 = getFilteredEvents(state);
-    expect(result1).toBe(result2);
+    assert.equal(result1, result2);
   });
 });

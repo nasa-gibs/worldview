@@ -1,24 +1,45 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasAttribute, assertHasClass, assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule, useFakeTimers } from '#test/mock';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import Line from './line';
-import OlOverlay from 'ol/Overlay';
 
-jest.mock('ol/Overlay');
-jest.mock('./text', () => {
-  return function MockLineText() {
-    return <div data-testid="line-text">LineText</div>;
-  };
+mock.module('./text', {
+  cache: true,
+  exports: {
+    default: (() => {
+      return function MockLineText() {
+        return <div data-testid="line-text">LineText</div>;
+      };
+    })(),
+  },
 });
-jest.mock('../../util/customHooks', () => ({
-  __esModule: true,
-  default: jest.fn(() => undefined),
-}));
+mock.module('../../util/customHooks', {
+  cache: true,
+  exports: esModule({
+    default: mock.fn(() => undefined),
+  }),
+});
+
+// Stands in for Jest's automock of the class: instances get mock methods.
+mock.module('ol/Overlay', {
+  cache: true,
+  exports: {
+    default: mock.fn(function MockOverlay() {
+      this.setPosition = mock.fn();
+    }),
+  },
+});
+
+const { default: Line } = require('./line');
+const OlOverlay = require('ol/Overlay');
 
 describe('Line Component', () => {
   const mockMap = {
-    addOverlay: jest.fn(),
-    getCoordinateFromPixel: jest.fn(() => [100, 200]),
+    addOverlay: mock.fn(),
+    getCoordinateFromPixel: mock.fn(() => [100, 200]),
   };
 
   const defaultProps = {
@@ -31,7 +52,7 @@ describe('Line Component', () => {
     style: null,
     map: mockMap,
     height: 500,
-    setTextCoords: jest.fn(),
+    setTextCoords: mock.fn(),
     textCoords: null,
     hideText: false,
     isMobilePhone: false,
@@ -39,48 +60,48 @@ describe('Line Component', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    OlOverlay.mockClear();
+    clearAllMocks();
+    OlOverlay.mock.resetCalls();
   });
 
   test('renders SVG element with correct id', () => {
     render(<Line {...defaultProps} />);
     const svg = document.querySelector('#test-line');
-    expect(svg).toBeInTheDocument();
-    expect(svg).toHaveClass('dateline-case');
+    assertInDocument(svg);
+    assertHasClass(svg, 'dateline-case');
   });
 
   test('renders two line elements within SVG', () => {
     const { container } = render(<Line {...defaultProps} />);
     const lines = container.querySelectorAll('line');
-    expect(lines).toHaveLength(2);
+    assert.equal(lines.length, 2);
   });
 
   test('creates and adds OlOverlay on mount', () => {
     render(<Line {...defaultProps} />);
-    expect(OlOverlay).toHaveBeenCalledWith({
-      element: expect.any(Object),
+    assertCalledWith(OlOverlay, {
+      element: match.any(Object),
       stopEvent: false,
     });
-    expect(mockMap.addOverlay).toHaveBeenCalled();
+    assert.ok(mockMap.addOverlay.mock.callCount() > 0);
   });
 
   test('sets overlay position on mount', () => {
-    const mockOverlay = { setPosition: jest.fn() };
-    OlOverlay.mockImplementation(() => mockOverlay);
+    const mockOverlay = { setPosition: mock.fn() };
+    OlOverlay.mock.mockImplementation(() => mockOverlay);
     render(<Line {...defaultProps} />);
-    expect(mockOverlay.setPosition).toHaveBeenCalledWith([50, 90]);
+    assertCalledWith(mockOverlay.setPosition, [50, 90]);
   });
 
   test('updates overlay position when lineX or lineY changes', () => {
-    const mockOverlay = { setPosition: jest.fn() };
-    OlOverlay.mockImplementation(() => mockOverlay);
+    const mockOverlay = { setPosition: mock.fn() };
+    OlOverlay.mock.mockImplementation(() => mockOverlay);
 
     const { rerender } = render(<Line {...defaultProps} />);
-    mockOverlay.setPosition.mockClear();
+    mockOverlay.setPosition.mock.resetCalls();
 
     rerender(<Line {...defaultProps} lineX={75} lineY={150} />);
-    expect(mockOverlay.setPosition).toHaveBeenCalledWith([75, 150]);
+    assertCalledWith(mockOverlay.setPosition, [75, 150]);
   });
 
   test('toggles text active state on mouse over', () => {
@@ -89,7 +110,7 @@ describe('Line Component', () => {
 
     fireEvent.mouseOver(svg);
     const lineText = screen.getByTestId('line-text');
-    expect(lineText).toBeInTheDocument();
+    assertInDocument(lineText);
   });
 
   test('toggles text active state on mouse out', () => {
@@ -98,43 +119,43 @@ describe('Line Component', () => {
 
     fireEvent.mouseOver(svg);
     fireEvent.mouseOut(svg);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('shows text when alwaysShow is true', () => {
     render(<Line {...defaultProps} alwaysShow />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('shows text when isMobilePhone is true', () => {
     render(<Line {...defaultProps} isMobilePhone />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('shows text when isMobileTablet is true', () => {
     render(<Line {...defaultProps} isMobileTablet />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('hides text when hideText is true', () => {
     const { container } = render(<Line {...defaultProps} hideText alwaysShow />);
     const svg = container.querySelector('svg');
-    expect(svg).toBeInTheDocument();
+    assertInDocument(svg);
   });
 
   test('handles mouseOverHidden event', () => {
-    const mockSetTextCoords = jest.fn();
+    const mockSetTextCoords = mock.fn();
     const { container } = render(
       <Line {...defaultProps} setTextCoords={mockSetTextCoords} />,
     );
     const hiddenLine = container.querySelector('.dateline-hidden');
 
     fireEvent.mouseOver(hiddenLine, { clientX: 100, clientY: 200 });
-    expect(mockMap.getCoordinateFromPixel).toHaveBeenCalledWith([100, 200]);
+    assertCalledWith(mockMap.getCoordinateFromPixel, [100, 200]);
   });
 
   test('calls setTextCoords after mouseOverHidden timeout', async () => {
-    const mockSetTextCoords = jest.fn();
+    const mockSetTextCoords = mock.fn();
     const { container } = render(
       <Line {...defaultProps} setTextCoords={mockSetTextCoords} />,
     );
@@ -143,7 +164,7 @@ describe('Line Component', () => {
     fireEvent.mouseOver(hiddenLine, { clientX: 100, clientY: 200 });
 
     await waitFor(() => {
-      expect(mockSetTextCoords).toHaveBeenCalledWith([100, 200]);
+      assertCalledWith(mockSetTextCoords, [100, 200]);
     }, { timeout: 500 });
   });
 
@@ -152,26 +173,26 @@ describe('Line Component', () => {
     const hiddenLine = container.querySelector('.dateline-hidden');
 
     fireEvent.mouseOver(hiddenLine, { clientX: 100, clientY: 200 });
-    jest.useFakeTimers();
+    useFakeTimers();
     fireEvent.mouseLeave(hiddenLine);
-    jest.useRealTimers();
-    expect(mockMap.getCoordinateFromPixel).toHaveBeenCalled();
+    mock.timers.reset();
+    assert.ok(mockMap.getCoordinateFromPixel.mock.callCount() > 0);
   });
 
   test('disables text when alwaysShow changes from true to false', () => {
     const { rerender } = render(<Line {...defaultProps} alwaysShow />);
     rerender(<Line {...defaultProps} alwaysShow={false} />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('applies correct opacity based on alwaysShow', () => {
     const { container, rerender } = render(<Line {...defaultProps} alwaysShow={false} />);
     let line = container.querySelector('line');
-    expect(line).toHaveAttribute('opacity', '0');
+    assertHasAttribute(line, 'opacity', '0');
 
     rerender(<Line {...defaultProps} alwaysShow />);
     line = container.querySelector('line');
-    expect(line).toHaveAttribute('opacity', '0.5');
+    assertHasAttribute(line, 'opacity', '0.5');
   });
 
   test('applies correct opacity on hover', () => {
@@ -179,32 +200,32 @@ describe('Line Component', () => {
     const svg = container.querySelector('svg');
     let line = container.querySelector('line');
 
-    expect(line).toHaveAttribute('opacity', '0');
+    assertHasAttribute(line, 'opacity', '0');
     fireEvent.mouseOver(svg);
     line = container.querySelector('line');
-    expect(line).toHaveAttribute('opacity', '0.5');
+    assertHasAttribute(line, 'opacity', '0.5');
   });
 
   test('renders LineText component with correct props', () => {
     render(<Line {...defaultProps} />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('passes isLeft prop correctly to LineText when lineX is negative', () => {
     render(<Line {...defaultProps} lineX={-50} />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('passes isLeft prop correctly to LineText when lineX is positive', () => {
     render(<Line {...defaultProps} lineX={50} />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 
   test('has correct SVG attributes', () => {
     const { container } = render(<Line {...defaultProps} height={600} />);
     const svg = container.querySelector('svg');
-    expect(svg).toHaveAttribute('height', '600');
-    expect(svg).toHaveAttribute('width', '10');
+    assertHasAttribute(svg, 'height', '600');
+    assertHasAttribute(svg, 'width', '10');
   });
 
   test('renders with style prop applied to hidden line', () => {
@@ -213,19 +234,19 @@ describe('Line Component', () => {
       <Line {...defaultProps} style={customStyle} />,
     );
     const hiddenLine = container.querySelector('.dateline-hidden');
-    expect(hiddenLine).toBeInTheDocument();
+    assertInDocument(hiddenLine);
   });
 
   test('line has correct dash array pattern', () => {
     const { container } = render(<Line {...defaultProps} />);
     const lines = container.querySelectorAll('line');
-    expect(lines[0]).toHaveAttribute('stroke-dasharray', '5, 10');
+    assertHasAttribute(lines[0], 'stroke-dasharray', '5, 10');
   });
 
   test('hidden line has correct stroke width', () => {
     const { container } = render(<Line {...defaultProps} />);
     const hiddenLine = container.querySelector('.dateline-hidden');
-    expect(hiddenLine).toHaveAttribute('stroke-width', '6');
+    assertHasAttribute(hiddenLine, 'stroke-width', '6');
   });
 
   test('maintains text active state across re-renders', () => {
@@ -234,6 +255,6 @@ describe('Line Component', () => {
     fireEvent.mouseOver(svg);
 
     rerender(<Line {...defaultProps} lineY={200} />);
-    expect(screen.getByTestId('line-text')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('line-text'));
   });
 });

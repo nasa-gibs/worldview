@@ -1,3 +1,7 @@
+import { describe, test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { resetAllMocks } from '#test/mock';
 import {
   LOCATION_SEARCH_REQUEST_OPTIONS,
   processMagicKey,
@@ -25,7 +29,7 @@ const mockParsedResponse = {
 };
 
 beforeEach(() => {
-  global.fetch = jest.fn(() =>
+  global.fetch = mock.fn(() =>
     Promise.resolve({
       text: () => Promise.resolve(JSON.stringify(mockParsedResponse)),
     }),
@@ -33,27 +37,27 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.resetAllMocks();
+  resetAllMocks();
 });
 
 describe('LOCATION_SEARCH_REQUEST_OPTIONS', () => {
   test('REQUEST_OPTIONS has method GET and redirect follow [util-api-request-options]', () => {
-    expect(REQUEST_OPTIONS).toEqual({
+    assert.deepEqual(REQUEST_OPTIONS, {
       method: 'GET',
       redirect: 'follow',
     });
   });
 
   test('CONSTANT_REQUEST_PARAMETERS equals f=json&langCode=en [util-api-constant-request-params]', () => {
-    expect(CONSTANT_REQUEST_PARAMETERS).toEqual('f=json&langCode=en');
+    assert.deepEqual(CONSTANT_REQUEST_PARAMETERS, 'f=json&langCode=en');
   });
 
   test('GEOCODE_SUGGEST_CATEGORIES is an array [util-api-categories-is-array]', () => {
-    expect(Array.isArray(GEOCODE_SUGGEST_CATEGORIES)).toBe(true);
+    assert.equal(Array.isArray(GEOCODE_SUGGEST_CATEGORIES), true);
   });
 
   test('GEOCODE_SUGGEST_CATEGORIES contains expected categories [util-api-categories-content]', () => {
-    expect(GEOCODE_SUGGEST_CATEGORIES).toEqual([
+    assert.deepEqual(GEOCODE_SUGGEST_CATEGORIES, [
       'Address',
       'Street Address',
       'Populated Place',
@@ -71,7 +75,7 @@ describe('LOCATION_SEARCH_REQUEST_OPTIONS', () => {
   });
 
   test('GEOCODE_SUGGEST_CATEGORIES has 13 entries [util-api-categories-length]', () => {
-    expect(GEOCODE_SUGGEST_CATEGORIES).toHaveLength(13);
+    assert.equal(GEOCODE_SUGGEST_CATEGORIES.length, 13);
   });
 });
 
@@ -79,28 +83,25 @@ describe('processMagicKey', () => {
   test('processMagicKey calls fetch with the correct URL [util-api-process-magic-key-url]', async () => {
     const magicKey = 'test1234';
     await processMagicKey(magicKey, config);
-    expect(global.fetch).toHaveBeenCalledWith(
-      `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?${CONSTANT_REQUEST_PARAMETERS}&outFields=*&magicKey=${magicKey}=`,
-      REQUEST_OPTIONS,
-    );
+    assertCalledWith(global.fetch, `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?${CONSTANT_REQUEST_PARAMETERS}&outFields=*&magicKey=${magicKey}=`, REQUEST_OPTIONS);
   });
 
   test('processMagicKey returns parsed JSON response [util-api-process-magic-key-response]', async () => {
     const result = await processMagicKey('test1234', config);
-    expect(result).toEqual(mockParsedResponse);
+    assert.deepEqual(result, mockParsedResponse);
   });
 
   test('processMagicKey calls fetch once [util-api-process-magic-key-fetch-once]', async () => {
     await processMagicKey('test1234', config);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    assert.equal(global.fetch.mock.callCount(), 1);
   });
 
   test('processMagicKey handles fetch error gracefully [util-api-process-magic-key-error]', async () => {
-    global.fetch = jest.fn(() => Promise.reject(new Error('Network error')));
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    global.fetch = mock.fn(() => Promise.reject(new Error('Network error')));
+    const consoleSpy = mock.method(console, 'log', () => {});
     await processMagicKey('test1234', config);
-    expect(consoleSpy).toHaveBeenCalledWith('error', expect.any(Error));
-    consoleSpy.mockRestore();
+    assertCalledWith(consoleSpy, 'error', match.any(Error));
+    consoleSpy.mock.restore();
   });
 });
 
@@ -108,34 +109,31 @@ describe('reverseGeocode', () => {
   test('reverseGeocode calls fetch with the correct URL [util-api-reverse-geocode-url]', async () => {
     const coordinates = [-74.006, 40.7128];
     await reverseGeocode(coordinates, config);
-    expect(global.fetch).toHaveBeenCalledWith(
-      `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?${CONSTANT_REQUEST_PARAMETERS}&location=${coordinates}`,
-      REQUEST_OPTIONS,
-    );
+    assertCalledWith(global.fetch, `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?${CONSTANT_REQUEST_PARAMETERS}&location=${coordinates}`, REQUEST_OPTIONS);
   });
 
   test('reverseGeocode returns parsed JSON response [util-api-reverse-geocode-response]', async () => {
     const result = await reverseGeocode([-74.006, 40.7128], config);
-    expect(result).toEqual(mockParsedResponse);
+    assert.deepEqual(result, mockParsedResponse);
   });
 
   test('reverseGeocode calls fetch once [util-api-reverse-geocode-fetch-once]', async () => {
     await reverseGeocode([-74.006, 40.7128], config);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    assert.equal(global.fetch.mock.callCount(), 1);
   });
 
   test('reverseGeocode handles fetch error gracefully [util-api-reverse-geocode-error]', async () => {
-    global.fetch = jest.fn(() => Promise.reject(new Error('Network error')));
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    global.fetch = mock.fn(() => Promise.reject(new Error('Network error')));
+    const consoleSpy = mock.method(console, 'log', () => {});
     await reverseGeocode([-74.006, 40.7128], config);
-    expect(consoleSpy).toHaveBeenCalledWith('error', expect.any(Error));
-    consoleSpy.mockRestore();
+    assertCalledWith(consoleSpy, 'error', match.any(Error));
+    consoleSpy.mock.restore();
   });
 
   test('reverseGeocode passes coordinate array as string in request URL [util-api-reverse-geocode-coordinates-string]', async () => {
     const coordinates = [-73.7075, 41.59];
     await reverseGeocode(coordinates, config);
-    const calledUrl = global.fetch.mock.calls[0][0];
-    expect(calledUrl).toContain(`location=${coordinates}`);
+    const calledUrl = global.fetch.mock.calls[0].arguments[0];
+    assert.ok(calledUrl.includes(`location=${coordinates}`));
   });
 });

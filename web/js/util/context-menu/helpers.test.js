@@ -1,3 +1,6 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 import {
   callIfExists,
   hasOwnProp,
@@ -13,44 +16,44 @@ import {
 
 describe('callIfExists()', () => {
   it('calls the function when it is a function', () => {
-    const fn = jest.fn();
+    const fn = mock.fn();
     callIfExists(fn);
-    expect(fn).toHaveBeenCalledTimes(1);
+    assert.equal(fn.mock.callCount(), 1);
   });
 
   it('passes all additional arguments to the function', () => {
-    const fn = jest.fn();
+    const fn = mock.fn();
     callIfExists(fn, 'a', 'b', 'c');
-    expect(fn).toHaveBeenCalledWith('a', 'b', 'c');
+    assertCalledWith(fn, 'a', 'b', 'c');
   });
 
   it('returns the result of the function call', () => {
-    const fn = jest.fn(() => 42);
+    const fn = mock.fn(() => 42);
     const result = callIfExists(fn);
-    expect(result).toBe(42);
+    assert.equal(result, 42);
   });
 
   it('returns false when func is not a function', () => {
-    expect(callIfExists(null)).toBe(false);
-    expect(callIfExists(undefined)).toBe(false);
-    expect(callIfExists(42)).toBe(false);
-    expect(callIfExists('string')).toBe(false);
-    expect(callIfExists({})).toBe(false);
+    assert.equal(callIfExists(null), false);
+    assert.equal(callIfExists(undefined), false);
+    assert.equal(callIfExists(42), false);
+    assert.equal(callIfExists('string'), false);
+    assert.equal(callIfExists({}), false);
   });
 
   it('does not throw when func is null', () => {
-    expect(() => callIfExists(null)).not.toThrow();
+    assert.doesNotThrow(() => callIfExists(null));
   });
 
   it('does not throw when func is undefined', () => {
-    expect(() => callIfExists(undefined)).not.toThrow();
+    assert.doesNotThrow(() => callIfExists(undefined));
   });
 
   it('handles functions that return falsy values', () => {
-    expect(callIfExists(() => 0)).toBe(0);
-    expect(callIfExists(() => '')).toBe('');
-    expect(callIfExists(() => null)).toBe(null);
-    expect(callIfExists(() => false)).toBe(false);
+    assert.equal(callIfExists(() => 0), 0);
+    assert.equal(callIfExists(() => ''), '');
+    assert.equal(callIfExists(() => null), null);
+    assert.equal(callIfExists(() => false), false);
   });
 });
 
@@ -61,33 +64,33 @@ describe('callIfExists()', () => {
 describe('hasOwnProp()', () => {
   it('returns true for a direct own property', () => {
     const obj = { key: 'value' };
-    expect(hasOwnProp(obj, 'key')).toBe(true);
+    assert.equal(hasOwnProp(obj, 'key'), true);
   });
 
   it('returns false for an inherited property', () => {
     const parent = { inherited: true };
     const child = Object.create(parent);
-    expect(hasOwnProp(child, 'inherited')).toBe(false);
+    assert.equal(hasOwnProp(child, 'inherited'), false);
   });
 
   it('returns false for a property that does not exist', () => {
-    expect(hasOwnProp({}, 'missing')).toBe(false);
+    assert.equal(hasOwnProp({}, 'missing'), false);
   });
 
   it('returns true for a property with an undefined value', () => {
     const obj = { key: undefined };
-    expect(hasOwnProp(obj, 'key')).toBe(true);
+    assert.equal(hasOwnProp(obj, 'key'), true);
   });
 
   it('returns true for a property with a falsy value', () => {
     const obj = { key: null };
-    expect(hasOwnProp(obj, 'key')).toBe(true);
+    assert.equal(hasOwnProp(obj, 'key'), true);
   });
 
   it('works correctly with objects that have a custom hasOwnProperty', () => {
     const obj = { hasOwnProperty: () => false, realProp: true };
     // Uses Object.prototype.hasOwnProperty so custom override is ignored
-    expect(hasOwnProp(obj, 'realProp')).toBe(true);
+    assert.equal(hasOwnProp(obj, 'realProp'), true);
   });
 });
 
@@ -97,23 +100,23 @@ describe('hasOwnProp()', () => {
 
 describe('uniqueId()', () => {
   it('returns a string', () => {
-    expect(typeof uniqueId()).toBe('string');
+    assert.equal(typeof uniqueId(), 'string');
   });
 
   it('returns a non-empty string', () => {
-    expect(uniqueId().length).toBeGreaterThan(0);
+    assert.ok(uniqueId().length > 0);
   });
 
   it('returns different values on successive calls', () => {
     const ids = new Set(Array.from({ length: 100 }, () => uniqueId()));
     // Allow for a tiny collision probability — at least 95 unique out of 100
-    expect(ids.size).toBeGreaterThan(95);
+    assert.ok(ids.size > 95);
   });
 
   it('returns a string derived from base-36', () => {
     const id = uniqueId();
     // base-36 characters: 0-9 and a-z
-    expect(id).toMatch(/^[0-9a-z]+$/);
+    assert.match(id, /^[0-9a-z]+$/);
   });
 });
 
@@ -123,47 +126,47 @@ describe('uniqueId()', () => {
 
 describe('cssClasses', () => {
   it('is an object', () => {
-    expect(typeof cssClasses).toBe('object');
+    assert.equal(typeof cssClasses, 'object');
   });
 
   it('has the correct menu class', () => {
-    expect(cssClasses.menu).toBe('react-contextmenu');
+    assert.equal(cssClasses.menu, 'react-contextmenu');
   });
 
   it('has the correct menuVisible class', () => {
-    expect(cssClasses.menuVisible).toBe('react-contextmenu--visible');
+    assert.equal(cssClasses.menuVisible, 'react-contextmenu--visible');
   });
 
   it('has the correct menuWrapper class', () => {
-    expect(cssClasses.menuWrapper).toBe('react-contextmenu-wrapper');
+    assert.equal(cssClasses.menuWrapper, 'react-contextmenu-wrapper');
   });
 
   it('has the correct menuItem class', () => {
-    expect(cssClasses.menuItem).toBe('react-contextmenu-item');
+    assert.equal(cssClasses.menuItem, 'react-contextmenu-item');
   });
 
   it('has the correct menuItemActive class', () => {
-    expect(cssClasses.menuItemActive).toBe('react-contextmenu-item--active');
+    assert.equal(cssClasses.menuItemActive, 'react-contextmenu-item--active');
   });
 
   it('has the correct menuItemDisabled class', () => {
-    expect(cssClasses.menuItemDisabled).toBe('react-contextmenu-item--disabled');
+    assert.equal(cssClasses.menuItemDisabled, 'react-contextmenu-item--disabled');
   });
 
   it('has the correct menuItemDivider class', () => {
-    expect(cssClasses.menuItemDivider).toBe('react-contextmenu-item--divider');
+    assert.equal(cssClasses.menuItemDivider, 'react-contextmenu-item--divider');
   });
 
   it('has the correct menuItemSelected class', () => {
-    expect(cssClasses.menuItemSelected).toBe('react-contextmenu-item--selected');
+    assert.equal(cssClasses.menuItemSelected, 'react-contextmenu-item--selected');
   });
 
   it('has the correct subMenu class', () => {
-    expect(cssClasses.subMenu).toBe('react-contextmenu-submenu');
+    assert.equal(cssClasses.subMenu, 'react-contextmenu-submenu');
   });
 
   it('has exactly 9 class entries', () => {
-    expect(Object.keys(cssClasses)).toHaveLength(9);
+    assert.equal(Object.keys(cssClasses).length, 9);
   });
 });
 
@@ -173,16 +176,16 @@ describe('cssClasses', () => {
 
 describe('store', () => {
   it('is an object', () => {
-    expect(typeof store).toBe('object');
+    assert.equal(typeof store, 'object');
   });
 
   it('is initially empty', () => {
-    expect(store).toEqual({});
+    assert.deepEqual(store, {});
   });
 
   it('can have properties assigned to it', () => {
     store.testKey = 'testValue';
-    expect(store.testKey).toBe('testValue');
+    assert.equal(store.testKey, 'testValue');
     delete store.testKey;
   });
 });
@@ -193,11 +196,11 @@ describe('store', () => {
 
 describe('canUseDOM', () => {
   it('is a boolean', () => {
-    expect(typeof canUseDOM).toBe('boolean');
+    assert.equal(typeof canUseDOM, 'boolean');
   });
 
   it('is true in a jsdom environment (window and document are available)', () => {
     // Jest runs in jsdom by default, so window and document.createElement exist
-    expect(canUseDOM).toBe(true);
+    assert.equal(canUseDOM, true);
   });
 });

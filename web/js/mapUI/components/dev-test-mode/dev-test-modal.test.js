@@ -1,11 +1,31 @@
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertInDocument,
+  assertNotInDocument,
+} from '#test/dom';
 import { render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import DevTestModal from './dev-test-modal';
 
-jest.mock('./dev-console-test', () => () => <div data-testid="console-test-mode" />);
-jest.mock('./dev-preset-console-commands', () => () => <div data-testid="preset-console-commands" />);
-jest.mock('./pixel-test-mode/dev-pixel-test', () => () => <div data-testid="pixel-test-mode" />);
-jest.mock('./find-orbit-tracks-mode/dev-find-orbit-tracks-mode', () => () => <div data-testid="find-orbit-tracks-mode" />);
+mock.module('./dev-console-test', {
+  cache: true,
+  exports: { default: () => <div data-testid="console-test-mode" /> },
+});
+mock.module('./dev-preset-console-commands', {
+  cache: true,
+  exports: { default: () => <div data-testid="preset-console-commands" /> },
+});
+mock.module('./pixel-test-mode/dev-pixel-test', {
+  cache: true,
+  exports: { default: () => <div data-testid="pixel-test-mode" /> },
+});
+mock.module('./find-orbit-tracks-mode/dev-find-orbit-tracks-mode', {
+  cache: true,
+  exports: { default: () => <div data-testid="find-orbit-tracks-mode" /> },
+});
+
+const { default: DevTestModal } = require('./dev-test-modal');
 
 function renderComponent() {
   return render(<DevTestModal />);
@@ -14,47 +34,42 @@ function renderComponent() {
 describe('DevTestModal', () => {
   describe('Rendering', () => {
     it('renders without crashing', () => {
-      expect(() => renderComponent()).not.toThrow();
+      assert.doesNotThrow(() => renderComponent());
     });
 
     it('renders the outer wrapper with id "dev-block"', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#dev-block')).toBeInTheDocument();
+      assertInDocument(container.querySelector('#dev-block'));
     });
 
     it('renders the outer wrapper with correct classes', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#dev-block')).toHaveClass(
-        'd-flex',
-        'flex-column',
-        'justify-content-center',
-        'align-items-center',
-      );
+      assertHasClass(container.querySelector('#dev-block'), 'd-flex', 'flex-column', 'justify-content-center', 'align-items-center');
     });
 
     it('renders ConsoleTestMode', () => {
       renderComponent();
-      expect(screen.getByTestId('console-test-mode')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('console-test-mode'));
     });
 
     it('renders PresetConsoleCommands', () => {
       renderComponent();
-      expect(screen.getByTestId('preset-console-commands')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('preset-console-commands'));
     });
 
     it('renders PixelTestMode', () => {
       renderComponent();
-      expect(screen.getByTestId('pixel-test-mode')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('pixel-test-mode'));
     });
 
     it('renders exactly three active child components', () => {
       const { container } = renderComponent();
-      expect(container.querySelector('#dev-block').children).toHaveLength(3);
+      assert.equal(container.querySelector('#dev-block').children.length, 3);
     });
 
     it('does NOT render FindOrbitTracksTestMode (commented out)', () => {
       renderComponent();
-      expect(screen.queryByTestId('find-orbit-tracks-mode')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByTestId('find-orbit-tracks-mode'));
     });
   });
 
@@ -64,7 +79,7 @@ describe('DevTestModal', () => {
       const children = Array.from(container.querySelector('#dev-block').children);
       const consoleIdx = children.findIndex((el) => el.dataset.testid === 'console-test-mode');
       const presetIdx = children.findIndex((el) => el.dataset.testid === 'preset-console-commands');
-      expect(consoleIdx).toBeLessThan(presetIdx);
+      assert.ok(consoleIdx < presetIdx);
     });
 
     it('renders PresetConsoleCommands before PixelTestMode', () => {
@@ -72,20 +87,20 @@ describe('DevTestModal', () => {
       const children = Array.from(container.querySelector('#dev-block').children);
       const presetIdx = children.findIndex((el) => el.dataset.testid === 'preset-console-commands');
       const pixelIdx = children.findIndex((el) => el.dataset.testid === 'pixel-test-mode');
-      expect(presetIdx).toBeLessThan(pixelIdx);
+      assert.ok(presetIdx < pixelIdx);
     });
 
     it('renders ConsoleTestMode as the first child', () => {
       const { container } = renderComponent();
       const firstChild = container.querySelector('#dev-block').children[0];
-      expect(firstChild).toHaveAttribute('data-testid', 'console-test-mode');
+      assertHasAttribute(firstChild, 'data-testid', 'console-test-mode');
     });
 
     it('renders PixelTestMode as the last child', () => {
       const { container } = renderComponent();
       const devBlock = container.querySelector('#dev-block');
       const lastChild = devBlock.children[devBlock.children.length - 1];
-      expect(lastChild).toHaveAttribute('data-testid', 'pixel-test-mode');
+      assertHasAttribute(lastChild, 'data-testid', 'pixel-test-mode');
     });
   });
 });

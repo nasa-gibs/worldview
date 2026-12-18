@@ -1,104 +1,133 @@
+import { describe, it, before, after, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertMatches, match } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 import { createElement } from 'react';
 import { render, act } from '@testing-library/react';
 
-jest.mock('react-redux', () => ({
-  connect: (mapStateToProps, mapDispatchToProps) => {
-    globalThis.measureConnectArgs = { mapStateToProps, mapDispatchToProps };
-    return (Component) => Component;
+let mockDrawCallbacks = {};
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapStateToProps, mapDispatchToProps) => {
+      globalThis.measureConnectArgs = { mapStateToProps, mapDispatchToProps };
+      return (Component) => Component;
+    },
   },
-}));
-
-jest.mock('../measure-tool/util', () => ({
-  transformLineStringArc: jest.fn((g) => g),
-  transformPolygonArc: jest.fn((g) => g),
-  downloadGeoJSON: jest.fn(),
-}));
-
-let mockTooltipProps = null;
-jest.mock('../measure-tool/measure-tooltip', () => (props) => {
-  mockTooltipProps = props;
-  return null;
+});
+mock.module('../measure-tool/util', {
+  cache: true,
+  exports: {
+    transformLineStringArc: mock.fn((g) => g),
+    transformPolygonArc: mock.fn((g) => g),
+    downloadGeoJSON: mock.fn(),
+  },
+});
+mock.module('../measure-tool/measure-tooltip', {
+  cache: true,
+  exports: {
+    default: (props) => {
+      mockTooltipProps = props;
+      return null;
+    },
+  },
+});
+mock.module('../../modules/location-search/util', {
+  cache: true,
+  exports: {
+    areCoordinatesWithinExtent: mock.fn(() => true),
+  },
+});
+mock.module('ol/Observable', { cache: true, exports: { unByKey: mock.fn() } });
+mock.module('ol/proj', { cache: true, exports: { transform: mock.fn((coord) => coord) } });
+mock.module('ol/Overlay', { cache: true, exports: { default: mock.fn() } });
+mock.module('ol/interaction', {
+  cache: true,
+  exports: {
+    Draw: mock.fn(() => ({
+      on: mock.fn((evt, cb) => { mockDrawCallbacks[evt] = cb; }),
+      off: mock.fn(),
+    })),
+  },
+});
+mock.module('ol/layer', {
+  cache: true,
+  exports: {
+    Vector: mock.fn(() => ({ setMap: mock.fn() })),
+  },
+});
+mock.module('ol/source', {
+  cache: true,
+  exports: {
+    Vector: mock.fn(() => ({ removeFeature: mock.fn(), wrapX: false })),
+  },
+});
+mock.module('ol/style', {
+  cache: true,
+  exports: {
+    Circle: mock.fn(),
+    Fill: mock.fn(),
+    Stroke: mock.fn(),
+    Style: mock.fn(),
+  },
+});
+mock.module('ol/geom', {
+  cache: true,
+  exports: {
+    LineString: mock.fn(),
+    Polygon: mock.fn(),
+  },
+});
+mock.module('../../modules/measure/actions', {
+  cache: true,
+  exports: {
+    toggleMeasureActive: mock.fn((v) => ({ type: 'TOGGLE_MEASURE', payload: v })),
+    updateMeasurements: mock.fn((m) => ({ type: 'UPDATE_MEASUREMENTS', payload: m })),
+  },
 });
 
-jest.mock('../../modules/location-search/util', () => ({
-  areCoordinatesWithinExtent: jest.fn(() => true),
-}));
-
-jest.mock('ol/Observable', () => ({ unByKey: jest.fn() }));
-jest.mock('ol/proj', () => ({ transform: jest.fn((coord) => coord) }));
-
-jest.mock('ol/Overlay', () => jest.fn());
-
-let mockDrawCallbacks = {};
-jest.mock('ol/interaction', () => ({
-  Draw: jest.fn().mockImplementation(() => ({
-    on: jest.fn((evt, cb) => { mockDrawCallbacks[evt] = cb; }),
-    off: jest.fn(),
-  })),
-}));
-
-jest.mock('ol/layer', () => ({
-  Vector: jest.fn().mockImplementation(() => ({ setMap: jest.fn() })),
-}));
-
-jest.mock('ol/source', () => ({
-  Vector: jest.fn().mockImplementation(() => ({ removeFeature: jest.fn(), wrapX: false })),
-}));
-
-jest.mock('ol/style', () => ({
-  Circle: jest.fn(),
-  Fill: jest.fn(),
-  Stroke: jest.fn(),
-  Style: jest.fn(),
-}));
-
-jest.mock('ol/geom', () => ({
-  LineString: jest.fn(),
-  Polygon: jest.fn(),
-}));
-
-jest.mock('../../modules/measure/actions', () => ({
-  toggleMeasureActive: jest.fn((v) => ({ type: 'TOGGLE_MEASURE', payload: v })),
-  updateMeasurements: jest.fn((m) => ({ type: 'UPDATE_MEASUREMENTS', payload: m })),
-}));
-
-import OlMeasureTool from './ol-measure-tool';
-import util from '../../util/util';
-import {
+const { default: OlMeasureTool } = require('./ol-measure-tool');
+const { default: util } = require('../../util/util');
+const {
   transformLineStringArc,
   transformPolygonArc,
   downloadGeoJSON,
-} from '../measure-tool/util';
-import { areCoordinatesWithinExtent } from '../../modules/location-search/util';
-import { unByKey as OlObservableUnByKey } from 'ol/Observable';
-import { LineString as OlLineString, Polygon as OlPolygon } from 'ol/geom';
-import { Draw as OlDraw } from 'ol/interaction';
-import { Vector as OlVectorLayer } from 'ol/layer';
-import OlOverlay from 'ol/Overlay';
-import {
+} = require('../measure-tool/util');
+const { areCoordinatesWithinExtent } = require('../../modules/location-search/util');
+const { unByKey: OlObservableUnByKey } = require('ol/Observable');
+const { LineString: OlLineString, Polygon: OlPolygon } = require('ol/geom');
+const { Draw: OlDraw } = require('ol/interaction');
+const { Vector: OlVectorLayer } = require('ol/layer');
+const OlOverlay = require('ol/Overlay');
+const {
   MEASURE_DISTANCE,
   MEASURE_AREA,
   MEASURE_CLEAR,
   MEASURE_DOWNLOAD_GEOJSON,
   MAP_DISABLE_CLICK_ZOOM,
   MAP_ENABLE_CLICK_ZOOM,
-} from '../../util/constants';
-import { CRS } from '../../modules/map/constants';
+} = require('../../util/constants');
+const { CRS } = require('../../modules/map/constants');
+
+let mockTooltipProps = null;
 
 const { events } = util;
 
 let overlayCount = 0;
+
 let featureCount = 0;
+
 let capturedMeasurements = null;
 
 const makeOlMap = () => ({
-  addInteraction: jest.fn(),
-  removeInteraction: jest.fn(),
-  addOverlay: jest.fn(),
-  removeOverlay: jest.fn(),
-  on: jest.fn(() => ({ key: 'listener' })),
-  un: jest.fn(),
-  getCoordinateFromPixel: jest.fn(() => [0, 0]),
+  addInteraction: mock.fn(),
+  removeInteraction: mock.fn(),
+  addOverlay: mock.fn(),
+  removeOverlay: mock.fn(),
+  on: mock.fn(() => ({ key: 'listener' })),
+  un: mock.fn(),
+  getCoordinateFromPixel: mock.fn(() => [0, 0]),
 });
 
 const makeMap = (olMap) => ({
@@ -116,13 +145,13 @@ const defaultProjections = [CRS.GEOGRAPHIC, CRS.ARCTIC, CRS.ANTARCTIC];
 
 const buildProps = (overrides = {}) => {
   const olMap = overrides.olMap !== undefined ? overrides.olMap : makeOlMap();
-  const userUpdate = overrides.updateMeasurements || jest.fn();
+  const userUpdate = overrides.updateMeasurements || mock.fn();
   return {
     olMap,
     map: overrides.map !== undefined ? overrides.map : makeMap(olMap),
     crs: CRS.GEOGRAPHIC,
     unitOfMeasure: 'km',
-    toggleMeasureActive: jest.fn(),
+    toggleMeasureActive: mock.fn(),
     projections: defaultProjections,
     proj: { selected: { crs: CRS.GEOGRAPHIC } },
     ...overrides,
@@ -152,51 +181,52 @@ const trigger = (eventName, ...args) => {
 
 const makeLineGeometry = (lastCoord = [10, 20]) => {
   const geom = Object.create(OlLineString.prototype);
-  geom.on = jest.fn();
-  geom.getLastCoordinate = jest.fn(() => lastCoord);
-  geom.changed = jest.fn();
+  geom.on = mock.fn();
+  geom.getLastCoordinate = mock.fn(() => lastCoord);
+  geom.changed = mock.fn();
   return geom;
 };
 
 const makePolygonGeometry = (interiorCoord = [5, 5]) => {
   const geom = Object.create(OlPolygon.prototype);
-  geom.on = jest.fn();
-  geom.getInteriorPoint = jest.fn(() => ({ getCoordinates: () => interiorCoord }));
-  geom.changed = jest.fn();
+  geom.on = mock.fn();
+  geom.getInteriorPoint = mock.fn(() => ({ getCoordinates: () => interiorCoord }));
+  geom.changed = mock.fn();
   return geom;
 };
 
 const makeFeature = (geometry) => {
   featureCount += 1;
-  return { getGeometry: jest.fn(() => geometry), ol_uid: `feat-${featureCount}` };
+  return { getGeometry: mock.fn(() => geometry), ol_uid: `feat-${featureCount}` };
 };
 
 const originalConsoleError = console.error;
-beforeAll(() => {
-  jest.spyOn(console, 'error').mockImplementation((...args) => {
+
+before(() => {
+  mock.method(console, 'error', (...args) => {
     const msg = typeof args[0] === 'string' ? args[0] : '';
     if (msg.includes('already been passed to createRoot')) return;
     originalConsoleError(...args);
   });
 });
 
-afterAll(() => {
-  console.error.mockRestore();
+after(() => {
+  console.error.mock.restore();
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   mockDrawCallbacks = {};
   mockTooltipProps = null;
 
-  OlOverlay.mockImplementation(() => {
+  OlOverlay.mock.mockImplementation(() => {
     overlayCount += 1;
     const element = document.createElement('div');
     return {
       ol_uid: `overlay-${overlayCount}`,
       element,
-      setOffset: jest.fn(),
-      setPosition: jest.fn(),
+      setOffset: mock.fn(),
+      setPosition: mock.fn(),
       getElement: () => element,
     };
   });
@@ -214,32 +244,32 @@ describe('OlMeasureTool', () => {
   describe('rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderTool();
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('does not throw when map and olMap are null', () => {
-      expect(() => renderTool({ map: null, olMap: null })).not.toThrow();
+      assert.doesNotThrow(() => renderTool({ map: null, olMap: null }));
     });
 
     it('does not throw with an empty projections list', () => {
-      expect(() => renderTool({ projections: [] })).not.toThrow();
+      assert.doesNotThrow(() => renderTool({ projections: [] }));
     });
   });
 
   describe('event registration', () => {
     it('registers all four measure event handlers when the map is rendered', () => {
-      const onSpy = jest.spyOn(events, 'on');
+      const onSpy = mock.method(events, 'on');
       renderTool();
-      const registered = onSpy.mock.calls.map(([evt]) => evt);
-      expect(registered).toEqual(expect.arrayContaining([
+      const registered = onSpy.mock.calls.map((call) => call.arguments).map(([evt]) => evt);
+      assertMatches(registered, match.arrayContaining([
         MEASURE_DISTANCE, MEASURE_AREA, MEASURE_CLEAR, MEASURE_DOWNLOAD_GEOJSON,
       ]));
-      onSpy.mockRestore();
+      onSpy.mock.restore();
     });
 
     it('does not register handlers when map.rendered is false', () => {
       const olMap = makeOlMap();
-      const onSpy = jest.spyOn(events, 'on');
+      const onSpy = mock.method(events, 'on');
       renderTool({
         olMap,
         map: {
@@ -247,20 +277,20 @@ describe('OlMeasureTool', () => {
           ui: { proj: { geographic: olMap, arctic: olMap, antarctic: olMap } },
         },
       });
-      const registered = onSpy.mock.calls.map(([evt]) => evt);
-      expect(registered).not.toContain(MEASURE_DISTANCE);
-      onSpy.mockRestore();
+      const registered = onSpy.mock.calls.map((call) => call.arguments).map(([evt]) => evt);
+      assert.ok(!registered.includes(MEASURE_DISTANCE));
+      onSpy.mock.restore();
     });
 
     it('deregisters the measure event handlers on unmount', () => {
-      const offSpy = jest.spyOn(events, 'off');
+      const offSpy = mock.method(events, 'off');
       const { unmount } = renderTool();
       act(() => { unmount(); });
-      const deregistered = offSpy.mock.calls.map(([evt]) => evt);
-      expect(deregistered).toEqual(expect.arrayContaining([
+      const deregistered = offSpy.mock.calls.map((call) => call.arguments).map(([evt]) => evt);
+      assertMatches(deregistered, match.arrayContaining([
         MEASURE_DISTANCE, MEASURE_AREA, MEASURE_CLEAR, MEASURE_DOWNLOAD_GEOJSON,
       ]));
-      offSpy.mockRestore();
+      offSpy.mock.restore();
     });
   });
 
@@ -268,30 +298,30 @@ describe('OlMeasureTool', () => {
     it('adds a Draw interaction of type LineString', () => {
       const { olMap } = renderTool();
       trigger(MEASURE_DISTANCE);
-      expect(olMap.addInteraction).toHaveBeenCalled();
-      expect(OlDraw.mock.calls.at(-1)[0].type).toBe('LineString');
+      assert.ok(olMap.addInteraction.mock.callCount() > 0);
+      assert.equal(OlDraw.mock.calls.at(-1).arguments[0].type, 'LineString');
     });
 
     it('activates measure mode and adds the tooltip overlay', () => {
-      const toggleMeasureActive = jest.fn();
+      const toggleMeasureActive = mock.fn();
       const { olMap } = renderTool({ toggleMeasureActive });
       trigger(MEASURE_DISTANCE);
-      expect(toggleMeasureActive).toHaveBeenCalledWith(true);
-      expect(olMap.addOverlay).toHaveBeenCalled();
+      assertCalledWith(toggleMeasureActive, true);
+      assert.ok(olMap.addOverlay.mock.callCount() > 0);
     });
 
     it('registers a contextmenu listener on the map', () => {
       const { olMap } = renderTool();
       trigger(MEASURE_DISTANCE);
-      expect(olMap.on).toHaveBeenCalledWith('contextmenu', expect.any(Function));
+      assertCalledWith(olMap.on, 'contextmenu', match.any(Function));
     });
 
     it('removes the previous Draw interaction when restarted', () => {
       const { olMap } = renderTool();
       trigger(MEASURE_DISTANCE);
-      olMap.removeInteraction.mockClear();
+      olMap.removeInteraction.mock.resetCalls();
       trigger(MEASURE_DISTANCE);
-      expect(olMap.removeInteraction).toHaveBeenCalled();
+      assert.ok(olMap.removeInteraction.mock.callCount() > 0);
     });
   });
 
@@ -299,15 +329,15 @@ describe('OlMeasureTool', () => {
     it('adds a Draw interaction of type Polygon', () => {
       const { olMap } = renderTool();
       trigger(MEASURE_AREA);
-      expect(olMap.addInteraction).toHaveBeenCalled();
-      expect(OlDraw.mock.calls.at(-1)[0].type).toBe('Polygon');
+      assert.ok(olMap.addInteraction.mock.callCount() > 0);
+      assert.equal(OlDraw.mock.calls.at(-1).arguments[0].type, 'Polygon');
     });
 
     it('activates measure mode', () => {
-      const toggleMeasureActive = jest.fn();
+      const toggleMeasureActive = mock.fn();
       renderTool({ toggleMeasureActive });
       trigger(MEASURE_AREA);
-      expect(toggleMeasureActive).toHaveBeenCalledWith(true);
+      assertCalledWith(toggleMeasureActive, true);
     });
   });
 
@@ -315,26 +345,26 @@ describe('OlMeasureTool', () => {
     it('checks coordinates against the projection extent', () => {
       const { olMap } = renderTool();
       trigger(MEASURE_DISTANCE);
-      const { condition } = OlDraw.mock.calls.at(-1)[0];
+      const { condition } = OlDraw.mock.calls.at(-1).arguments[0];
       const result = condition({ originalEvent: { x: 100, y: 200 } });
-      expect(olMap.getCoordinateFromPixel).toHaveBeenCalledWith([100, 200]);
-      expect(areCoordinatesWithinExtent).toHaveBeenCalled();
-      expect(result).toBe(true);
+      assertCalledWith(olMap.getCoordinateFromPixel, [100, 200]);
+      assert.ok(areCoordinatesWithinExtent.mock.callCount() > 0);
+      assert.equal(result, true);
     });
   });
 
   describe('drawstart callback', () => {
     it('disables click-zoom and listens for geometry changes', () => {
-      const triggerSpy = jest.spyOn(events, 'trigger');
+      const triggerSpy = mock.method(events, 'trigger');
       renderTool();
       trigger(MEASURE_DISTANCE);
 
       const geom = makeLineGeometry();
       act(() => { mockDrawCallbacks.drawstart({ feature: makeFeature(geom) }); });
 
-      expect(triggerSpy).toHaveBeenCalledWith(MAP_DISABLE_CLICK_ZOOM);
-      expect(geom.on).toHaveBeenCalledWith('change', expect.any(Function));
-      triggerSpy.mockRestore();
+      assertCalledWith(triggerSpy, MAP_DISABLE_CLICK_ZOOM);
+      assertCalledWith(geom.on, 'change', match.any(Function));
+      triggerSpy.mock.restore();
     });
 
     it('positions the tooltip at the LineString last coordinate on change', () => {
@@ -342,15 +372,15 @@ describe('OlMeasureTool', () => {
       trigger(MEASURE_DISTANCE);
       rerenderTool(rerender, props);
 
-      const overlay = OlOverlay.mock.results.at(-1).value;
+      const overlay = OlOverlay.mock.calls.at(-1).result;
       const lastCoord = [99, 88];
       const geom = makeLineGeometry(lastCoord);
       act(() => { mockDrawCallbacks.drawstart({ feature: makeFeature(geom) }); });
 
-      const changeHandler = geom.on.mock.calls.find(([evt]) => evt === 'change')[1];
+      const changeHandler = geom.on.mock.calls.map((call) => call.arguments).find(([evt]) => evt === 'change')[1];
       act(() => { changeHandler({ target: geom }); });
 
-      expect(overlay.setPosition).toHaveBeenCalledWith(lastCoord);
+      assertCalledWith(overlay.setPosition, lastCoord);
     });
 
     it('positions the tooltip at the Polygon interior point on change', () => {
@@ -358,30 +388,30 @@ describe('OlMeasureTool', () => {
       trigger(MEASURE_AREA);
       rerenderTool(rerender, props);
 
-      const overlay = OlOverlay.mock.results.at(-1).value;
+      const overlay = OlOverlay.mock.calls.at(-1).result;
       const interior = [3, 4];
       const geom = makePolygonGeometry(interior);
       act(() => { mockDrawCallbacks.drawstart({ feature: makeFeature(geom) }); });
 
-      const changeHandler = geom.on.mock.calls.find(([evt]) => evt === 'change')[1];
+      const changeHandler = geom.on.mock.calls.map((call) => call.arguments).find(([evt]) => evt === 'change')[1];
       act(() => { changeHandler({ target: geom }); });
 
-      expect(overlay.setPosition).toHaveBeenCalledWith(interior);
+      assertCalledWith(overlay.setPosition, interior);
     });
   });
 
   describe('drawend callback', () => {
     const startAndEnd = () => {
-      const userUpdate = jest.fn();
-      const toggleMeasureActive = jest.fn();
+      const userUpdate = mock.fn();
+      const toggleMeasureActive = mock.fn();
       const {
         rerender, props,
       } = renderTool({ updateMeasurements: userUpdate, toggleMeasureActive });
       trigger(MEASURE_DISTANCE);
       rerenderTool(rerender, props);
 
-      const overlay = OlOverlay.mock.results.at(-1).value;
-      const triggerSpy = jest.spyOn(events, 'trigger');
+      const overlay = OlOverlay.mock.calls.at(-1).result;
+      const triggerSpy = mock.method(events, 'trigger');
       act(() => { mockDrawCallbacks.drawend({ feature: makeFeature(makeLineGeometry()) }); });
       return {
         overlay, userUpdate, toggleMeasureActive, triggerSpy,
@@ -390,64 +420,64 @@ describe('OlMeasureTool', () => {
 
     it('offsets the overlay and stores the measurement', () => {
       const { overlay, userUpdate } = startAndEnd();
-      expect(overlay.setOffset).toHaveBeenCalledWith([0, -7]);
-      expect(userUpdate).toHaveBeenCalled();
+      assertCalledWith(overlay.setOffset, [0, -7]);
+      assert.ok(userUpdate.mock.callCount() > 0);
     });
 
     it('terminates the draw (deactivates and re-enables click zoom)', () => {
       const { toggleMeasureActive, triggerSpy } = startAndEnd();
-      expect(toggleMeasureActive).toHaveBeenCalledWith(false);
-      expect(triggerSpy).toHaveBeenCalledWith(MAP_ENABLE_CLICK_ZOOM);
-      triggerSpy.mockRestore();
+      assertCalledWith(toggleMeasureActive, false);
+      assertCalledWith(triggerSpy, MAP_ENABLE_CLICK_ZOOM);
+      triggerSpy.mock.restore();
     });
   });
 
   describe('contextmenu (right-click) handling', () => {
     it('terminates the draw and removes the overlay on right-click', () => {
-      const toggleMeasureActive = jest.fn();
+      const toggleMeasureActive = mock.fn();
       const { olMap } = renderTool({ toggleMeasureActive });
       trigger(MEASURE_DISTANCE);
 
-      const contextHandler = olMap.on.mock.calls.find(([evt]) => evt === 'contextmenu')[1];
-      const preventDefault = jest.fn();
-      const triggerSpy = jest.spyOn(events, 'trigger');
-      olMap.removeOverlay.mockClear();
-      toggleMeasureActive.mockClear();
+      const contextHandler = olMap.on.mock.calls.map((call) => call.arguments).find(([evt]) => evt === 'contextmenu')[1];
+      const preventDefault = mock.fn();
+      const triggerSpy = mock.method(events, 'trigger');
+      olMap.removeOverlay.mock.resetCalls();
+      toggleMeasureActive.mock.resetCalls();
 
       act(() => { contextHandler({ preventDefault }); });
 
-      expect(preventDefault).toHaveBeenCalled();
-      expect(toggleMeasureActive).toHaveBeenCalledWith(false);
-      expect(olMap.removeOverlay).toHaveBeenCalled();
-      expect(OlObservableUnByKey).toHaveBeenCalled();
-      expect(triggerSpy).toHaveBeenCalledWith(MAP_ENABLE_CLICK_ZOOM);
-      triggerSpy.mockRestore();
+      assert.ok(preventDefault.mock.callCount() > 0);
+      assertCalledWith(toggleMeasureActive, false);
+      assert.ok(olMap.removeOverlay.mock.callCount() > 0);
+      assert.ok(OlObservableUnByKey.mock.callCount() > 0);
+      assertCalledWith(triggerSpy, MAP_ENABLE_CLICK_ZOOM);
+      triggerSpy.mock.restore();
     });
   });
 
   describe('clear measurements', () => {
     it('clears stored measurements and deactivates measure mode', () => {
-      const userUpdate = jest.fn();
-      const toggleMeasureActive = jest.fn();
+      const userUpdate = mock.fn();
+      const toggleMeasureActive = mock.fn();
       const { olMap } = renderTool({ updateMeasurements: userUpdate, toggleMeasureActive });
       trigger(MEASURE_DISTANCE);
-      userUpdate.mockClear();
-      toggleMeasureActive.mockClear();
-      olMap.removeOverlay.mockClear();
+      userUpdate.mock.resetCalls();
+      toggleMeasureActive.mock.resetCalls();
+      olMap.removeOverlay.mock.resetCalls();
 
       trigger(MEASURE_CLEAR);
 
-      expect(userUpdate).toHaveBeenCalled();
-      expect(toggleMeasureActive).toHaveBeenCalledWith(false);
-      expect(olMap.removeOverlay).toHaveBeenCalled();
+      assert.ok(userUpdate.mock.callCount() > 0);
+      assertCalledWith(toggleMeasureActive, false);
+      assert.ok(olMap.removeOverlay.mock.callCount() > 0);
     });
 
     it('tears down the vector layer when one exists', () => {
       renderTool();
       trigger(MEASURE_DISTANCE);
-      const layerInstance = OlVectorLayer.mock.results.at(-1).value;
+      const layerInstance = OlVectorLayer.mock.calls.at(-1).result;
       trigger(MEASURE_CLEAR);
-      expect(layerInstance.setMap).toHaveBeenCalledWith(null);
+      assertCalledWith(layerInstance.setMap, null);
     });
   });
 
@@ -455,14 +485,16 @@ describe('OlMeasureTool', () => {
     it('calls downloadGeoJSON for the current projection', () => {
       renderTool();
       trigger(MEASURE_DOWNLOAD_GEOJSON);
-      expect(downloadGeoJSON).toHaveBeenCalledWith(expect.anything(), CRS.GEOGRAPHIC);
+      assertCalledWith(downloadGeoJSON, match.anything(), CRS.GEOGRAPHIC);
     });
   });
 
   describe('styleGeometryFn', () => {
     const getStyleGeometryFn = () => {
       const { Style } = require('ol/style');
-      const call = Style.mock.calls.find((args) => args[0] && args[0].geometry);
+      const call = Style.mock.calls.map((call) => call.arguments).find(
+        (args) => args[0] && args[0].geometry,
+      );
       return call[0].geometry;
     };
 
@@ -471,7 +503,7 @@ describe('OlMeasureTool', () => {
       const fn = getStyleGeometryFn();
       const geom = Object.create(OlLineString.prototype);
       fn({ getGeometry: () => geom });
-      expect(transformLineStringArc).toHaveBeenCalledWith(geom, CRS.GEOGRAPHIC);
+      assertCalledWith(transformLineStringArc, geom, CRS.GEOGRAPHIC);
     });
 
     it('applies a great-circle arc to Polygon geometry', () => {
@@ -479,14 +511,14 @@ describe('OlMeasureTool', () => {
       const fn = getStyleGeometryFn();
       const geom = Object.create(OlPolygon.prototype);
       fn({ getGeometry: () => geom });
-      expect(transformPolygonArc).toHaveBeenCalledWith(geom, CRS.GEOGRAPHIC);
+      assertCalledWith(transformPolygonArc, geom, CRS.GEOGRAPHIC);
     });
 
     it('passes other geometry types through unchanged', () => {
       renderTool();
       const fn = getStyleGeometryFn();
       const geom = { type: 'Point' };
-      expect(fn({ getGeometry: () => geom })).toBe(geom);
+      assert.equal(fn({ getGeometry: () => geom }), geom);
     });
   });
 
@@ -495,7 +527,7 @@ describe('OlMeasureTool', () => {
       const olMap = makeOlMap();
       const { rerender, props } = renderTool({ olMap });
       trigger(MEASURE_DISTANCE);
-      olMap.removeInteraction.mockClear();
+      olMap.removeInteraction.mock.resetCalls();
 
       rerenderTool(rerender, {
         ...props,
@@ -503,7 +535,7 @@ describe('OlMeasureTool', () => {
         proj: { selected: { crs: CRS.ARCTIC } },
       });
 
-      expect(olMap.removeInteraction).toHaveBeenCalled();
+      assert.ok(olMap.removeInteraction.mock.callCount() > 0);
     });
   });
 
@@ -516,16 +548,16 @@ describe('OlMeasureTool', () => {
       const geom = makeLineGeometry();
       act(() => { mockDrawCallbacks.drawend({ feature: makeFeature(geom) }); });
 
-      expect(() => {
+      assert.doesNotThrow(() => {
         rerenderTool(rerender, { ...props, unitOfMeasure: 'mi' });
-      }).not.toThrow();
-      expect(geom.changed).toHaveBeenCalled();
+      });
+      assert.ok(geom.changed.mock.callCount() > 0);
     });
   });
 
   describe('removing an individual measurement', () => {
     it('removes the feature and overlay via the tooltip onRemove callback', () => {
-      const userUpdate = jest.fn();
+      const userUpdate = mock.fn();
       const { rerender, props } = renderTool({ updateMeasurements: userUpdate });
       trigger(MEASURE_DISTANCE);
       rerenderTool(rerender, props);
@@ -533,13 +565,13 @@ describe('OlMeasureTool', () => {
       const { olMap } = props;
       act(() => { mockDrawCallbacks.drawend({ feature: makeFeature(makeLineGeometry()) }); });
 
-      expect(mockTooltipProps).not.toBeNull();
-      olMap.removeOverlay.mockClear();
-      userUpdate.mockClear();
+      assert.notEqual(mockTooltipProps, null);
+      olMap.removeOverlay.mock.resetCalls();
+      userUpdate.mock.resetCalls();
       act(() => { mockTooltipProps.onRemove(); });
 
-      expect(olMap.removeOverlay).toHaveBeenCalled();
-      expect(userUpdate).toHaveBeenCalled();
+      assert.ok(olMap.removeOverlay.mock.callCount() > 0);
+      assert.ok(userUpdate.mock.callCount() > 0);
     });
   });
 
@@ -549,14 +581,14 @@ describe('OlMeasureTool', () => {
       trigger(MEASURE_DISTANCE);
       rerenderTool(rerender, props);
 
-      const overlay = OlOverlay.mock.results.at(-1).value;
+      const overlay = OlOverlay.mock.calls.at(-1).result;
       act(() => { mockDrawCallbacks.drawend({ feature: makeFeature(makeLineGeometry()) }); });
 
       const { olMap } = props;
-      olMap.removeOverlay.mockClear();
+      olMap.removeOverlay.mock.resetCalls();
       trigger(MEASURE_CLEAR);
 
-      expect(olMap.removeOverlay).toHaveBeenCalledWith(overlay);
+      assertCalledWith(olMap.removeOverlay, overlay);
     });
   });
 
@@ -569,7 +601,7 @@ describe('OlMeasureTool', () => {
       const activeEl = document.createElement('div');
       activeEl.className = 'tooltip-active';
       document.body.appendChild(activeEl);
-      olMap.removeOverlay.mockClear();
+      olMap.removeOverlay.mock.resetCalls();
 
       rerenderTool(rerender, {
         ...props,
@@ -577,7 +609,7 @@ describe('OlMeasureTool', () => {
         proj: { selected: { crs: CRS.ARCTIC } },
       });
 
-      expect(olMap.removeOverlay).toHaveBeenCalled();
+      assert.ok(olMap.removeOverlay.mock.callCount() > 0);
       document.body.removeChild(activeEl);
     });
   });
@@ -596,18 +628,18 @@ describe('OlMeasureTool', () => {
         },
       };
       const result = globalThis.measureConnectArgs.mapStateToProps(state);
-      expect(result.crs).toBe(CRS.ARCTIC);
-      expect(result.unitOfMeasure).toBe('mi');
-      expect(result.olMap).toBe(state.map.ui.selected);
-      expect(result.projections).toEqual([CRS.GEOGRAPHIC, CRS.ARCTIC]);
+      assert.equal(result.crs, CRS.ARCTIC);
+      assert.equal(result.unitOfMeasure, 'mi');
+      assert.equal(result.olMap, state.map.ui.selected);
+      assert.deepEqual(result.projections, [CRS.GEOGRAPHIC, CRS.ARCTIC]);
     });
 
     it('mapDispatchToProps dispatches the measure actions', () => {
-      const dispatch = jest.fn();
+      const dispatch = mock.fn();
       const bound = globalThis.measureConnectArgs.mapDispatchToProps(dispatch);
       bound.toggleMeasureActive(true);
       bound.updateMeasurements({ foo: 'bar' });
-      expect(dispatch).toHaveBeenCalledTimes(2);
+      assert.equal(dispatch.mock.callCount(), 2);
     });
   });
 });

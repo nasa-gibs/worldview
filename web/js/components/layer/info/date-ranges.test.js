@@ -1,20 +1,24 @@
-import '@testing-library/jest-dom';
+import { describe, it, before, after, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertInDocument, assertNotInDocument, assertNotVisible, assertVisible } from '#test/dom';
+import { returns } from '#test/mock';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DateRanges from './date-ranges';
 
 const originalWorker = global.Worker;
 const originalDOMParser = global.DOMParser;
-const originalCrypto = global.crypto;
+let randomUUID;
 
-beforeAll(() => {
-  global.crypto = global.crypto || {};
-  global.crypto.randomUUID = jest.fn(() => 'test-uuid');
+// Node's global crypto can't be replaced (it has only a getter), so spy on it.
+before(() => {
+  randomUUID = mock.method(global.crypto, 'randomUUID', () => 'test-uuid');
 });
 
-afterAll(() => {
+after(() => {
   global.Worker = originalWorker;
   global.DOMParser = originalDOMParser;
-  global.crypto = originalCrypto;
+  randomUUID.mock.restore();
 });
 
 describe('DateRanges', () => {
@@ -43,35 +47,35 @@ describe('DateRanges', () => {
     render(<DateRanges layer={staticLayer} describeDomainsUrl="http://example.com" />);
 
     const toggleButton = screen.getByText('*View Dates');
-    expect(toggleButton).toBeInTheDocument();
+    assertInDocument(toggleButton);
 
     const hiddenListHeading = screen.getByText('Date Ranges:');
-    expect(hiddenListHeading).not.toBeVisible();
+    assertNotVisible(hiddenListHeading);
 
     fireEvent.click(toggleButton);
 
-    await waitFor(() => expect(screen.getByText('Date Ranges:')).toBeVisible());
-    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('listitem').length).toBe(2);
+    await waitFor(() => assertVisible(screen.getByText('Date Ranges:')));
+    assertNotInDocument(screen.queryByText('Loading...'));
+    assert.equal(screen.getAllByRole('listitem').length, 2);
   });
 
   it('uses the describe domains worker and renders merged domain date ranges', async () => {
     let mockWorkerInstance;
-    const mockParseFromString = jest.fn().mockReturnValue({
-      querySelector: jest.fn().mockReturnValue({ textContent: '2020-03-01/2020-03-31' }),
-    });
+    const mockParseFromString = mock.fn(returns({
+      querySelector: mock.fn(returns({ textContent: '2020-03-01/2020-03-31' })),
+    }));
 
-    global.Worker = jest.fn().mockImplementation(() => {
+    global.Worker = mock.fn(() => {
       mockWorkerInstance = {
-        postMessage: jest.fn(),
-        terminate: jest.fn(),
+        postMessage: mock.fn(),
+        terminate: mock.fn(),
         onmessage: null,
         onerror: null,
       };
       return mockWorkerInstance;
     });
 
-    global.DOMParser = jest.fn().mockImplementation(() => (
+    global.DOMParser = mock.fn(() => (
       { parseFromString: mockParseFromString }
     ));
 
@@ -79,15 +83,13 @@ describe('DateRanges', () => {
 
     fireEvent.click(screen.getByText('*View Dates'));
 
-    await waitFor(() => expect(mockWorkerInstance.postMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ operation: 'requestDescribeDomains' }),
-    ));
+    await waitFor(() => assertCalledWith(mockWorkerInstance.postMessage, match.objectContaining({ operation: 'requestDescribeDomains' })));
 
     await act(async () => {
       mockWorkerInstance.onmessage({ data: '<root><Domain>2020-03-01/2020-03-31</Domain></root>' });
     });
 
-    expect(mockWorkerInstance.postMessage).toHaveBeenCalledWith({
+    assertCalledWith(mockWorkerInstance.postMessage, {
       operation: 'mergeDomains',
       args: ['2020-03-01/2020-03-31', 0],
     });
@@ -96,30 +98,30 @@ describe('DateRanges', () => {
       mockWorkerInstance.onmessage({ data: [['2020-03-01', '2020-03-31']] });
     });
 
-    await waitFor(() => expect(screen.getByText('Date Ranges:')).toBeVisible());
-    expect(screen.getAllByRole('listitem').length).toBe(1);
-    expect(mockWorkerInstance.terminate).toHaveBeenCalledTimes(1);
+    await waitFor(() => assertVisible(screen.getByText('Date Ranges:')));
+    assert.equal(screen.getAllByRole('listitem').length, 1);
+    assert.equal(mockWorkerInstance.terminate.mock.callCount(), 1);
   });
 
   it('does not request worker data again after the ranges are already loaded', async () => {
     let mockWorkerInstance;
-    global.Worker = jest.fn().mockImplementation(() => {
+    global.Worker = mock.fn(() => {
       mockWorkerInstance = {
-        postMessage: jest.fn(),
-        terminate: jest.fn(),
+        postMessage: mock.fn(),
+        terminate: mock.fn(),
         onmessage: null,
         onerror: null,
       };
       return mockWorkerInstance;
     });
 
-    global.DOMParser = jest.fn().mockImplementation(() => ({ parseFromString: jest.fn().mockReturnValue({ querySelector: jest.fn().mockReturnValue({ textContent: '2020-03-01/2020-03-31' }) }) }));
+    global.DOMParser = mock.fn(() => ({ parseFromString: mock.fn(returns({ querySelector: mock.fn(returns({ textContent: '2020-03-01/2020-03-31' })) })) }));
 
     render(<DateRanges layer={ongoingLayer} describeDomainsUrl="http://example.com" />);
 
     fireEvent.click(screen.getByText('*View Dates'));
 
-    await waitFor(() => expect(mockWorkerInstance.postMessage).toHaveBeenCalledTimes(1));
+    await waitFor(() => assert.equal(mockWorkerInstance.postMessage.mock.callCount(), 1));
 
     await act(async () => {
       mockWorkerInstance.onmessage({ data: [['2020-03-01', '2020-03-31']] });
@@ -128,35 +130,35 @@ describe('DateRanges', () => {
     fireEvent.click(screen.getByText('*View Dates'));
     fireEvent.click(screen.getByText('*View Dates'));
 
-    expect(mockWorkerInstance.postMessage).toHaveBeenCalledTimes(1);
+    assert.equal(mockWorkerInstance.postMessage.mock.callCount(), 1);
   });
 
   it('falls back to layer.dateRanges when the worker errors', async () => {
     let mockWorkerInstance;
-    global.Worker = jest.fn().mockImplementation(() => {
+    global.Worker = mock.fn(() => {
       mockWorkerInstance = {
-        postMessage: jest.fn(),
-        terminate: jest.fn(),
+        postMessage: mock.fn(),
+        terminate: mock.fn(),
         onmessage: null,
         onerror: null,
       };
       return mockWorkerInstance;
     });
 
-    global.DOMParser = jest.fn().mockImplementation(() => ({ parseFromString: jest.fn() }));
+    global.DOMParser = mock.fn(() => ({ parseFromString: mock.fn() }));
 
     render(<DateRanges layer={ongoingLayer} describeDomainsUrl="http://example.com" />);
 
     fireEvent.click(screen.getByText('*View Dates'));
 
-    await waitFor(() => expect(mockWorkerInstance.postMessage).toHaveBeenCalledTimes(1));
+    await waitFor(() => assert.equal(mockWorkerInstance.postMessage.mock.callCount(), 1));
 
     await act(async () => {
       mockWorkerInstance.onerror({ type: 'error' });
     });
 
-    await waitFor(() => expect(screen.getByText('Date Ranges:')).toBeVisible());
-    expect(screen.getAllByRole('listitem').length).toBe(1);
-    expect(mockWorkerInstance.terminate).toHaveBeenCalledTimes(1);
+    await waitFor(() => assertVisible(screen.getByText('Date Ranges:')));
+    assert.equal(screen.getAllByRole('listitem').length, 1);
+    assert.equal(mockWorkerInstance.terminate.mock.callCount(), 1);
   });
 });

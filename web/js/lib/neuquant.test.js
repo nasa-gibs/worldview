@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import NeuQuant from './neuquant';
 
 const makePixels = (length, fillValue = 128) => {
@@ -24,14 +26,14 @@ describe('NeuQuant', () => {
     it('creates a NeuQuant instance', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(nq).toBeDefined();
+      assert.notEqual(nq, undefined);
     });
 
     it('returns an object with map and process methods', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(typeof nq.map).toBe('function');
-      expect(typeof nq.process).toBe('function');
+      assert.equal(typeof nq.map, 'function');
+      assert.equal(typeof nq.process, 'function');
     });
   });
 
@@ -40,14 +42,14 @@ describe('NeuQuant', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(Array.isArray(colorMap)).toBe(true);
+      assert.equal(Array.isArray(colorMap), true);
     });
 
     it('returns color map with 256 * 3 entries (RGB for each of 256 colors)', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(256 * 3);
+      assert.equal(colorMap.length, 256 * 3);
     });
 
     it('returns color map values in range 0-255', () => {
@@ -55,8 +57,8 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
       colorMap.forEach((value) => {
-        expect(value).toBeGreaterThanOrEqual(0);
-        expect(value).toBeLessThanOrEqual(255);
+        assert.ok(value >= 0);
+        assert.ok(value <= 255);
       });
     });
 
@@ -64,14 +66,14 @@ describe('NeuQuant', () => {
       const pixels = makePixels(MIN_SIZE * 10);
       const nq = NeuQuant(pixels, pixels.length, 10);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
 
     it('works with samplefac = 30', () => {
       const pixels = makePixels(MIN_SIZE * 30);
       const nq = NeuQuant(pixels, pixels.length, 30);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
 
     it('produces different colormaps for different input images', () => {
@@ -81,14 +83,14 @@ describe('NeuQuant', () => {
       const nq2 = NeuQuant(pixels2, pixels2.length, 1);
       const map1 = nq1.process();
       const map2 = nq2.process();
-      expect(map1).not.toEqual(map2);
+      assert.notDeepEqual(map1, map2);
     });
 
     it('handles image smaller than minpicturebytes', () => {
       const pixels = makePixels(9); // 3 * 3, less than 3 * 503
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
 
     it('handles image length divisible by prime1 (499)', () => {
@@ -96,7 +98,7 @@ describe('NeuQuant', () => {
       const pixels = makePixels(len);
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
 
     it('handles image length divisible by prime1 and prime2', () => {
@@ -104,7 +106,7 @@ describe('NeuQuant', () => {
       const pixels = makePixels(len);
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
   });
 
@@ -114,7 +116,7 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
       const result = nq.map(128, 128, 128);
-      expect(typeof result).toBe('number');
+      assert.equal(typeof result, 'number');
     });
 
     it('returns a value between 0 and 255', () => {
@@ -122,8 +124,8 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
       const result = nq.map(128, 128, 128);
-      expect(result).toBeGreaterThanOrEqual(0);
-      expect(result).toBeLessThanOrEqual(255);
+      assert.ok(result >= 0);
+      assert.ok(result <= 255);
     });
 
     it('returns consistent results for same input', () => {
@@ -132,7 +134,7 @@ describe('NeuQuant', () => {
       nq.process();
       const result1 = nq.map(100, 150, 200);
       const result2 = nq.map(100, 150, 200);
-      expect(result1).toBe(result2);
+      assert.equal(result1, result2);
     });
 
     it('maps black (0,0,0)', () => {
@@ -140,8 +142,8 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
       const result = nq.map(0, 0, 0);
-      expect(result).toBeGreaterThanOrEqual(0);
-      expect(result).toBeLessThanOrEqual(255);
+      assert.ok(result >= 0);
+      assert.ok(result <= 255);
     });
 
     it('maps white (255,255,255)', () => {
@@ -149,8 +151,8 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
       const result = nq.map(255, 255, 255);
-      expect(result).toBeGreaterThanOrEqual(0);
-      expect(result).toBeLessThanOrEqual(255);
+      assert.ok(result >= 0);
+      assert.ok(result <= 255);
     });
 
     it('maps red (0, 0, 255) in BGR format', () => {
@@ -158,8 +160,8 @@ describe('NeuQuant', () => {
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
       const result = nq.map(0, 0, 255);
-      expect(result).toBeGreaterThanOrEqual(0);
-      expect(result).toBeLessThanOrEqual(255);
+      assert.ok(result >= 0);
+      assert.ok(result <= 255);
     });
 
     it('returns different indices for very different colors after training on diverse image', () => {
@@ -174,23 +176,23 @@ describe('NeuQuant', () => {
       const blackIdx = nq.map(0, 0, 0);
       const whiteIdx = nq.map(255, 255, 255);
       // They should map to different indices since they are very different colors
-      expect(blackIdx).not.toBe(whiteIdx);
+      assert.notEqual(blackIdx, whiteIdx);
     });
 
     it('map can be called before process without throwing', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
       // map before process - netindex is empty, but should not crash
-      expect(() => nq.map(128, 128, 128)).not.toThrow();
+      assert.doesNotThrow(() => nq.map(128, 128, 128));
     });
 
     it('handles boundary values', () => {
       const pixels = makePixels(MIN_SIZE);
       const nq = NeuQuant(pixels, pixels.length, 1);
       nq.process();
-      expect(() => nq.map(0, 0, 0)).not.toThrow();
-      expect(() => nq.map(255, 255, 255)).not.toThrow();
-      expect(() => nq.map(127, 127, 127)).not.toThrow();
+      assert.doesNotThrow(() => nq.map(0, 0, 0));
+      assert.doesNotThrow(() => nq.map(255, 255, 255));
+      assert.doesNotThrow(() => nq.map(127, 127, 127));
     });
   });
 
@@ -198,7 +200,7 @@ describe('NeuQuant', () => {
     it('uses step=3 when lengthcount < minpicturebytes', () => {
       const pixels = makePixels(100);
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(() => nq.process()).not.toThrow();
+      assert.doesNotThrow(() => nq.process());
     });
 
     it('uses step=3*prime1 when lengthcount not divisible by prime1', () => {
@@ -206,7 +208,7 @@ describe('NeuQuant', () => {
       const len = MIN_SIZE + 1;
       const pixels = makePixels(len);
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(() => nq.process()).not.toThrow();
+      assert.doesNotThrow(() => nq.process());
     });
 
     it('processes with varied pixel data', () => {
@@ -216,7 +218,7 @@ describe('NeuQuant', () => {
       }
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
     });
   });
 
@@ -233,7 +235,7 @@ describe('NeuQuant', () => {
 
       // Maps should differ since input is different
       const differ = map1.some((v, i) => v !== map2[i]);
-      expect(differ).toBe(true);
+      assert.equal(differ, true);
     });
 
     it('second instance does not affect first instance results', () => {
@@ -246,7 +248,7 @@ describe('NeuQuant', () => {
       nq2.process();
 
       // map1 should remain valid
-      expect(map1.length).toBe(768);
+      assert.equal(map1.length, 768);
     });
   });
 
@@ -259,7 +261,7 @@ describe('NeuQuant', () => {
         pixels[i] = i % 256;
       }
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(() => nq.process()).not.toThrow();
+      assert.doesNotThrow(() => nq.process());
     });
 
     it('alterneigh handles boundary neurons without throwing', () => {
@@ -268,7 +270,7 @@ describe('NeuQuant', () => {
         pixels[i] = i % 256;
       }
       const nq = NeuQuant(pixels, pixels.length, 1);
-      expect(() => nq.process()).not.toThrow();
+      assert.doesNotThrow(() => nq.process());
     });
   });
 
@@ -282,11 +284,11 @@ describe('NeuQuant', () => {
       }
       const nq = NeuQuant(pixels, pixels.length, 1);
       const colorMap = nq.process();
-      expect(colorMap.length).toBe(768);
+      assert.equal(colorMap.length, 768);
       // All values should be valid byte values
       colorMap.forEach((v) => {
-        expect(v).toBeGreaterThanOrEqual(0);
-        expect(v).toBeLessThanOrEqual(255);
+        assert.ok(v >= 0);
+        assert.ok(v <= 255);
       });
     });
   });

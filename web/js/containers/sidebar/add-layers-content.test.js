@@ -1,86 +1,118 @@
 /* eslint-disable react/jsx-props-no-spreading */
-/* eslint-disable react/prop-types */
+
+import { describe, it, before, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertMatches, match } from '#test/assert';
+import { assertChecked, assertInDocument, assertNotChecked } from '#test/dom';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
+mock.module('react-device-detect', {
+  cache: true,
+  exports: {
+    isMobileOnly: false,
+    isTablet: false,
+  },
+});
+mock.module('../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    toggleOverlayGroups: mock.fn(() => ({ type: 'TOGGLE_OVERLAY_GROUPS' })),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    openCustomContent: mock.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
+  },
+});
+mock.module('../../modules/animation/actions', {
+  cache: true,
+  exports: {
+    stop: mock.fn(() => ({ type: 'STOP_ANIMATION' })),
+  },
+});
+mock.module('../../components/layer/product-picker/search-ui-provider', {
+  cache: true,
+  exports: {
+    default: () => (
+      <div data-testid="search-ui-provider" />
+    ),
+  },
+});
+mock.module('../../components/util/button', {
+  cache: true,
+  exports: {
+    default: function MockButton({ onClick, text, id, className }) {
+      return (
+        <button
+          type="button"
+          data-testid={id || 'mock-button'}
+          className={className}
+          onClick={onClick}
+        >
+          {text}
+        </button>
+      );
+    },
+  },
+});
+mock.module('../../components/util/checkbox', {
+  cache: true,
+  exports: {
+    default: function MockCheckbox({ id, checked, onCheck, label }) {
+      return (
+        <input
+          type="checkbox"
+          data-testid={id || 'mock-checkbox'}
+          checked={checked}
+          onChange={onCheck}
+          aria-label={label}
+        />
+      );
+    },
+  },
+});
+mock.module('@edsc/earthdata-react-icons/horizon-design-system/hds/ui', {
+  cache: true,
+  exports: {
+    Plus: () => <span data-testid="plus-icon" />,
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
 });
 
-jest.mock('react-device-detect', () => ({
-  isMobileOnly: false,
-  isTablet: false,
-}));
-
-jest.mock('../../modules/layers/actions', () => ({
-  toggleOverlayGroups: jest.fn(() => ({ type: 'TOGGLE_OVERLAY_GROUPS' })),
-}));
-
-jest.mock('../../modules/modal/actions', () => ({
-  openCustomContent: jest.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
-}));
-
-jest.mock('../../modules/animation/actions', () => ({
-  stop: jest.fn(() => ({ type: 'STOP_ANIMATION' })),
-}));
-
-jest.mock('../../components/layer/product-picker/search-ui-provider', () => () => (
-  <div data-testid="search-ui-provider" />
-));
-
-jest.mock('../../components/util/button', () => function MockButton({ onClick, text, id, className }) {
-  return (
-    <button
-      type="button"
-      data-testid={id || 'mock-button'}
-      className={className}
-      onClick={onClick}
-    >
-      {text}
-    </button>
-  );
-});
-
-jest.mock('../../components/util/checkbox', () => function MockCheckbox({ id, checked, onCheck, label }) {
-  return (
-    <input
-      type="checkbox"
-      data-testid={id || 'mock-checkbox'}
-      checked={checked}
-      onChange={onCheck}
-      aria-label={label}
-    />
-  );
-});
-
-jest.mock('@edsc/earthdata-react-icons/horizon-design-system/hds/ui', () => ({
-  Plus: () => <span data-testid="plus-icon" />,
-}));
-
-import AddLayersContent from './add-layers-content';
-import { toggleOverlayGroups as toggleOverlayGroupsAction } from '../../modules/layers/actions';
-import { openCustomContent } from '../../modules/modal/actions';
-import { stop as stopAnimationAction } from '../../modules/animation/actions';
+const { default: AddLayersContent } = require('./add-layers-content');
+const { toggleOverlayGroups: toggleOverlayGroupsAction } = require('../../modules/layers/actions');
+const { openCustomContent } = require('../../modules/modal/actions');
+const { stop: stopAnimationAction } = require('../../modules/animation/actions');
 
 let capturedMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   const reactDeviceDetect = require('react-device-detect');
   reactDeviceDetect.isMobileOnly = false;
   reactDeviceDetect.isTablet = false;
@@ -94,8 +126,8 @@ const defaultProps = {
   isMobile: false,
   breakpoints: {},
   screenWidth: 1024,
-  toggleOverlayGroups: jest.fn(),
-  addLayers: jest.fn(),
+  toggleOverlayGroups: mock.fn(),
+  addLayers: mock.fn(),
 };
 
 const renderComponent = (propOverrides = {}) => render(
@@ -105,60 +137,60 @@ const renderComponent = (propOverrides = {}) => render(
 describe('AddLayersContent rendering', () => {
   it('renders product-buttons section when isActive and not in embed mode', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.product-buttons')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.product-buttons'));
   });
 
   it('renders the Add Layers button', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layers-add')).toBeInTheDocument();
+    assertInDocument(getByTestId('layers-add'));
   });
 
   it('renders the group overlays checkbox', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('group-overlays-checkbox')).toBeInTheDocument();
+    assertInDocument(getByTestId('group-overlays-checkbox'));
   });
 
   it('renders the hr separator', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('.product-section-break')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.product-section-break'));
   });
 
   it('renders nothing when isActive is false', () => {
     const { container } = renderComponent({ isActive: false });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders nothing when isEmbedModeActive is true', () => {
     const { container } = renderComponent({ isEmbedModeActive: true });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders nothing when isActive is false and isEmbedModeActive is true', () => {
     const { container } = renderComponent({ isActive: false, isEmbedModeActive: true });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders checkbox as checked when groupOverlays is true', () => {
     const { getByTestId } = renderComponent({ groupOverlays: true });
-    expect(getByTestId('group-overlays-checkbox')).toBeChecked();
+    assertChecked(getByTestId('group-overlays-checkbox'));
   });
 
   it('renders checkbox as unchecked when groupOverlays is false', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
-    expect(getByTestId('group-overlays-checkbox')).not.toBeChecked();
+    assertNotChecked(getByTestId('group-overlays-checkbox'));
   });
 });
 
 describe('AddLayersContent interactions', () => {
   it('calls addLayers when Add Layers button is clicked', () => {
-    const addLayers = jest.fn();
+    const addLayers = mock.fn();
     const { getByTestId } = renderComponent({ addLayers });
     fireEvent.click(getByTestId('layers-add'));
-    expect(addLayers).toHaveBeenCalledTimes(1);
+    assert.equal(addLayers.mock.callCount(), 1);
   });
 
   it('passes isAnimating, isMobile, breakpoints, screenWidth to addLayers', () => {
-    const addLayers = jest.fn();
+    const addLayers = mock.fn();
     const breakpoints = { sm: 576 };
     const { getByTestId } = renderComponent({
       addLayers,
@@ -168,32 +200,30 @@ describe('AddLayersContent interactions', () => {
       screenWidth: 768,
     });
     fireEvent.click(getByTestId('layers-add'));
-    expect(addLayers).toHaveBeenCalledWith(true, true, breakpoints, 768);
+    assertCalledWith(addLayers, true, true, breakpoints, 768);
   });
 
   it('pushes add_layers event to googleTagManager on button click', () => {
     const { getByTestId } = renderComponent();
     window.dataLayer = [];
     fireEvent.click(getByTestId('layers-add'));
-    expect(window.dataLayer).toEqual(
-      expect.arrayContaining([expect.objectContaining({ event: 'add_layers' })]),
-    );
+    assertMatches(window.dataLayer, match.arrayContaining([match.objectContaining({ event: 'add_layers' })]));
   });
 
   it('calls toggleOverlayGroups when checkbox changes', () => {
-    const toggleOverlayGroups = jest.fn();
+    const toggleOverlayGroups = mock.fn();
     const { getByTestId } = renderComponent({ toggleOverlayGroups });
     fireEvent.click(getByTestId('group-overlays-checkbox'));
-    expect(toggleOverlayGroups).toHaveBeenCalledTimes(1);
+    assert.equal(toggleOverlayGroups.mock.callCount(), 1);
   });
 
   it('calls e.stopPropagation on Add Layers button click', () => {
-    const addLayers = jest.fn();
+    const addLayers = mock.fn();
     const { getByTestId } = renderComponent({ addLayers });
-    const stopPropagation = jest.fn();
+    const stopPropagation = mock.fn();
     fireEvent.click(getByTestId('layers-add'), { stopPropagation });
     // stopPropagation is called internally via the synthetic event wrapper
-    expect(addLayers).toHaveBeenCalled();
+    assert.ok(addLayers.mock.callCount() > 0);
   });
 });
 
@@ -216,19 +246,19 @@ describe('mapStateToProps', () => {
   it('maps isAnimating from animation.isPlaying', () => {
     const state = makeState({ animation: { isPlaying: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isAnimating).toBe(true);
+    assert.equal(result.isAnimating, true);
   });
 
   it('maps isAnimating false when animation is not playing', () => {
     const state = makeState({ animation: { isPlaying: false } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isAnimating).toBe(false);
+    assert.equal(result.isAnimating, false);
   });
 
   it('maps isEmbedModeActive from embed state', () => {
     const state = makeState({ embed: { isEmbedModeActive: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isEmbedModeActive).toBe(true);
+    assert.equal(result.isEmbedModeActive, true);
   });
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
@@ -236,7 +266,7 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: true, breakpoints: {}, screenWidth: 375 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isMobile).toBe(true);
+    assert.equal(result.isMobile, true);
   });
 
   it('maps breakpoints from screenSize.breakpoints', () => {
@@ -245,7 +275,7 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: false, breakpoints, screenWidth: 1024 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.breakpoints).toBe(breakpoints);
+    assert.equal(result.breakpoints, breakpoints);
   });
 
   it('maps screenWidth from screenSize.screenWidth', () => {
@@ -253,19 +283,19 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: false, breakpoints: {}, screenWidth: 1920 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.screenWidth).toBe(1920);
+    assert.equal(result.screenWidth, 1920);
   });
 
   it('maps groupOverlays from layers[compareState].groupOverlays for active', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.groupOverlays).toBe(true);
+    assert.equal(result.groupOverlays, true);
   });
 
   it('maps groupOverlays from layers[compareState].groupOverlays for activeB', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'activeB' });
-    expect(result.groupOverlays).toBe(false);
+    assert.equal(result.groupOverlays, false);
   });
 });
 
@@ -274,83 +304,74 @@ describe('mapDispatchToProps', () => {
   let mappedDispatch;
 
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     mappedDispatch = capturedMapDispatchToProps(dispatch);
-    jest.useFakeTimers();
+    useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    mock.timers.reset();
   });
 
   describe('toggleOverlayGroups', () => {
     it('dispatches toggleOverlayGroupsAction after a setTimeout', () => {
       mappedDispatch.toggleOverlayGroups();
-      expect(dispatch).not.toHaveBeenCalled();
-      jest.runAllTimers();
-      expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_OVERLAY_GROUPS' });
-      expect(toggleOverlayGroupsAction).toHaveBeenCalledTimes(1);
+      assert.equal(dispatch.mock.callCount(), 0);
+      mock.timers.runAll();
+      assertCalledWith(dispatch, { type: 'TOGGLE_OVERLAY_GROUPS' });
+      assert.equal(toggleOverlayGroupsAction.mock.callCount(), 1);
     });
   });
 
   describe('addLayers', () => {
     it('dispatches openCustomContent with desktop class when not mobile/tablet', () => {
       mappedDispatch.addLayers(false);
-      expect(openCustomContent).toHaveBeenCalledWith(
-        'LAYER_PICKER_COMPONENT',
-        expect.objectContaining({
-          modalClassName: 'custom-layer-dialog light',
-          headerText: null,
-          backdrop: true,
-          wrapClassName: '',
-        }),
-      );
+      assertCalledWith(openCustomContent, 'LAYER_PICKER_COMPONENT', match.objectContaining({
+        modalClassName: 'custom-layer-dialog light',
+        headerText: null,
+        backdrop: true,
+        wrapClassName: '',
+      }));
     });
 
     it('dispatches openCustomContent with mobile class when isMobileOnly', () => {
       const reactDeviceDetect = require('react-device-detect');
       reactDeviceDetect.isMobileOnly = true;
       mappedDispatch.addLayers(false);
-      expect(openCustomContent).toHaveBeenCalledWith(
-        'LAYER_PICKER_COMPONENT',
-        expect.objectContaining({
-          modalClassName: 'custom-layer-dialog-mobile custom-layer-dialog light',
-        }),
-      );
+      assertCalledWith(openCustomContent, 'LAYER_PICKER_COMPONENT', match.objectContaining({
+        modalClassName: 'custom-layer-dialog-mobile custom-layer-dialog light',
+      }));
     });
 
     it('dispatches openCustomContent with mobile class when isTablet', () => {
       const reactDeviceDetect = require('react-device-detect');
       reactDeviceDetect.isTablet = true;
       mappedDispatch.addLayers(false);
-      expect(openCustomContent).toHaveBeenCalledWith(
-        'LAYER_PICKER_COMPONENT',
-        expect.objectContaining({
-          modalClassName: 'custom-layer-dialog-mobile custom-layer-dialog light',
-        }),
-      );
+      assertCalledWith(openCustomContent, 'LAYER_PICKER_COMPONENT', match.objectContaining({
+        modalClassName: 'custom-layer-dialog-mobile custom-layer-dialog light',
+      }));
     });
 
     it('dispatches stopAnimationAction when isPlaying is true', () => {
       mappedDispatch.addLayers(true);
-      expect(stopAnimationAction).toHaveBeenCalledTimes(1);
-      expect(dispatch).toHaveBeenCalledWith({ type: 'STOP_ANIMATION' });
+      assert.equal(stopAnimationAction.mock.callCount(), 1);
+      assertCalledWith(dispatch, { type: 'STOP_ANIMATION' });
     });
 
     it('does not dispatch stopAnimationAction when isPlaying is false', () => {
       mappedDispatch.addLayers(false);
-      expect(stopAnimationAction).not.toHaveBeenCalled();
+      assert.equal(stopAnimationAction.mock.callCount(), 0);
     });
 
     it('always dispatches openCustomContent regardless of isPlaying', () => {
       mappedDispatch.addLayers(true);
-      expect(openCustomContent).toHaveBeenCalledTimes(1);
+      assert.equal(openCustomContent.mock.callCount(), 1);
     });
 
     it('passes a function as CompletelyCustomModal', () => {
       mappedDispatch.addLayers(false);
-      const callArgs = openCustomContent.mock.calls[0][1];
-      expect(typeof callArgs.CompletelyCustomModal).toBe('function');
+      const callArgs = openCustomContent.mock.calls[0].arguments[1];
+      assert.equal(typeof callArgs.CompletelyCustomModal, 'function');
     });
   });
 });

@@ -1,7 +1,10 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertHasTextContent, assertInDocument } from '#test/dom';
+import { esModule } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-const mockDateSelector = jest.fn((props) => {
+const mockDateSelector = mock.fn((props) => {
   const {
     date,
     idSuffix,
@@ -43,16 +46,18 @@ const mockDateSelector = jest.fn((props) => {
   );
 });
 
-jest.mock('./date-selector', () => ({
-  __esModule: true,
-  default: (props) => mockDateSelector(props),
-}));
+mock.module('./date-selector', {
+  cache: true,
+  exports: esModule({
+    default: (props) => mockDateSelector(props),
+  }),
+});
 
-import DateRangeSelector from './date-range-selector';
+const { default: DateRangeSelector } = require('./date-range-selector');
 
 describe('DateRangeSelector', () => {
   beforeEach(() => {
-    mockDateSelector.mockClear();
+    mockDateSelector.mock.resetCalls();
   });
 
   it('renders start and end selectors with the correct props and class', () => {
@@ -67,34 +72,34 @@ describe('DateRangeSelector', () => {
         endDate={endDate}
         minDate={minDate}
         maxDate={maxDate}
-        setDateRange={jest.fn()}
+        setDateRange={mock.fn()}
         subDailyMode
         idSuffix="test-suffix"
         isDisabled={false}
       />,
     );
 
-    expect(container.firstChild.className).toContain('wv-date-range-selector');
-    expect(screen.getByText('to')).toBeInTheDocument();
+    assert.ok(container.firstChild.className.includes('wv-date-range-selector'));
+    assertInDocument(screen.getByText('to'));
 
-    expect(screen.getByTestId('date-start')).toHaveTextContent('2020-01-01T00:00:00.000Z');
-    expect(screen.getByTestId('date-end')).toHaveTextContent('2020-01-02T00:00:00.000Z');
-    expect(screen.getByTestId('id-suffix-start')).toHaveTextContent('test-suffix');
-    expect(screen.getByTestId('id-suffix-end')).toHaveTextContent('test-suffix');
-    expect(screen.getByTestId('min-date-start')).toHaveTextContent('2019-12-31T00:00:00.000Z');
-    expect(screen.getByTestId('max-date-start')).toHaveTextContent('2020-01-02T00:00:00.000Z');
-    expect(screen.getByTestId('min-date-end')).toHaveTextContent('2020-01-01T00:00:00.000Z');
-    expect(screen.getByTestId('max-date-end')).toHaveTextContent('2020-01-10T00:00:00.000Z');
-    expect(screen.getByTestId('sub-daily-mode-start')).toHaveTextContent('true');
-    expect(screen.getByTestId('sub-daily-mode-end')).toHaveTextContent('true');
-    expect(screen.getByTestId('is-disabled-start')).toHaveTextContent('false');
-    expect(screen.getByTestId('is-disabled-end')).toHaveTextContent('false');
+    assertHasTextContent(screen.getByTestId('date-start'), '2020-01-01T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('date-end'), '2020-01-02T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('id-suffix-start'), 'test-suffix');
+    assertHasTextContent(screen.getByTestId('id-suffix-end'), 'test-suffix');
+    assertHasTextContent(screen.getByTestId('min-date-start'), '2019-12-31T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('max-date-start'), '2020-01-02T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('min-date-end'), '2020-01-01T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('max-date-end'), '2020-01-10T00:00:00.000Z');
+    assertHasTextContent(screen.getByTestId('sub-daily-mode-start'), 'true');
+    assertHasTextContent(screen.getByTestId('sub-daily-mode-end'), 'true');
+    assertHasTextContent(screen.getByTestId('is-disabled-start'), 'false');
+    assertHasTextContent(screen.getByTestId('is-disabled-end'), 'false');
   });
 
   it('calls setDateRange with updated start date when the start selector changes', () => {
     const startDate = new Date('2020-01-01T00:00:00Z');
     const endDate = new Date('2020-01-02T00:00:00Z');
-    const setDateRange = jest.fn();
+    const setDateRange = mock.fn();
 
     render(
       <DateRangeSelector
@@ -111,15 +116,15 @@ describe('DateRangeSelector', () => {
 
     fireEvent.click(screen.getByTestId('date-selector-start').querySelector('button'));
 
-    expect(setDateRange).toHaveBeenCalledTimes(1);
-    expect(setDateRange.mock.calls[0][0][1]).toEqual(endDate);
-    expect(setDateRange.mock.calls[0][0][0]).toEqual(new Date('2020-01-03T00:00:00Z'));
+    assert.equal(setDateRange.mock.callCount(), 1);
+    assert.deepEqual(setDateRange.mock.calls[0].arguments[0][1], endDate);
+    assert.deepEqual(setDateRange.mock.calls[0].arguments[0][0], new Date('2020-01-03T00:00:00Z'));
   });
 
   it('calls setDateRange with updated end date when the end selector changes', () => {
     const startDate = new Date('2020-01-01T00:00:00Z');
     const endDate = new Date('2020-01-02T00:00:00Z');
-    const setDateRange = jest.fn();
+    const setDateRange = mock.fn();
 
     render(
       <DateRangeSelector
@@ -136,13 +141,13 @@ describe('DateRangeSelector', () => {
 
     fireEvent.click(screen.getByTestId('date-selector-end').querySelector('button'));
 
-    expect(setDateRange).toHaveBeenCalledTimes(1);
-    expect(setDateRange.mock.calls[0][0][0]).toEqual(startDate);
-    expect(setDateRange.mock.calls[0][0][1]).toEqual(new Date('2020-01-03T00:00:00Z'));
+    assert.equal(setDateRange.mock.callCount(), 1);
+    assert.deepEqual(setDateRange.mock.calls[0].arguments[0][0], startDate);
+    assert.deepEqual(setDateRange.mock.calls[0].arguments[0][1], new Date('2020-01-03T00:00:00Z'));
   });
 
   it('renders disabled state and supports null date values', () => {
-    const setDateRange = jest.fn();
+    const setDateRange = mock.fn();
 
     const { container } = render(
       <DateRangeSelector
@@ -157,10 +162,10 @@ describe('DateRangeSelector', () => {
       />,
     );
 
-    expect(container.firstChild.className).toContain('disabled');
-    expect(screen.getByTestId('date-start')).toHaveTextContent('null');
-    expect(screen.getByTestId('date-end')).toHaveTextContent('null');
-    expect(screen.getByTestId('is-disabled-start')).toHaveTextContent('true');
-    expect(screen.getByTestId('is-disabled-end')).toHaveTextContent('true');
+    assert.ok(container.firstChild.className.includes('disabled'));
+    assertHasTextContent(screen.getByTestId('date-start'), 'null');
+    assertHasTextContent(screen.getByTestId('date-end'), 'null');
+    assertHasTextContent(screen.getByTestId('is-disabled-start'), 'true');
+    assertHasTextContent(screen.getByTestId('is-disabled-end'), 'true');
   });
 });

@@ -1,44 +1,62 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 import { render, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import ChartComponent, { getTickPositions, CustomXAxisTick, CustomTooltip } from './chart-component';
 
 // A more robust mock to handle both default and named imports depending on how util is imported
-jest.mock('../../util/util', () => {
-  const utilMock = {
-    formatCoordinate: jest.fn(() => '10.00, 10.00'),
-    getCoordinateFormat: jest.fn(() => (coord) => coord),
-  };
-  return {
-    __esModule: true,
-    default: utilMock,
-    ...utilMock,
-  };
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const utilMock = {
+        formatCoordinate: mock.fn(() => '10.00, 10.00'),
+        getCoordinateFormat: mock.fn(() => (coord) => coord),
+      };
+      return {
+        __esModule: true,
+        default: utilMock,
+        ...utilMock,
+      };
+    })(),
+  },
+});
+mock.module('recharts', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const OriginalRecharts = require('recharts');
+      return {
+        ...OriginalRecharts,
+        ResponsiveContainer: ({ children }) => <div>{children}</div>,
+        LineChart: ({ children }) => <div>{children}</div>,
+        Line: () => <div data-testid="recharts-line" />,
+      };
+    })(),
+  },
 });
 
-jest.mock('recharts', () => {
-  const OriginalRecharts = jest.requireActual('recharts');
-  return {
-    ...OriginalRecharts,
-    ResponsiveContainer: ({ children }) => <div>{children}</div>,
-    LineChart: ({ children }) => <div>{children}</div>,
-    Line: () => <div data-testid="recharts-line" />,
-  };
-});
+const {
+  default: ChartComponent,
+  getTickPositions,
+  CustomXAxisTick,
+  CustomTooltip,
+} = require('./chart-component');
 
 const mockStore = configureStore([]);
 
 describe('getTickPositions', () => {
   it('handles small arrays (< 8)', () => {
     const result = getTickPositions(5);
-    expect(result).toEqual([0, 4]); // Whatever the expected array is
+    assert.deepEqual(result, [0, 4]); // Whatever the expected array is
   });
 
   it('handles medium arrays (< 15)', () => {
     const result = getTickPositions(12);
-    expect(result.length).toBeGreaterThan(2);
+    assert.ok(result.length > 2);
   });
 });
 
@@ -60,7 +78,7 @@ it('renders CustomXAxisTick correctly for labeled positions', () => {
     </svg>,
   );
 
-  expect(getByText('2023-01-01')).toBeTruthy();
+  assert.ok(getByText('2023-01-01'));
 });
 
 describe('CustomTooltip', () => {
@@ -70,13 +88,13 @@ describe('CustomTooltip', () => {
       payload: [{ name: 10 }],
       label: '2023-01-01',
       unit: 'K',
-      setHoveredDate: jest.fn(),
+      setHoveredDate: mock.fn(),
     };
 
     const { getByText } = render(<CustomTooltip {...mockProps} />);
-    expect(getByText('2023-01-01')).toBeTruthy();
-    expect(getByText('10 (K):')).toBeTruthy();
-    expect(mockProps.setHoveredDate).toHaveBeenCalledWith('2023-01-01');
+    assert.ok(getByText('2023-01-01'));
+    assert.ok(getByText('10 (K):'));
+    assertCalledWith(mockProps.setHoveredDate, '2023-01-01');
   });
 
   it('renders nothing when not active', () => {
@@ -85,11 +103,11 @@ describe('CustomTooltip', () => {
       payload: [{ name: 10 }],
       label: '2023-01-01',
       unit: 'K',
-      setHoveredDate: jest.fn(),
+      setHoveredDate: mock.fn(),
     };
 
     const { container } = render(<CustomTooltip {...mockProps} />);
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders nothing when payload is empty', () => {
@@ -98,11 +116,11 @@ describe('CustomTooltip', () => {
       payload: [],
       label: '2023-01-01',
       unit: 'K',
-      setHoveredDate: jest.fn(),
+      setHoveredDate: mock.fn(),
     };
 
     const { container } = render(<CustomTooltip {...mockProps} />);
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 });
 
@@ -116,9 +134,9 @@ describe('ChartComponent', () => {
       map: {
         ui: {
           selected: {
-            getView: jest.fn(() => ({ zoom: 1 })),
+            getView: mock.fn(() => ({ zoom: 1 })),
           },
-          createLayer: jest.fn(),
+          createLayer: mock.fn(),
         },
       },
       layers: {
@@ -148,7 +166,7 @@ describe('ChartComponent', () => {
         },
         layerId: 'test-layer',
       },
-      toggleErrorDaysExpanded: jest.fn(),
+      toggleErrorDaysExpanded: mock.fn(),
     };
 
     store = mockStore(defaultState);
@@ -164,7 +182,7 @@ describe('ChartComponent', () => {
 
   it('renders without crashing when provided valid data', () => {
     const { container } = renderComponent();
-    expect(container).toBeTruthy();
+    assert.ok(container);
   });
 
   it('renders the truncation disclaimer when isTruncated is true', () => {
@@ -172,7 +190,7 @@ describe('ChartComponent', () => {
       ...defaultProps, liveData: { ...defaultProps.liveData, isTruncated: true },
     };
     const { getByText } = renderComponent(truncatedProps);
-    expect(getByText(/As part of this beta feature release/)).toBeTruthy();
+    assert.ok(getByText(/As part of this beta feature release/));
   });
 
   it('handles NaN values in data gracefully without crashing', () => {
@@ -187,13 +205,13 @@ describe('ChartComponent', () => {
       },
     };
     const { container } = renderComponent(nanProps);
-    expect(container).toBeTruthy();
+    assert.ok(container);
   });
 
   it('processes and displays error dates correctly', () => {
     const { getByText, container } = renderComponent();
     fireEvent.click(container.querySelector('.error-expand-button-inner'));
-    expect(getByText(/2023-01-05,.*2023-01-06/)).toBeTruthy();
+    assert.ok(getByText(/2023-01-05,.*2023-01-06/));
   });
 
   it('handles empty error dates gracefully', () => {
@@ -205,7 +223,7 @@ describe('ChartComponent', () => {
       },
     };
     const { container } = renderComponent(noErrorsProps);
-    expect(container).toBeTruthy();
+    assert.ok(container);
   });
 
   it('toggles error collapsed state', () => {
@@ -214,15 +232,15 @@ describe('ChartComponent', () => {
     const toggleButton = queryByTestId('error-toggle-button');
     if (toggleButton) {
       fireEvent.click(toggleButton);
-      expect(defaultProps.toggleErrorDaysExpanded).toHaveBeenCalledWith(false);
+      assertCalledWith(defaultProps.toggleErrorDaysExpanded, false);
 
       fireEvent.click(toggleButton);
-      expect(defaultProps.toggleErrorDaysExpanded).toHaveBeenCalledWith(true);
+      assertCalledWith(defaultProps.toggleErrorDaysExpanded, true);
     }
   });
 
   it('renders standard chart units', () => {
     const { getByText } = renderComponent();
-    expect(getByText(/\(K\)/)).toBeTruthy();
+    assert.ok(getByText(/\(K\)/));
   });
 });

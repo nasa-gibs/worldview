@@ -1,18 +1,33 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertHasTextContent,
+  assertInDocument,
+  assertNotHasClass,
+  assertNotInDocument,
+} from '#test/dom';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import LoopButton from './loop-button';
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
-}));
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    UncontrolledTooltip: ({ children, target }) => (
+      <div data-testid="tooltip" data-target={target}>{children}</div>
+    ),
+  },
+});
 
-jest.mock('reactstrap', () => ({
-  UncontrolledTooltip: ({ children, target }) => (
-    <div data-testid="tooltip" data-target={target}>{children}</div>
-  ),
-}));
+const { default: LoopButton } = require('./loop-button');
 
 describe('LoopButton Component', () => {
   let defaultProps;
@@ -20,7 +35,7 @@ describe('LoopButton Component', () => {
   beforeEach(() => {
     defaultProps = {
       looping: false,
-      onLoop: jest.fn(),
+      onLoop: mock.fn(),
       isMobile: false,
     };
   });
@@ -29,28 +44,28 @@ describe('LoopButton Component', () => {
     render(<LoopButton {...defaultProps} />);
 
     const button = screen.getByRole('button', { name: 'Enable animation loop' });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('wv-loop-icon-case wv-icon-case no-drag');
-    expect(button).not.toHaveClass('active');
+    assertInDocument(button);
+    assertHasClass(button, 'wv-loop-icon-case wv-icon-case no-drag');
+    assertNotHasClass(button, 'active');
 
-    expect(screen.getByTestId('tooltip')).toHaveTextContent('Enable animation loop');
-    expect(screen.getByTestId('tooltip')).toHaveAttribute('data-target', 'loop-button');
-    expect(screen.getByTestId('fa-icon')).toBeInTheDocument();
+    assertHasTextContent(screen.getByTestId('tooltip'), 'Enable animation loop');
+    assertHasAttribute(screen.getByTestId('tooltip'), 'data-target', 'loop-button');
+    assertInDocument(screen.getByTestId('fa-icon'));
   });
 
   it('renders correctly when looping is true', () => {
     render(<LoopButton {...defaultProps} looping />);
 
     const button = screen.getByRole('button', { name: 'Disable animation loop' });
-    expect(button).toHaveClass('wv-loop-icon-case wv-icon-case no-drag active');
+    assertHasClass(button, 'wv-loop-icon-case wv-icon-case no-drag active');
 
-    expect(screen.getByTestId('tooltip')).toHaveTextContent('Disable animation loop');
+    assertHasTextContent(screen.getByTestId('tooltip'), 'Disable animation loop');
   });
 
   it('does not render tooltip when in mobile mode', () => {
     render(<LoopButton {...defaultProps} isMobile />);
 
-    expect(screen.queryByTestId('tooltip')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByTestId('tooltip'));
   });
 
   it('calls onLoop when button is clicked', () => {
@@ -59,6 +74,6 @@ describe('LoopButton Component', () => {
     const button = screen.getByRole('button');
     fireEvent.click(button);
 
-    expect(defaultProps.onLoop).toHaveBeenCalledTimes(1);
+    assert.equal(defaultProps.onLoop.mock.callCount(), 1);
   });
 });

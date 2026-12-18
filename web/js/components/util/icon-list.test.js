@@ -1,40 +1,56 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import {
+  assertHasAttribute,
+  assertHasClass,
+  assertHasTextContent,
+  assertInDocument,
+  assertNotHasAttribute,
+  assertNotInDocument,
+} from '#test/dom';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import IconList from './icon-list';
 
-jest.mock('reactstrap', () => ({
-  ListGroup: ({ className, children }) => (
-    <ul data-testid="list-group" className={className}>{children}</ul>
-  ),
-  ListGroupItem: ({
-    tag: Tag = 'div', active, disabled, id, className, href, target, onClick, children,
-  }) => (
-    <Tag
-      data-testid="list-group-item"
-      data-active={String(active)}
-      data-disabled={String(disabled)}
-      id={id}
-      className={className}
-      href={href}
-      target={target}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      {children}
-    </Tag>
-  ),
-  Badge: ({ pill, children }) => (
-    <span data-testid="badge" data-pill={String(pill)}>{children}</span>
-  ),
-}));
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    ListGroup: ({ className, children }) => (
+      <ul data-testid="list-group" className={className}>{children}</ul>
+    ),
+    ListGroupItem: ({
+      tag: Tag = 'div', active, disabled, id, className, href, target, onClick, children,
+    }) => (
+      <Tag
+        data-testid="list-group-item"
+        data-active={String(active)}
+        data-disabled={String(disabled)}
+        id={id}
+        className={className}
+        href={href}
+        target={target}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        {children}
+      </Tag>
+    ),
+    Badge: ({ pill, children }) => (
+      <span data-testid="badge" data-pill={String(pill)}>{children}</span>
+    ),
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon, className }) => (
+      <span data-testid="fa-icon" data-icon={icon} className={className} />
+    ),
+  },
+});
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon, className }) => (
-    <span data-testid="fa-icon" data-icon={icon} className={className} />
-  ),
-}));
+const { default: IconList } = require('./icon-list');
 
 const baseItem = { id: 'item1', text: 'Item One', key: 'key1' };
 
@@ -46,208 +62,208 @@ describe('IconList', () => {
   describe('ListGroup wrapper', () => {
     it('renders the ListGroup', () => {
       renderComponent();
-      expect(screen.getByTestId('list-group')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('list-group'));
     });
 
     it('applies listClass to the ListGroup', () => {
       renderComponent({ listClass: 'my-list' });
-      expect(screen.getByTestId('list-group')).toHaveClass('my-list');
+      assertHasClass(screen.getByTestId('list-group'), 'my-list');
     });
   });
 
   describe('item rendering', () => {
     it('renders one ListGroupItem per non-hidden list entry', () => {
       renderComponent({ list: [baseItem, { id: 'item2', text: 'Two', key: 'key2' }] });
-      expect(screen.getAllByTestId('list-group-item')).toHaveLength(2);
+      assert.equal(screen.getAllByTestId('list-group-item').length, 2);
     });
 
     it('does not render hidden items', () => {
       renderComponent({ list: [{ ...baseItem, hidden: true }] });
-      expect(screen.queryByTestId('list-group-item')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByTestId('list-group-item'));
     });
 
     it('renders item text', () => {
       renderComponent();
-      expect(screen.getByText('Item One')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Item One'));
     });
 
     it('sets item id from item.id', () => {
       renderComponent();
-      expect(document.getElementById('item1')).toBeInTheDocument();
+      assertInDocument(document.getElementById('item1'));
     });
 
     it('applies size class to item className', () => {
       renderComponent({ size: 'large' });
-      expect(screen.getByTestId('list-group-item')).toHaveClass('large-item');
+      assertHasClass(screen.getByTestId('list-group-item'), 'large-item');
     });
 
     it('applies item.className alongside size class', () => {
       renderComponent({ list: [{ ...baseItem, className: 'custom-class' }] });
-      expect(screen.getByTestId('list-group-item')).toHaveClass('custom-class');
+      assertHasClass(screen.getByTestId('list-group-item'), 'custom-class');
     });
   });
 
   describe('active and disabled state', () => {
     it('marks item as active when key matches active prop', () => {
       renderComponent({ active: 'key1' });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-active', 'true');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-active', 'true');
     });
 
     it('does not mark item as active when key does not match', () => {
       renderComponent({ active: 'other' });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-active', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-active', 'false');
     });
 
     it('isActive is false when active prop is absent', () => {
       renderComponent();
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-active', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-active', 'false');
     });
 
     it('isActive is false when item has no key even if active prop is set', () => {
       renderComponent({ active: 'key1', list: [{ id: 'item1', text: 'No Key' }] });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-active', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-active', 'false');
     });
 
     it('marks item as disabled when key matches disabled prop', () => {
       renderComponent({ disabled: 'key1' });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-disabled', 'true');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-disabled', 'true');
     });
 
     it('does not mark item as disabled when key does not match', () => {
       renderComponent({ disabled: 'other' });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-disabled', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-disabled', 'false');
     });
 
     it('isDisabled is false when disabled prop is absent', () => {
       renderComponent();
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-disabled', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-disabled', 'false');
     });
 
     it('isDisabled is false when item has no key even if disabled prop is set', () => {
       renderComponent({ disabled: 'key1', list: [{ id: 'item1', text: 'No Key' }] });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('data-disabled', 'false');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'data-disabled', 'false');
     });
   });
 
   describe('tag — button vs anchor', () => {
     it('renders as a button when href is absent', () => {
       renderComponent();
-      expect(screen.getByTestId('list-group-item').tagName).toBe('BUTTON');
+      assert.equal(screen.getByTestId('list-group-item').tagName, 'BUTTON');
     });
 
     it('renders as an anchor when href is provided', () => {
       renderComponent({ list: [{ ...baseItem, href: 'https://example.com' }] });
-      expect(screen.getByTestId('list-group-item').tagName).toBe('A');
+      assert.equal(screen.getByTestId('list-group-item').tagName, 'A');
     });
 
     it('sets href attribute when provided', () => {
       renderComponent({ list: [{ ...baseItem, href: 'https://example.com' }] });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('href', 'https://example.com');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'href', 'https://example.com');
     });
 
     it('sets target="_blank" when href is provided', () => {
       renderComponent({ list: [{ ...baseItem, href: 'https://example.com' }] });
-      expect(screen.getByTestId('list-group-item')).toHaveAttribute('target', '_blank');
+      assertHasAttribute(screen.getByTestId('list-group-item'), 'target', '_blank');
     });
 
     it('does not set target when href is absent', () => {
       renderComponent();
-      expect(screen.getByTestId('list-group-item')).not.toHaveAttribute('target');
+      assertNotHasAttribute(screen.getByTestId('list-group-item'), 'target');
     });
   });
 
   describe('onClick', () => {
     it('calls the list-level onClick with item key when clicked', () => {
-      const onClick = jest.fn();
+      const onClick = mock.fn();
       renderComponent({ onClick });
       fireEvent.click(screen.getByTestId('list-group-item'));
-      expect(onClick).toHaveBeenCalledWith('key1');
+      assertCalledWith(onClick, 'key1');
     });
 
     it('calls the list-level onClick with item id when key is absent', () => {
-      const onClick = jest.fn();
+      const onClick = mock.fn();
       renderComponent({ onClick, list: [{ id: 'item1', text: 'Item' }] });
       fireEvent.click(screen.getByTestId('list-group-item'));
-      expect(onClick).toHaveBeenCalledWith('item1');
+      assertCalledWith(onClick, 'item1');
     });
 
     it('prefers item.onClick over the list-level onClick', () => {
-      const listOnClick = jest.fn();
-      const itemOnClick = jest.fn();
+      const listOnClick = mock.fn();
+      const itemOnClick = mock.fn();
       renderComponent({
         onClick: listOnClick,
         list: [{ ...baseItem, onClick: itemOnClick }],
       });
       fireEvent.click(screen.getByTestId('list-group-item'));
-      expect(itemOnClick).toHaveBeenCalledTimes(1);
-      expect(listOnClick).not.toHaveBeenCalled();
+      assert.equal(itemOnClick.mock.callCount(), 1);
+      assert.equal(listOnClick.mock.callCount(), 0);
     });
 
     it('sets onClick to null when neither item.onClick nor list onClick is provided', () => {
       renderComponent({ onClick: undefined });
       // Clicking should not throw
-      expect(() => fireEvent.click(screen.getByTestId('list-group-item'))).not.toThrow();
+      assert.doesNotThrow(() => fireEvent.click(screen.getByTestId('list-group-item')));
     });
   });
 
   describe('FontAwesomeIcon', () => {
     it('renders icon when iconName is provided', () => {
       renderComponent({ list: [{ ...baseItem, iconName: 'star' }] });
-      expect(screen.getByTestId('fa-icon')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('fa-icon'));
     });
 
     it('does not render icon when iconName is absent', () => {
       renderComponent();
-      expect(screen.queryByTestId('fa-icon')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByTestId('fa-icon'));
     });
 
     it('passes iconClass to the icon', () => {
       renderComponent({ list: [{ ...baseItem, iconName: 'star', iconClass: 'icon-red' }] });
-      expect(screen.getByTestId('fa-icon')).toHaveClass('icon-red');
+      assertHasClass(screen.getByTestId('fa-icon'), 'icon-red');
     });
   });
 
   describe('Badge', () => {
     it('renders badge when badge prop is provided on item', () => {
       renderComponent({ list: [{ ...baseItem, badge: '3' }] });
-      expect(screen.getByTestId('badge')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('badge'));
     });
 
     it('renders badge text content', () => {
       renderComponent({ list: [{ ...baseItem, badge: '42' }] });
-      expect(screen.getByTestId('badge')).toHaveTextContent('42');
+      assertHasTextContent(screen.getByTestId('badge'), '42');
     });
 
     it('does not render badge when badge prop is absent', () => {
       renderComponent();
-      expect(screen.queryByTestId('badge')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByTestId('badge'));
     });
   });
 
   describe('key resolution', () => {
     it('uses item.key as the React key (no duplicate-key warning)', () => {
-      expect(() => renderComponent({
+      assert.doesNotThrow(() => renderComponent({
         list: [
           { id: 'a', key: 'k1', text: 'A' },
           { id: 'b', key: 'k2', text: 'B' },
         ],
-      })).not.toThrow();
+      }));
     });
 
     it('renders without error when item has neither key nor id (falls back to empty string key)', () => {
-      expect(() => renderComponent({ list: [{ text: 'No key or id' }] })).not.toThrow();
+      assert.doesNotThrow(() => renderComponent({ list: [{ text: 'No key or id' }] }));
     });
   });
 
   describe('falsy fallbacks', () => {
     it('renders without error when item has no id (id falls back to empty string)', () => {
       renderComponent({ list: [{ key: 'k1', text: 'No id' }] });
-      expect(screen.getByTestId('list-group-item')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('list-group-item'));
     });
 
     it('renders without error when item has no text (text falls back to empty string)', () => {
       renderComponent({ list: [{ id: 'x', key: 'k1' }] });
-      expect(screen.getByTestId('list-group-item')).toBeInTheDocument();
+      assertInDocument(screen.getByTestId('list-group-item'));
     });
   });
 });

@@ -1,4 +1,27 @@
-import {
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+
+mock.module('./constants', {
+  cache: true,
+  exports: {
+    REQUEST_EVENTS: 'REQUEST_EVENTS',
+    REQUEST_SOURCES: 'REQUEST_SOURCES',
+    SELECT_EVENT: 'SELECT_EVENT',
+    DESELECT_EVENT: 'DESELECT_EVENT',
+    SET_EVENTS_FILTER: 'SET_EVENTS_FILTER',
+    FINISHED_ANIMATING_TO_EVENT: 'FINISHED_ANIMATING_TO_EVENT',
+    HIGHLIGHT_EVENT: 'HIGHLIGHT_EVENT',
+    UNHIGHLIGHT_EVENT: 'UNHIGHLIGHT_EVENT',
+  },
+});
+mock.module('../sidebar/constants', {
+  cache: true,
+  exports: {
+    CHANGE_TAB: 'CHANGE_TAB',
+  },
+});
+
+const {
   eventsReducer,
   eventsRequestReducer,
   eventRequestResponse,
@@ -6,22 +29,7 @@ import {
   requestedEventSources,
   getInitialEventsState,
   defaultRequestState,
-} from './reducers';
-
-jest.mock('./constants', () => ({
-  REQUEST_EVENTS: 'REQUEST_EVENTS',
-  REQUEST_SOURCES: 'REQUEST_SOURCES',
-  SELECT_EVENT: 'SELECT_EVENT',
-  DESELECT_EVENT: 'DESELECT_EVENT',
-  SET_EVENTS_FILTER: 'SET_EVENTS_FILTER',
-  FINISHED_ANIMATING_TO_EVENT: 'FINISHED_ANIMATING_TO_EVENT',
-  HIGHLIGHT_EVENT: 'HIGHLIGHT_EVENT',
-  UNHIGHLIGHT_EVENT: 'UNHIGHLIGHT_EVENT',
-}));
-
-jest.mock('../sidebar/constants', () => ({
-  CHANGE_TAB: 'CHANGE_TAB',
-}));
+} = require('./reducers');
 
 const defaultEventsState = {
   selected: {
@@ -47,7 +55,7 @@ const defaultEventsState = {
 
 describe('defaultRequestState', () => {
   it('has correct default shape', () => {
-    expect(defaultRequestState).toEqual({
+    assert.deepEqual(defaultRequestState, {
       isLoading: false,
       error: null,
       response: null,
@@ -59,40 +67,40 @@ describe('defaultRequestState', () => {
 
 describe('eventRequestResponse', () => {
   it('returns the default request state when called with no args', () => {
-    expect(eventRequestResponse()).toEqual(defaultRequestState);
+    assert.deepEqual(eventRequestResponse(), defaultRequestState);
   });
 
   it('merges provided props over defaults', () => {
     const result = eventRequestResponse({ isLoading: true, error: 'oops' });
-    expect(result.isLoading).toBe(true);
-    expect(result.error).toBe('oops');
-    expect(result.response).toBeNull();
+    assert.equal(result.isLoading, true);
+    assert.equal(result.error, 'oops');
+    assert.equal(result.response, null);
   });
 });
 
 describe('eventsReducer', () => {
   it('returns the default state when no state is provided', () => {
     const state = eventsReducer(undefined, { type: '@@INIT' });
-    expect(state).toEqual(defaultEventsState);
+    assert.deepEqual(state, defaultEventsState);
   });
 
   it('returns the same state for an unknown action', () => {
     const state = eventsReducer(defaultEventsState, { type: 'UNKNOWN' });
-    expect(state).toBe(defaultEventsState);
+    assert.equal(state, defaultEventsState);
   });
 
   describe('SELECT_EVENT', () => {
     it('sets selected id and date', () => {
       const action = { type: 'SELECT_EVENT', id: 'event-1', date: '2023-01-01' };
       const state = eventsReducer(defaultEventsState, action);
-      expect(state.selected.id).toBe('event-1');
-      expect(state.selected.date).toBe('2023-01-01');
+      assert.equal(state.selected.id, 'event-1');
+      assert.equal(state.selected.date, '2023-01-01');
     });
 
     it('sets isAnimatingToEvent to true', () => {
       const action = { type: 'SELECT_EVENT', id: 'event-1', date: '2023-01-01' };
       const state = eventsReducer(defaultEventsState, action);
-      expect(state.isAnimatingToEvent).toBe(true);
+      assert.equal(state.isAnimatingToEvent, true);
     });
   });
 
@@ -103,7 +111,7 @@ describe('eventsReducer', () => {
         selected: { id: 'event-1', date: '2023-01-01' },
       };
       const state = eventsReducer(preState, { type: 'DESELECT_EVENT' });
-      expect(state.selected).toEqual({
+      assert.deepEqual(state.selected, {
         id: '',
         date: null,
         eventObject: null,
@@ -123,10 +131,10 @@ describe('eventsReducer', () => {
         end: '2023-01-31',
       };
       const state = eventsReducer(defaultEventsState, action);
-      expect(state.showAll).toBe(false);
-      expect(state.showAllTracks).toBe(true);
-      expect(state.selectedCategories).toEqual(['wildfires']);
-      expect(state.selectedDates).toEqual({ start: '2023-01-01', end: '2023-01-31' });
+      assert.equal(state.showAll, false);
+      assert.equal(state.showAllTracks, true);
+      assert.deepEqual(state.selectedCategories, ['wildfires']);
+      assert.deepEqual(state.selectedDates, { start: '2023-01-01', end: '2023-01-31' });
     });
   });
 
@@ -134,21 +142,21 @@ describe('eventsReducer', () => {
     it('sets active to true when activeTab is events', () => {
       const action = { type: 'CHANGE_TAB', activeTab: 'events' };
       const state = eventsReducer(defaultEventsState, action);
-      expect(state.active).toBe(true);
+      assert.equal(state.active, true);
     });
 
     it('sets active to false when activeTab is not events', () => {
       const preState = { ...defaultEventsState, active: true };
       const action = { type: 'CHANGE_TAB', activeTab: 'layers' };
       const state = eventsReducer(preState, action);
-      expect(state.active).toBe(false);
+      assert.equal(state.active, false);
     });
 
     it('returns the same state reference when active does not change', () => {
       const preState = { ...defaultEventsState, active: false };
       const action = { type: 'CHANGE_TAB', activeTab: 'layers' };
       const state = eventsReducer(preState, action);
-      expect(state).toBe(preState);
+      assert.equal(state, preState);
     });
   });
 
@@ -156,7 +164,7 @@ describe('eventsReducer', () => {
     it('sets isAnimatingToEvent to false', () => {
       const preState = { ...defaultEventsState, isAnimatingToEvent: true };
       const state = eventsReducer(preState, { type: 'FINISHED_ANIMATING_TO_EVENT' });
-      expect(state.isAnimatingToEvent).toBe(false);
+      assert.equal(state.isAnimatingToEvent, false);
     });
   });
 
@@ -164,8 +172,8 @@ describe('eventsReducer', () => {
     it('sets highlighted id and date', () => {
       const action = { type: 'HIGHLIGHT_EVENT', id: 'event-2', date: '2023-06-15' };
       const state = eventsReducer(defaultEventsState, action);
-      expect(state.highlighted.id).toBe('event-2');
-      expect(state.highlighted.date).toBe('2023-06-15');
+      assert.equal(state.highlighted.id, 'event-2');
+      assert.equal(state.highlighted.date, '2023-06-15');
     });
   });
 
@@ -176,7 +184,7 @@ describe('eventsReducer', () => {
         highlighted: { id: 'event-2', date: '2023-06-15' },
       };
       const state = eventsReducer(preState, { type: 'UNHIGHLIGHT_EVENT' });
-      expect(state.highlighted).toEqual({ id: '', date: null });
+      assert.deepEqual(state.highlighted, { id: '', date: null });
     });
   });
 });
@@ -185,8 +193,8 @@ describe('eventsRequestReducer', () => {
   describe('REQUEST_EVENTS_START', () => {
     it('sets isLoading to true and clears response', () => {
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, { type: 'REQUEST_EVENTS_START' });
-      expect(state.isLoading).toBe(true);
-      expect(state.response).toBeNull();
+      assert.equal(state.isLoading, true);
+      assert.equal(state.response, null);
     });
   });
 
@@ -198,22 +206,22 @@ describe('eventsRequestReducer', () => {
       ];
       const action = { type: 'REQUEST_EVENTS_SUCCESS', response: { events } };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.isLoading).toBe(false);
-      expect(Array.isArray(state.response)).toBe(true);
-      expect(state.response[0].id).toBe('e2');
-      expect(state.response[1].id).toBe('e1');
+      assert.equal(state.isLoading, false);
+      assert.equal(Array.isArray(state.response), true);
+      assert.equal(state.response[0].id, 'e2');
+      assert.equal(state.response[1].id, 'e1');
     });
 
     it('returns empty array when events payload is empty', () => {
       const action = { type: 'REQUEST_EVENTS_SUCCESS', response: { events: [] } };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.response).toEqual([]);
+      assert.deepEqual(state.response, []);
     });
 
     it('returns empty array when events payload is undefined', () => {
       const action = { type: 'REQUEST_EVENTS_SUCCESS', response: {} };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.response).toEqual([]);
+      assert.deepEqual(state.response, []);
     });
 
     it('deduplicates geometry entries with the same date', () => {
@@ -228,14 +236,14 @@ describe('eventsRequestReducer', () => {
       ];
       const action = { type: 'REQUEST_EVENTS_SUCCESS', response: { events } };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.response[0].geometry).toHaveLength(1);
+      assert.equal(state.response[0].geometry.length, 1);
     });
 
     it('handles events with non-array geometry', () => {
       const events = [{ id: 'e1', geometry: null }];
       const action = { type: 'REQUEST_EVENTS_SUCCESS', response: { events } };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.response[0].geometry).toEqual([]);
+      assert.deepEqual(state.response[0].geometry, []);
     });
   });
 
@@ -243,17 +251,17 @@ describe('eventsRequestReducer', () => {
     it('sets error and clears response', () => {
       const action = { type: 'REQUEST_EVENTS_FAILURE', error: 'fetch failed' };
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, action);
-      expect(state.error).toBe('fetch failed');
-      expect(state.response).toBeNull();
-      expect(state.isLoading).toBe(false);
+      assert.equal(state.error, 'fetch failed');
+      assert.equal(state.response, null);
+      assert.equal(state.isLoading, false);
     });
   });
 
   describe('REQUEST_SOURCES_START', () => {
     it('sets isLoading to true and clears response', () => {
       const state = eventsRequestReducer('REQUEST_SOURCES', {}, { type: 'REQUEST_SOURCES_START' });
-      expect(state.isLoading).toBe(true);
-      expect(state.response).toBeNull();
+      assert.equal(state.isLoading, true);
+      assert.equal(state.response, null);
     });
   });
 
@@ -262,14 +270,14 @@ describe('eventsRequestReducer', () => {
       const sources = [{ id: 's1' }, { id: 's2' }];
       const action = { type: 'REQUEST_SOURCES_SUCCESS', response: { sources } };
       const state = eventsRequestReducer('REQUEST_SOURCES', {}, action);
-      expect(state.isLoading).toBe(false);
-      expect(state.response).toEqual(sources);
+      assert.equal(state.isLoading, false);
+      assert.deepEqual(state.response, sources);
     });
 
     it('returns null when sources payload is missing', () => {
       const action = { type: 'REQUEST_SOURCES_SUCCESS', response: {} };
       const state = eventsRequestReducer('REQUEST_SOURCES', {}, action);
-      expect(state.response).toBeNull();
+      assert.equal(state.response, null);
     });
   });
 
@@ -277,16 +285,16 @@ describe('eventsRequestReducer', () => {
     it('sets error and clears response', () => {
       const action = { type: 'REQUEST_SOURCES_FAILURE', error: 'sources failed' };
       const state = eventsRequestReducer('REQUEST_SOURCES', {}, action);
-      expect(state.error).toBe('sources failed');
-      expect(state.response).toBeNull();
-      expect(state.isLoading).toBe(false);
+      assert.equal(state.error, 'sources failed');
+      assert.equal(state.response, null);
+      assert.equal(state.isLoading, false);
     });
   });
 
   describe('default case', () => {
     it('returns default request state for unknown action', () => {
       const state = eventsRequestReducer('REQUEST_EVENTS', {}, { type: 'UNKNOWN' });
-      expect(state).toEqual(defaultRequestState);
+      assert.deepEqual(state, defaultRequestState);
     });
   });
 });
@@ -294,48 +302,48 @@ describe('eventsRequestReducer', () => {
 describe('requestedEvents', () => {
   it('returns default state for unknown action', () => {
     const state = requestedEvents(undefined, { type: 'UNKNOWN' });
-    expect(state).toEqual(defaultRequestState);
+    assert.deepEqual(state, defaultRequestState);
   });
 
   it('handles REQUEST_EVENTS_START', () => {
     const state = requestedEvents({}, { type: 'REQUEST_EVENTS_START' });
-    expect(state.isLoading).toBe(true);
+    assert.equal(state.isLoading, true);
   });
 
   it('handles REQUEST_EVENTS_SUCCESS', () => {
     const events = [{ id: 'e1', geometry: [{ date: '2023-01-01T00:00:00Z' }] }];
     const state = requestedEvents({}, { type: 'REQUEST_EVENTS_SUCCESS', response: { events } });
-    expect(state.isLoading).toBe(false);
-    expect(Array.isArray(state.response)).toBe(true);
+    assert.equal(state.isLoading, false);
+    assert.equal(Array.isArray(state.response), true);
   });
 
   it('handles REQUEST_EVENTS_FAILURE', () => {
     const state = requestedEvents({}, { type: 'REQUEST_EVENTS_FAILURE', error: 'err' });
-    expect(state.error).toBe('err');
+    assert.equal(state.error, 'err');
   });
 });
 
 describe('requestedEventSources', () => {
   it('returns default state for unknown action', () => {
     const state = requestedEventSources(undefined, { type: 'UNKNOWN' });
-    expect(state).toEqual(defaultRequestState);
+    assert.deepEqual(state, defaultRequestState);
   });
 
   it('handles REQUEST_SOURCES_START', () => {
     const state = requestedEventSources({}, { type: 'REQUEST_SOURCES_START' });
-    expect(state.isLoading).toBe(true);
+    assert.equal(state.isLoading, true);
   });
 
   it('handles REQUEST_SOURCES_SUCCESS', () => {
     const sources = [{ id: 's1' }];
     const state = requestedEventSources({}, { type: 'REQUEST_SOURCES_SUCCESS', response: { sources } });
-    expect(state.isLoading).toBe(false);
-    expect(state.response).toEqual(sources);
+    assert.equal(state.isLoading, false);
+    assert.deepEqual(state.response, sources);
   });
 
   it('handles REQUEST_SOURCES_FAILURE', () => {
     const state = requestedEventSources({}, { type: 'REQUEST_SOURCES_FAILURE', error: 'src err' });
-    expect(state.error).toBe('src err');
+    assert.equal(state.error, 'src err');
   });
 });
 
@@ -349,24 +357,24 @@ describe('getInitialEventsState', () => {
 
   it('returns selectedCategories from config', () => {
     const state = getInitialEventsState(config);
-    expect(state.selectedCategories).toEqual(['wildfires', 'floods']);
+    assert.deepEqual(state.selectedCategories, ['wildfires', 'floods']);
   });
 
   it('returns correct endDate based on initialDate', () => {
     const state = getInitialEventsState(config);
-    expect(state.selectedDates.end).toBe('2023-06-01');
+    assert.equal(state.selectedDates.end, '2023-06-01');
   });
 
   it('returns correct startDate 120 days before initialDate', () => {
     const state = getInitialEventsState(config);
-    expect(state.selectedDates.start).toBe('2023-02-01');
+    assert.equal(state.selectedDates.start, '2023-02-01');
   });
 
   it('spreads the default eventsReducerState properties', () => {
     const state = getInitialEventsState(config);
-    expect(state.active).toBe(false);
-    expect(state.showAll).toBe(true);
-    expect(state.isAnimatingToEvent).toBe(false);
-    expect(state.highlighted).toEqual({ id: '', date: null });
+    assert.equal(state.active, false);
+    assert.equal(state.showAll, true);
+    assert.equal(state.isAnimatingToEvent, false);
+    assert.deepEqual(state.highlighted, { id: '', date: null });
   });
 });

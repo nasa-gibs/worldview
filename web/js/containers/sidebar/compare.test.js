@@ -1,79 +1,105 @@
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertHasAttribute, assertInDocument } from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    Nav: ({ children }) => <nav data-testid="nav">{children}</nav>,
+    NavItem: ({ children }) => <div data-testid="nav-item">{children}</div>,
+    NavLink: ({ children, className, onClick }) => (
+      <a data-testid="nav-link" className={className} onClick={onClick}>{children}</a>
+    ),
+    TabContent: ({ children, activeTab }) => (
+      <div data-testid="tab-content" data-active-tab={activeTab}>{children}</div>
+    ),
+    TabPane: ({ children, tabId }) => (
+      <div data-testid={`tab-pane-${tabId}`}>{children}</div>
+    ),
+  },
+});
+mock.module('./layers-container', {
+  cache: true,
+  exports: {
+    default: function MockLayersContainer({ isActive, compareState, height }) {
+      return (
+        <div
+          data-testid={`layers-container-${compareState}`}
+          data-is-active={String(isActive)}
+          data-height={height}
+        />
+      );
+    },
+  },
+});
+mock.module('../../modules/compare/actions', {
+  cache: true,
+  exports: {
+    toggleActiveCompareState: mock.fn(() => ({ type: 'TOGGLE_ACTIVE_COMPARE_STATE' })),
+  },
+});
+mock.module('../../modules/compare/selectors', {
+  cache: true,
+  exports: {
+    getCompareDates: mock.fn(() => ({ dateA: '2021-01-01', dateB: '2021-06-01' })),
+  },
+});
+mock.module('../../components/util/monospace-date', {
+  cache: true,
+  exports: {
+    default: function MockMonospaceDate({ date }) {
+      return <span data-testid="monospace-date">{date}</span>;
+    },
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
 });
 
-jest.mock('reactstrap', () => ({
-  Nav: ({ children }) => <nav data-testid="nav">{children}</nav>,
-  NavItem: ({ children }) => <div data-testid="nav-item">{children}</div>,
-  NavLink: ({ children, className, onClick }) => (
-    <a data-testid="nav-link" className={className} onClick={onClick}>{children}</a>
-  ),
-  TabContent: ({ children, activeTab }) => (
-    <div data-testid="tab-content" data-active-tab={activeTab}>{children}</div>
-  ),
-  TabPane: ({ children, tabId }) => (
-    <div data-testid={`tab-pane-${tabId}`}>{children}</div>
-  ),
-}));
-
-jest.mock('./layers-container', () => function MockLayersContainer({ isActive, compareState, height }) {
-  return (
-    <div
-      data-testid={`layers-container-${compareState}`}
-      data-is-active={String(isActive)}
-      data-height={height}
-    />
-  );
-});
-
-jest.mock('../../modules/compare/actions', () => ({
-  toggleActiveCompareState: jest.fn(() => ({ type: 'TOGGLE_ACTIVE_COMPARE_STATE' })),
-}));
-
-jest.mock('../../modules/compare/selectors', () => ({
-  getCompareDates: jest.fn(() => ({ dateA: '2021-01-01', dateB: '2021-06-01' })),
-}));
-
-jest.mock('../../components/util/monospace-date', () => function MockMonospaceDate({ date }) {
-  return <span data-testid="monospace-date">{date}</span>;
-});
-
-import CompareCase from './compare';
-import { toggleActiveCompareState as toggleActiveCompareStateAction } from '../../modules/compare/actions';
-import { getCompareDates } from '../../modules/compare/selectors';
+const { default: CompareCase } = require('./compare');
+const {
+  toggleActiveCompareState: toggleActiveCompareStateAction,
+} = require('../../modules/compare/actions');
+const { getCompareDates } = require('../../modules/compare/selectors');
 
 let capturedMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  getCompareDates.mockReturnValue({ dateA: '2021-01-01', dateB: '2021-06-01' });
+  clearAllMocks();
+  getCompareDates.mock.mockImplementation(returns({ dateA: '2021-01-01', dateB: '2021-06-01' }));
 });
 
 const defaultProps = {
   isActive: true,
   dateA: '2021-01-01',
   dateB: '2021-06-01',
-  toggleActiveCompareState: jest.fn(),
+  toggleActiveCompareState: mock.fn(),
   isCompareA: true,
   height: 400,
 };
@@ -87,36 +113,36 @@ const renderComponent = (propOverrides = {}) => render(
 describe('CompareCase rendering', () => {
   it('renders without hidden class when isActive is true', () => {
     const { container } = renderComponent();
-    expect(container.firstChild.className).toBe('');
+    assert.equal(container.firstChild.className, '');
   });
 
   it('renders with hidden class when isActive is false', () => {
     const { container } = renderComponent({ isActive: false });
-    expect(container.firstChild.className).toContain('hidden');
+    assert.ok(container.firstChild.className.includes('hidden'));
   });
 
   it('renders two NavLinks', () => {
     const { getAllByTestId } = renderComponent();
-    expect(getAllByTestId('nav-link')).toHaveLength(2);
+    assert.equal(getAllByTestId('nav-link').length, 2);
   });
 
   it('renders two MonospaceDate components with correct dates', () => {
     const { getAllByTestId } = renderComponent();
     const dates = getAllByTestId('monospace-date');
-    expect(dates[0].textContent).toBe('2021-01-01');
-    expect(dates[1].textContent).toBe('2021-06-01');
+    assert.equal(dates[0].textContent, '2021-01-01');
+    assert.equal(dates[1].textContent, '2021-06-01');
   });
 
   it('renders two LayersContainers (one per tab pane)', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layers-container-active')).toBeInTheDocument();
-    expect(getByTestId('layers-container-activeB')).toBeInTheDocument();
+    assertInDocument(getByTestId('layers-container-active'));
+    assertInDocument(getByTestId('layers-container-activeB'));
   });
 
   it('passes height to both LayersContainers', () => {
     const { getByTestId } = renderComponent({ height: 600 });
-    expect(getByTestId('layers-container-active')).toHaveAttribute('data-height', '600');
-    expect(getByTestId('layers-container-activeB')).toHaveAttribute('data-height', '600');
+    assertHasAttribute(getByTestId('layers-container-active'), 'data-height', '600');
+    assertHasAttribute(getByTestId('layers-container-activeB'), 'data-height', '600');
   });
 });
 
@@ -126,47 +152,47 @@ describe('CompareCase tab active state', () => {
   it('marks first NavLink active when isCompareA is true', () => {
     const { getAllByTestId } = renderComponent({ isCompareA: true });
     const [linkA, linkB] = getAllByTestId('nav-link');
-    expect(linkA.className).toContain('active');
-    expect(linkB.className).not.toContain('active');
+    assert.ok(linkA.className.includes('active'));
+    assert.ok(!linkB.className.includes('active'));
   });
 
   it('marks second NavLink active when isCompareA is false', () => {
     const { getAllByTestId } = renderComponent({ isCompareA: false });
     const [linkA, linkB] = getAllByTestId('nav-link');
-    expect(linkA.className).not.toContain('active');
-    expect(linkB.className).toContain('active');
+    assert.ok(!linkA.className.includes('active'));
+    assert.ok(linkB.className.includes('active'));
   });
 
   it('sets TabContent activeTab to "1" when isCompareA is true', () => {
     const { getByTestId } = renderComponent({ isCompareA: true });
-    expect(getByTestId('tab-content')).toHaveAttribute('data-active-tab', '1');
+    assertHasAttribute(getByTestId('tab-content'), 'data-active-tab', '1');
   });
 
   it('sets TabContent activeTab to "2" when isCompareA is false', () => {
     const { getByTestId } = renderComponent({ isCompareA: false });
-    expect(getByTestId('tab-content')).toHaveAttribute('data-active-tab', '2');
+    assertHasAttribute(getByTestId('tab-content'), 'data-active-tab', '2');
   });
 
   it('sets LayersContainer active=true for "active" compareState when isCompareA is true', () => {
     const { getByTestId } = renderComponent({ isCompareA: true });
-    expect(getByTestId('layers-container-active')).toHaveAttribute('data-is-active', 'true');
-    expect(getByTestId('layers-container-activeB')).toHaveAttribute('data-is-active', 'false');
+    assertHasAttribute(getByTestId('layers-container-active'), 'data-is-active', 'true');
+    assertHasAttribute(getByTestId('layers-container-activeB'), 'data-is-active', 'false');
   });
 
   it('sets LayersContainer active=true for "activeB" compareState when isCompareA is false', () => {
     const { getByTestId } = renderComponent({ isCompareA: false });
-    expect(getByTestId('layers-container-active')).toHaveAttribute('data-is-active', 'false');
-    expect(getByTestId('layers-container-activeB')).toHaveAttribute('data-is-active', 'true');
+    assertHasAttribute(getByTestId('layers-container-active'), 'data-is-active', 'false');
+    assertHasAttribute(getByTestId('layers-container-activeB'), 'data-is-active', 'true');
   });
 
   it('first NavLink has first-tab class', () => {
     const { getAllByTestId } = renderComponent();
-    expect(getAllByTestId('nav-link')[0].className).toContain('first-tab');
+    assert.ok(getAllByTestId('nav-link')[0].className.includes('first-tab'));
   });
 
   it('second NavLink has second-tab class', () => {
     const { getAllByTestId } = renderComponent();
-    expect(getAllByTestId('nav-link')[1].className).toContain('second-tab');
+    assert.ok(getAllByTestId('nav-link')[1].className.includes('second-tab'));
   });
 });
 
@@ -174,17 +200,17 @@ describe('CompareCase tab active state', () => {
 
 describe('CompareCase interactions', () => {
   it('calls toggleActiveCompareState when first NavLink is clicked', () => {
-    const toggleActiveCompareState = jest.fn();
+    const toggleActiveCompareState = mock.fn();
     const { getAllByTestId } = renderComponent({ toggleActiveCompareState });
     fireEvent.click(getAllByTestId('nav-link')[0]);
-    expect(toggleActiveCompareState).toHaveBeenCalledTimes(1);
+    assert.equal(toggleActiveCompareState.mock.callCount(), 1);
   });
 
   it('calls toggleActiveCompareState when second NavLink is clicked', () => {
-    const toggleActiveCompareState = jest.fn();
+    const toggleActiveCompareState = mock.fn();
     const { getAllByTestId } = renderComponent({ toggleActiveCompareState });
     fireEvent.click(getAllByTestId('nav-link')[1]);
-    expect(toggleActiveCompareState).toHaveBeenCalledTimes(1);
+    assert.equal(toggleActiveCompareState.mock.callCount(), 1);
   });
 });
 
@@ -200,28 +226,28 @@ describe('mapStateToProps', () => {
   it('maps isCompareA from compare.isCompareA', () => {
     const state = makeState({ compare: { isCompareA: false, active: true } });
     const result = capturedMapStateToProps(state);
-    expect(result.isCompareA).toBe(false);
+    assert.equal(result.isCompareA, false);
   });
 
   it('maps isActive from compare.active', () => {
     const state = makeState({ compare: { isCompareA: true, active: false } });
     const result = capturedMapStateToProps(state);
-    expect(result.isActive).toBe(false);
+    assert.equal(result.isActive, false);
   });
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
     const state = makeState({ screenSize: { isMobileDevice: true } });
     const result = capturedMapStateToProps(state);
-    expect(result.isMobile).toBe(true);
+    assert.equal(result.isMobile, true);
   });
 
   it('maps dateA and dateB from getCompareDates', () => {
-    getCompareDates.mockReturnValue({ dateA: '2022-03-01', dateB: '2022-09-15' });
+    getCompareDates.mock.mockImplementation(returns({ dateA: '2022-03-01', dateB: '2022-09-15' }));
     const state = makeState();
     const result = capturedMapStateToProps(state);
-    expect(result.dateA).toBe('2022-03-01');
-    expect(result.dateB).toBe('2022-09-15');
-    expect(getCompareDates).toHaveBeenCalledWith(state);
+    assert.equal(result.dateA, '2022-03-01');
+    assert.equal(result.dateB, '2022-09-15');
+    assertCalledWith(getCompareDates, state);
   });
 });
 
@@ -229,10 +255,10 @@ describe('mapStateToProps', () => {
 
 describe('mapDispatchToProps', () => {
   it('toggleActiveCompareState dispatches the correct action', () => {
-    const dispatch = jest.fn();
+    const dispatch = mock.fn();
     const { toggleActiveCompareState } = capturedMapDispatchToProps(dispatch);
     toggleActiveCompareState();
-    expect(toggleActiveCompareStateAction).toHaveBeenCalledTimes(1);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_ACTIVE_COMPARE_STATE' });
+    assert.equal(toggleActiveCompareStateAction.mock.callCount(), 1);
+    assertCalledWith(dispatch, { type: 'TOGGLE_ACTIVE_COMPARE_STATE' });
   });
 });

@@ -1,69 +1,107 @@
 /* eslint-disable react/prop-types */
 /* eslint-disable react/jsx-props-no-spreading */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import {
+  assertHasClass,
+  assertHasTextContent,
+  assertInDocument,
+  assertNotHasClass,
+} from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import GifButton from './gif-button';
-import googleTagManager from 'googleTagManager';
-import { hasCustomPaletteInActiveProjection } from '../../modules/palettes/util';
-import { hasNonDownloadableVisibleLayer, getNonDownloadableLayers } from '../../modules/image-download/util';
-import { openCustomContent, onToggle } from '../../modules/modal/actions';
 
 // Mock external dependencies
-jest.mock('googleTagManager', () => ({
-  pushEvent: jest.fn(),
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
-}));
-
-jest.mock('reactstrap', () => ({
-  UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
-}));
-
-jest.mock('../../containers/gif', () => ({ onClose }) => (
-  <div data-testid="gif-container">
-    <button data-testid="close-gif-btn" onClick={onClose}>Close GIF</button>
-  </div>
-));
-
+mock.module('googleTagManager', {
+  cache: true,
+  exports: {
+    pushEvent: mock.fn(),
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => <svg data-testid="fa-icon" />,
+  },
+});
+mock.module('reactstrap', {
+  cache: true,
+  exports: {
+    UncontrolledTooltip: ({ children }) => <div data-testid="tooltip">{children}</div>,
+  },
+});
+mock.module('../../containers/gif', {
+  cache: true,
+  exports: {
+    default: ({ onClose }) => (
+      <div data-testid="gif-container">
+        <button data-testid="close-gif-btn" onClick={onClose}>Close GIF</button>
+      </div>
+    ),
+  },
+});
 // Mock Redux Actions
-jest.mock('../../modules/animation/actions', () => ({
-  toggleComponentGifActive: jest.fn(() => ({ type: 'TOGGLE_GIF' })),
-  changeStartAndEndDate: jest.fn(() => ({ type: 'CHANGE_DATES' })),
-}));
+mock.module('../../modules/animation/actions', {
+  cache: true,
+  exports: {
+    toggleComponentGifActive: mock.fn(() => ({ type: 'TOGGLE_GIF' })),
+    changeStartAndEndDate: mock.fn(() => ({ type: 'CHANGE_DATES' })),
+  },
+});
+mock.module('../../modules/palettes/actions', {
+  cache: true,
+  exports: {
+    clearCustoms: mock.fn(() => ({ type: 'CLEAR_CUSTOMS' })),
+    refreshPalettes: mock.fn(() => ({ type: 'REFRESH_PALETTES' })),
+  },
+});
+mock.module('../../modules/map/actions', {
+  cache: true,
+  exports: {
+    clearRotate: mock.fn(() => ({ type: 'CLEAR_ROTATE' })),
+    refreshRotation: mock.fn(() => ({ type: 'REFRESH_ROTATION' })),
+  },
+});
+mock.module('../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    hideLayers: mock.fn(() => ({ type: 'HIDE_LAYERS' })),
+    showLayers: mock.fn(() => ({ type: 'SHOW_LAYERS' })),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    onToggle: mock.fn(() => ({ type: 'ON_TOGGLE' })),
+    openCustomContent: mock.fn((id, payload) => ({ type: 'OPEN_CUSTOM_CONTENT', payload })),
+  },
+});
+mock.module('../../modules/palettes/util', {
+  cache: true,
+  exports: {
+    hasCustomPaletteInActiveProjection: mock.fn(),
+  },
+});
+mock.module('../../modules/image-download/util', {
+  cache: true,
+  exports: {
+    getNonDownloadableLayers: mock.fn(() => ['layer-1']),
+    getNonDownloadableLayerWarning: mock.fn(() => 'Warning'),
+    hasNonDownloadableVisibleLayer: mock.fn(),
+  },
+});
 
-jest.mock('../../modules/palettes/actions', () => ({
-  clearCustoms: jest.fn(() => ({ type: 'CLEAR_CUSTOMS' })),
-  refreshPalettes: jest.fn(() => ({ type: 'REFRESH_PALETTES' })),
-}));
-
-jest.mock('../../modules/map/actions', () => ({
-  clearRotate: jest.fn(() => ({ type: 'CLEAR_ROTATE' })),
-  refreshRotation: jest.fn(() => ({ type: 'REFRESH_ROTATION' })),
-}));
-
-jest.mock('../../modules/layers/actions', () => ({
-  hideLayers: jest.fn(() => ({ type: 'HIDE_LAYERS' })),
-  showLayers: jest.fn(() => ({ type: 'SHOW_LAYERS' })),
-}));
-
-jest.mock('../../modules/modal/actions', () => ({
-  onToggle: jest.fn(() => ({ type: 'ON_TOGGLE' })),
-  openCustomContent: jest.fn((id, payload) => ({ type: 'OPEN_CUSTOM_CONTENT', payload })),
-}));
-
-jest.mock('../../modules/palettes/util', () => ({
-  hasCustomPaletteInActiveProjection: jest.fn(),
-}));
-
-jest.mock('../../modules/image-download/util', () => ({
-  getNonDownloadableLayers: jest.fn(() => ['layer-1']),
-  getNonDownloadableLayerWarning: jest.fn(() => 'Warning'),
-  hasNonDownloadableVisibleLayer: jest.fn(),
-}));
+const { default: GifButton } = require('./gif-button');
+const googleTagManager = require('googleTagManager');
+const { hasCustomPaletteInActiveProjection } = require('../../modules/palettes/util');
+const {
+  hasNonDownloadableVisibleLayer,
+  getNonDownloadableLayers,
+} = require('../../modules/image-download/util');
+const { openCustomContent, onToggle } = require('../../modules/modal/actions');
 
 const mockStore = configureStore();
 
@@ -72,9 +110,9 @@ describe('GifButton Component', () => {
   let initialState;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    hasCustomPaletteInActiveProjection.mockReturnValue(false);
-    hasNonDownloadableVisibleLayer.mockReturnValue(false);
+    clearAllMocks();
+    hasCustomPaletteInActiveProjection.mock.mockImplementation(() => false);
+    hasNonDownloadableVisibleLayer.mock.mockImplementation(() => false);
     initialState = {
       animation: { gifActive: false },
       palettes: { active: { 'layer-1': 'custom-palette' } },
@@ -91,11 +129,11 @@ describe('GifButton Component', () => {
 
   const renderComponent = (customProps = {}, customState = {}) => {
     store = mockStore({ ...initialState, ...customState });
-    store.dispatch = jest.fn((action) => action);
+    store.dispatch = mock.fn((action) => action);
 
     const defaultProps = {
-      zeroDates: jest.fn(() => ({ startDate: '2023-01-01', endDate: '2023-01-02' })),
-      onToggle: jest.fn(),
+      zeroDates: mock.fn(() => ({ startDate: '2023-01-01', endDate: '2023-01-02' })),
+      onToggle: mock.fn(),
       numberOfFrames: 10,
       ...customProps,
     };
@@ -110,22 +148,22 @@ describe('GifButton Component', () => {
   it('renders the button correctly with default props', () => {
     renderComponent();
     const button = screen.getByRole('button');
-    expect(button).toBeInTheDocument();
-    expect(button).not.toHaveClass('disabled');
-    expect(screen.getByTestId('tooltip')).toHaveTextContent('Create an animated GIF');
+    assertInDocument(button);
+    assertNotHasClass(button, 'disabled');
+    assertHasTextContent(screen.getByTestId('tooltip'), 'Create an animated GIF');
   });
 
   it('disables the button if numberOfFrames >= 40', () => {
     renderComponent({ numberOfFrames: 40 });
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('disabled');
+    assertHasClass(button, 'disabled');
   });
 
   it('does not dispatch events when button is disabled and clicked', async () => {
     renderComponent({ numberOfFrames: 45 });
     const button = screen.getByRole('button');
     fireEvent.click(button);
-    expect(googleTagManager.pushEvent).not.toHaveBeenCalled();
+    assert.equal(googleTagManager.pushEvent.mock.callCount(), 0);
   });
 
   it('opens GIF flow and triggers tracking events on click', async () => {
@@ -135,21 +173,17 @@ describe('GifButton Component', () => {
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(googleTagManager.pushEvent).toHaveBeenCalledWith({
+      assertCalledWith(googleTagManager.pushEvent, {
         event: 'GIF_create_animated_button',
       });
     });
 
-    expect(store.dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'CHANGE_DATES' }),
-    );
-    expect(store.dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'TOGGLE_GIF' }),
-    );
+    assertCalledWith(store.dispatch, match.objectContaining({ type: 'CHANGE_DATES' }));
+    assertCalledWith(store.dispatch, match.objectContaining({ type: 'TOGGLE_GIF' }));
   });
 
   it('triggers notify for custom palettes and handles accept/cancel callbacks', async () => {
-    hasCustomPaletteInActiveProjection.mockReturnValue(true);
+    hasCustomPaletteInActiveProjection.mock.mockImplementation(() => true);
 
     renderComponent();
     const button = screen.getByRole('button');
@@ -157,25 +191,25 @@ describe('GifButton Component', () => {
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(openCustomContent).toHaveBeenCalled();
+      assert.ok(openCustomContent.mock.callCount() > 0);
     });
 
-    const callArgs = openCustomContent.mock.calls[0];
+    const callArgs = openCustomContent.mock.calls[0].arguments;
     const { bodyComponentProps } = callArgs[1];
 
     // Test cancel callback
     bodyComponentProps.cancel();
-    expect(onToggle).toHaveBeenCalled();
+    assert.ok(onToggle.mock.callCount() > 0);
 
     // Test accept callback
     bodyComponentProps.accept();
-    expect(store.dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'CLEAR_CUSTOMS' }));
+    assertCalledWith(store.dispatch, match.objectContaining({ type: 'CLEAR_CUSTOMS' }));
     // onToggle is called again during accept
-    expect(onToggle).toHaveBeenCalledTimes(2);
+    assert.equal(onToggle.mock.callCount(), 2);
   });
 
   it('triggers notify for non-downloadable layers, using getNonDownloadableLayers logic', async () => {
-    hasNonDownloadableVisibleLayer.mockReturnValue(true);
+    hasNonDownloadableVisibleLayer.mock.mockImplementation(() => true);
 
     renderComponent({}, { map: { rotation: 0 } });
     const button = screen.getByRole('button');
@@ -184,12 +218,9 @@ describe('GifButton Component', () => {
 
     await waitFor(() => {
       // The openCustomContent should be called with image_download_notify_layers
-      expect(openCustomContent).toHaveBeenCalledWith(
-        'image_download_notify_layers',
-        expect.any(Object),
-      );
+      assertCalledWith(openCustomContent, 'image_download_notify_layers', match.any(Object));
     });
 
-    expect(getNonDownloadableLayers).toHaveBeenCalled();
+    assert.ok(getNonDownloadableLayers.mock.callCount() > 0);
   });
 });

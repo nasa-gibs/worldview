@@ -1,3 +1,5 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   mapLocationToAnimationState,
   snapToIntervalDelta,
@@ -15,9 +17,9 @@ test('mapLocationToAnimationState updates state to have isPlaying bool true if p
     PERMALINK_STATE,
     stateFromLocation,
   );
-  expect(stateFromLocation.animation.isPlaying).toBeFalsy();
-  expect(response.animation.isActive).toBeTruthy();
-  expect(response.animation.isPlaying).toBeTruthy();
+  assert.ok(!stateFromLocation.animation.isPlaying);
+  assert.ok(response.animation.isActive);
+  assert.ok(response.animation.isPlaying);
 });
 
 test('mapLocationToAnimationState closes animation if ab is not present [animation-location-state]', () => {
@@ -35,16 +37,16 @@ test('mapLocationToAnimationState closes animation if ab is not present [animati
     PERMALINK_STATE,
     stateFromLocation,
   );
-  expect(response.animation.isActive).toBeFalsy();
-  expect(response.animation.isPlaying).toBeFalsy();
+  assert.ok(!response.animation.isActive);
+  assert.ok(!response.animation.isPlaying);
 });
 
 test('mapLocationToAnimationState sets isActive true when ab is "on" [animation-ab-on-string]', () => {
   const stateFromLocation = { animation: defaultState };
   const PERMALINK_STATE = { ab: 'on' };
   const response = mapLocationToAnimationState(PERMALINK_STATE, stateFromLocation);
-  expect(response.animation.isActive).toBeTruthy();
-  expect(response.animation.isPlaying).toBeFalsy();
+  assert.ok(response.animation.isActive);
+  assert.ok(!response.animation.isPlaying);
 });
 
 test('mapLocationToAnimationState does not wipe dates when ae param is present [animation-ae-param]', () => {
@@ -59,8 +61,8 @@ test('mapLocationToAnimationState does not wipe dates when ae param is present [
   };
   const PERMALINK_STATE = { ae: '2020-01-02' };
   const response = mapLocationToAnimationState(PERMALINK_STATE, stateFromLocation);
-  expect(response.animation.endDate).toBeUndefined();
-  expect(response.animation.startDate).toBeUndefined();
+  assert.equal(response.animation.endDate, undefined);
+  assert.equal(response.animation.startDate, undefined);
 });
 
 test('mapLocationToAnimationState preserves dates when ab is active and ae/as params are present [animation-dates-preserved]', () => {
@@ -75,15 +77,15 @@ test('mapLocationToAnimationState preserves dates when ab is active and ae/as pa
   };
   const PERMALINK_STATE = { ab: true, as: '2020-01-01', ae: '2020-01-02' };
   const response = mapLocationToAnimationState(PERMALINK_STATE, stateFromLocation);
-  expect(response.animation.isActive).toBeTruthy();
+  assert.ok(response.animation.isActive);
 });
 
 test('mapLocationToAnimationState does not set isPlaying if ab is absent but playanim is present [animation-playanim-no-ab]', () => {
   const stateFromLocation = { animation: defaultState };
   const PERMALINK_STATE = { playanim: true };
   const response = mapLocationToAnimationState(PERMALINK_STATE, stateFromLocation);
-  expect(response.animation.isPlaying).toBeFalsy();
-  expect(response.animation.isActive).toBeFalsy();
+  assert.ok(!response.animation.isPlaying);
+  assert.ok(!response.animation.isActive);
 });
 
 test('mapLocationToAnimationState wipes start and end dates when ab is absent and no ae param [animation-wipe-dates]', () => {
@@ -96,8 +98,8 @@ test('mapLocationToAnimationState wipes start and end dates when ab is absent an
   };
   const PERMALINK_STATE = {};
   const response = mapLocationToAnimationState(PERMALINK_STATE, stateFromLocation);
-  expect(response.animation.startDate).toBeUndefined();
-  expect(response.animation.endDate).toBeUndefined();
+  assert.equal(response.animation.startDate, undefined);
+  assert.equal(response.animation.endDate, undefined);
 });
 
 // snapToIntervalDelta tests
@@ -108,7 +110,7 @@ test('snapToIntervalDelta snaps at the year interval [animation-year-interval]',
   const endDate = new Date('    2019-08-24');
   const expected = new Date('   2010-04-15');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'year', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at the month interval [animation-month-interval]', () => {
@@ -117,7 +119,7 @@ test('snapToIntervalDelta snaps at the month interval [animation-month-interval]
   const endDate = new Date('    2019-8-24');
   const expected = new Date('   2018-6-15');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'month', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at the day interval [animation-day-interval]', () => {
@@ -126,7 +128,7 @@ test('snapToIntervalDelta snaps at the day interval [animation-day-interval]', (
   const endDate = new Date('    2018-08-24');
   const expected = new Date('   2018-07-04 08:00:00Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'day', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at the hour interval [animation-hour-interval]', () => {
@@ -135,7 +137,7 @@ test('snapToIntervalDelta snaps at the hour interval [animation-hour-interval]',
   const endDate = new Date('    2018-08-24');
   const expected = new Date('   2018-07-04 12:00:00Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'hour', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at the minute interval [animation-minute-interval]', () => {
@@ -144,7 +146,7 @@ test('snapToIntervalDelta snaps at the minute interval [animation-minute-interva
   const endDate = new Date('    2018-04-19 08:30:30Z');
   const expected = new Date('   2018-04-19 08:24:30Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'minute', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at a custom hour interval [animation-custom-hour-interval]', () => {
@@ -153,7 +155,7 @@ test('snapToIntervalDelta snaps at a custom hour interval [animation-custom-hour
   const endDate = new Date('    2018-04-19 00:00:00Z');
   const expected = new Date('   2018-04-02 06:00:00Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'hour', 5);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps at custom 10 minute interval [animation-custom-minute-interval]', () => {
@@ -162,7 +164,7 @@ test('snapToIntervalDelta snaps at custom 10 minute interval [animation-custom-m
   const endDate = new Date('    2018-04-19 09:00:00Z');
   const expected = new Date('2018-04-19 08:20:00Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'minute', 10);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps to startDate if currentDate is after endDate [animation-current-greater-than-end]', () => {
@@ -171,7 +173,7 @@ test('snapToIntervalDelta snaps to startDate if currentDate is after endDate [an
   const endDate = new Date('    2018-04-19 08:30:30Z');
   const expected = new Date('   2018-04-19 08:15:30Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'minute', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta snaps to startDate if currentDate is before startDate [animation-current-less-than-start]', () => {
@@ -180,7 +182,7 @@ test('snapToIntervalDelta snaps to startDate if currentDate is before startDate 
   const endDate = new Date('    2018-04-19 08:30:30Z');
   const expected = new Date('   2018-04-19 08:15:30Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'minute', 1);
-  expect(snappedDate.valueOf()).toBe(expected.valueOf());
+  assert.equal(snappedDate.valueOf(), expected.valueOf());
 });
 
 test('snapToIntervalDelta returns startDate when currDate exactly equals startDate [animation-snap-exact-start]', () => {
@@ -188,54 +190,54 @@ test('snapToIntervalDelta returns startDate when currDate exactly equals startDa
   const startDate = new Date('  2018-04-19 08:15:30Z');
   const endDate = new Date('    2018-04-19 09:00:00Z');
   const snappedDate = snapToIntervalDelta(currentDate, startDate, endDate, 'minute', 1);
-  expect(snappedDate.valueOf()).toBe(startDate.valueOf());
+  assert.equal(snappedDate.valueOf(), startDate.valueOf());
 });
 
 // getStampProps tests
 
 test('getStampProps returns correct stamp height and dateStamp when dimensions.w < breakPoint and stampHeight < 60 [stamp-small-width-small-height]', () => {
   const result = getStampProps(5, 300, 100, { w: 200, h: 200 }, 100, 500);
-  expect(result).toHaveProperty('stampHeight');
-  expect(result).toHaveProperty('dateStamp');
-  expect(result.stampHeight).toBeLessThan(60);
-  expect(result.dateStamp.align).toBe('left');
-  expect(result.dateStamp.x).toBe(1);
+  assert.ok('stampHeight' in result);
+  assert.ok('dateStamp' in result);
+  assert.ok(result.stampHeight < 60);
+  assert.equal(result.dateStamp.align, 'left');
+  assert.equal(result.dateStamp.x, 1);
 });
 
 test('getStampProps caps stampHeight at 60 when computed value exceeds 60 and dimensions.w < breakPoint [stamp-small-width-capped-height]', () => {
   const result = getStampProps(1, 300, 100, { w: 200, h: 500 }, 400, 600);
-  expect(result.stampHeight).toBe(60);
+  assert.equal(result.stampHeight, 60);
 });
 
 test('getStampProps sets fontSize > 0 when dimensions.h > stampHeight * 1.5 and dimensions.w < breakPoint [stamp-small-width-fontsize]', () => {
   const result = getStampProps(5, 300, 100, { w: 200, h: 500 }, 100, 500);
-  expect(result.dateStamp.fontSize).toBeGreaterThan(0);
+  assert.ok(result.dateStamp.fontSize > 0);
 });
 
 test('getStampProps sets fontSize to 0 when dimensions.h <= stampHeight * 1.5 and dimensions.w < breakPoint [stamp-small-width-no-fontsize]', () => {
   const result = getStampProps(5, 300, 100, { w: 200, h: 10 }, 100, 500);
-  expect(result.dateStamp.fontSize).toBe(0);
+  assert.equal(result.dateStamp.fontSize, 0);
 });
 
 test('getStampProps returns correct props when dimensions.w >= breakPoint and stampHeightByImageWidth > 60 [stamp-large-width-capped]', () => {
   const result = getStampProps(1, 300, 100, { w: 400, h: 800 }, 1000, 1000);
-  expect(result.stampHeight).toBe(60);
-  expect(result.dateStamp.align).toBe('left');
+  assert.equal(result.stampHeight, 60);
+  assert.equal(result.dateStamp.align, 'left');
 });
 
 test('getStampProps returns stampHeight of 20 when stampHeightByImageWidth < 20 and dimensions.w >= breakPoint [stamp-large-width-min-height]', () => {
   const result = getStampProps(200, 300, 100, { w: 400, h: 800 }, 1000, 1000);
-  expect(result.stampHeight).toBe(20);
+  assert.equal(result.stampHeight, 20);
 });
 
 test('getStampProps sets fontSize > 0 when dimensions.h > stampHeight * 1.5 and dimensions.w >= breakPoint [stamp-large-width-fontsize]', () => {
   const result = getStampProps(5, 300, 100, { w: 400, h: 800 }, 1000, 1000);
-  expect(result.dateStamp.fontSize).toBeGreaterThan(0);
+  assert.ok(result.dateStamp.fontSize > 0);
 });
 
 test('getStampProps sets fontSize to 0 when dimensions.h <= stampHeight * 1.5 and dimensions.w >= breakPoint [stamp-large-width-no-fontsize]', () => {
   const result = getStampProps(5, 300, 100, { w: 400, h: 10 }, 1000, 1000);
-  expect(result.dateStamp.fontSize).toBe(0);
+  assert.equal(result.dateStamp.fontSize, 0);
 });
 
 // getNumberOfSteps tests
@@ -244,26 +246,26 @@ test('getNumberOfSteps returns 1 when nextDate is after end [animation-steps-sin
   const start = new Date('2018-01-01');
   const end = new Date('2018-01-01');
   const steps = getNumberOfSteps(start, end, 'day', null, false, [], 1);
-  expect(steps).toBe(1);
+  assert.equal(steps, 1);
 });
 
 test('getNumberOfSteps returns correct count for day interval [animation-steps-day]', () => {
   const start = new Date('2018-01-01');
   const end = new Date('2018-01-05');
   const steps = getNumberOfSteps(start, end, 'day', null, false, [], 1);
-  expect(steps).toBe(5);
+  assert.equal(steps, 5);
 });
 
 test('getNumberOfSteps respects maxToCheck limit [animation-steps-max]', () => {
   const start = new Date('2018-01-01');
   const end = new Date('2018-12-31');
   const steps = getNumberOfSteps(start, end, 'day', 10, false, [], 1);
-  expect(steps).toBe(10);
+  assert.equal(steps, 10);
 });
 
 test('getNumberOfSteps returns correct count for month interval [animation-steps-month]', () => {
   const start = new Date('2018-01-01');
   const end = new Date('2018-06-01');
   const steps = getNumberOfSteps(start, end, 'month', null, false, [], 1);
-  expect(steps).toBe(6);
+  assert.equal(steps, 6);
 });

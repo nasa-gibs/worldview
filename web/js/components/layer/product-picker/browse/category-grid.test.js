@@ -1,40 +1,61 @@
-/* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertInDocument } from '#test/dom';
+import { clearAllMocks, returns } from '#test/mock';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import CategoryGrid from './category-grid';
-import { getCategoryConfig } from '../../../../modules/product-picker/selectors';
-import { hasMeasurementSource as hasSourceSelector } from '../../../../modules/layers/selectors';
-import { showMeasurements as showMeasurementsAction } from '../../../../modules/product-picker/actions';
 
-jest.mock('../../../../util/masonry', () => (props) => (
-  <div data-testid="masonry-component" data-options={JSON.stringify(props.options)}>
-    {props.children}
-  </div>
-));
+mock.module('../../../../util/masonry', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <div data-testid="masonry-component" data-options={JSON.stringify(props.options)}>
+        {props.children}
+      </div>
+    ),
+  },
+});
+mock.module('./category-cell', {
+  cache: true,
+  exports: {
+    default: (props) => (
+      <div
+        data-testid={`category-cell-${props.category.id}`}
+        onClick={() => {
+          if (props.drawMeasurements) props.drawMeasurements(props.category, 'test-measurement');
+          if (props.hasMeasurementSource) props.hasMeasurementSource('test-current');
+        }}
+      />
+    ),
+  },
+});
+mock.module('../../../../modules/product-picker/actions', {
+  cache: true,
+  exports: {
+    showMeasurements: mock.fn(() => ({ type: 'SHOW_MEASUREMENTS' })),
+  },
+});
+mock.module('../../../../modules/product-picker/selectors', {
+  cache: true,
+  exports: {
+    getCategoryConfig: mock.fn(),
+  },
+});
+mock.module('../../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    hasMeasurementSource: mock.fn(),
+  },
+});
 
-jest.mock('./category-cell', () => (props) => (
-  <div
-    data-testid={`category-cell-${props.category.id}`}
-    onClick={() => {
-      if (props.drawMeasurements) props.drawMeasurements(props.category, 'test-measurement');
-      if (props.hasMeasurementSource) props.hasMeasurementSource('test-current');
-    }}
-  />
-));
-
-jest.mock('../../../../modules/product-picker/actions', () => ({
-  showMeasurements: jest.fn(() => ({ type: 'SHOW_MEASUREMENTS' })),
-}));
-
-jest.mock('../../../../modules/product-picker/selectors', () => ({
-  getCategoryConfig: jest.fn(),
-}));
-
-jest.mock('../../../../modules/layers/selectors', () => ({
-  hasMeasurementSource: jest.fn(),
-}));
+const { default: CategoryGrid } = require('./category-grid');
+const { getCategoryConfig } = require('../../../../modules/product-picker/selectors');
+const { hasMeasurementSource: hasSourceSelector } = require('../../../../modules/layers/selectors');
+const {
+  showMeasurements: showMeasurementsAction,
+} = require('../../../../modules/product-picker/actions');
 
 const mockStore = configureStore([]);
 
@@ -54,19 +75,19 @@ describe('CategoryGrid', () => {
       },
     };
     store = mockStore(initialState);
-    store.dispatch = jest.fn();
+    store.dispatch = mock.fn();
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders correctly and orders categories based on placement', () => {
-    getCategoryConfig.mockReturnValue({
+    getCategoryConfig.mock.mockImplementation(returns({
       cat1: { id: 'cat1', title: 'Z', placement: 'last' },
       cat2: { id: 'cat2', title: 'Y' },
       cat3: { id: 'cat3', title: 'X', placement: 'first' },
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -74,18 +95,18 @@ describe('CategoryGrid', () => {
       </Provider>,
     );
 
-    expect(screen.getByTestId('masonry-component')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('masonry-component'));
 
     const cells = screen.getAllByTestId(/category-cell-/);
-    expect(cells).toHaveLength(3);
+    assert.equal(cells.length, 3);
 
-    expect(cells[0].getAttribute('data-testid')).toBe('category-cell-cat3');
-    expect(cells[1].getAttribute('data-testid')).toBe('category-cell-cat2');
-    expect(cells[2].getAttribute('data-testid')).toBe('category-cell-cat1');
+    assert.equal(cells[0].getAttribute('data-testid'), 'category-cell-cat3');
+    assert.equal(cells[1].getAttribute('data-testid'), 'category-cell-cat2');
+    assert.equal(cells[2].getAttribute('data-testid'), 'category-cell-cat1');
   });
 
   it('handles undefined categoryConfig safely', () => {
-    getCategoryConfig.mockReturnValue(undefined);
+    getCategoryConfig.mock.mockImplementation(() => undefined);
 
     render(
       <Provider store={store}>
@@ -94,13 +115,13 @@ describe('CategoryGrid', () => {
     );
 
     const cells = screen.queryAllByTestId(/category-cell-/);
-    expect(cells).toHaveLength(0);
+    assert.equal(cells.length, 0);
   });
 
   it('maps dispatch to props correctly for showMeasurements', () => {
-    getCategoryConfig.mockReturnValue({
+    getCategoryConfig.mock.mockImplementation(returns({
       cat1: { id: 'cat1', title: 'Test' },
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -111,17 +132,17 @@ describe('CategoryGrid', () => {
     const cell = screen.getByTestId('category-cell-cat1');
     fireEvent.click(cell);
 
-    expect(showMeasurementsAction).toHaveBeenCalledWith({
-      category: expect.objectContaining({ id: 'cat1' }),
+    assertCalledWith(showMeasurementsAction, {
+      category: match.objectContaining({ id: 'cat1' }),
       selectedMeasurement: 'test-measurement',
     });
-    expect(store.dispatch).toHaveBeenCalled();
+    assert.ok(store.dispatch.mock.callCount() > 0);
   });
 
   it('maps state to props correctly for hasMeasurementSource', () => {
-    getCategoryConfig.mockReturnValue({
+    getCategoryConfig.mock.mockImplementation(returns({
       cat1: { id: 'cat1', title: 'Test' },
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -132,10 +153,6 @@ describe('CategoryGrid', () => {
     const cell = screen.getByTestId('category-cell-cat1');
     fireEvent.click(cell);
 
-    expect(hasSourceSelector).toHaveBeenCalledWith(
-      'test-current',
-      initialState.config,
-      initialState.proj.id,
-    );
+    assertCalledWith(hasSourceSelector, 'test-current', initialState.config, initialState.proj.id);
   });
 });

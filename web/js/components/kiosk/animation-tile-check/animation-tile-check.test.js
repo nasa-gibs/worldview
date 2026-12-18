@@ -1,9 +1,8 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
 import { render, waitFor } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import { useSelector } from 'react-redux';
-import AnimationTileCheck from './animation-tile-check';
 
-const mockDateRangeTileCheck = jest.fn((props) => (
+const mockDateRangeTileCheck = mock.fn((props) => (
   <div
     data-testid="date-range-tile-check"
     data-frame-dates={JSON.stringify(props.frameDates)}
@@ -14,16 +13,26 @@ const mockDateRangeTileCheck = jest.fn((props) => (
   />
 ));
 
-jest.mock('react-redux', () => ({
-  useSelector: jest.fn(),
-  shallowEqual: jest.fn(),
-}));
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    useSelector: mock.fn(),
+    shallowEqual: mock.fn(),
+  },
+});
+mock.module('./date-range-tile-check', {
+  cache: true,
+  exports: { default: (props) => mockDateRangeTileCheck(props) },
+});
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveLayers: mock.fn((state) => state.activeLayers),
+  },
+});
 
-jest.mock('./date-range-tile-check', () => (props) => mockDateRangeTileCheck(props));
-
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveLayers: jest.fn((state) => state.activeLayers),
-}));
+const { useSelector } = require('react-redux');
+const { default: AnimationTileCheck } = require('./animation-tile-check');
 
 const mockState = {
   config: { kioskMode: true },
@@ -35,9 +44,10 @@ const mockState = {
 
 describe('AnimationTileCheck', () => {
   beforeEach(() => {
-    useSelector.mockReset();
-    mockDateRangeTileCheck.mockClear();
-    useSelector.mockImplementation((selector) => selector(mockState));
+    useSelector.mock.resetCalls();
+    useSelector.mock.mockImplementation(() => undefined);
+    mockDateRangeTileCheck.mock.resetCalls();
+    useSelector.mock.mockImplementation((selector) => selector(mockState));
   });
 
   it('renders DateRangeTileCheck with empty frameDates when animation is not playing', () => {
@@ -51,9 +61,9 @@ describe('AnimationTileCheck', () => {
       />,
     );
 
-    expect(mockDateRangeTileCheck).toHaveBeenCalled();
-    const lastCallArgs = mockDateRangeTileCheck.mock.calls.slice(-1)[0][0];
-    expect(lastCallArgs).toEqual({
+    assert.ok(mockDateRangeTileCheck.mock.callCount() > 0);
+    const lastCallArgs = mockDateRangeTileCheck.mock.calls.at(-1).arguments[0];
+    assert.deepEqual(lastCallArgs, {
       frameDates: [],
       activeLayers: mockState.activeLayers,
       config: mockState.config,
@@ -74,15 +84,15 @@ describe('AnimationTileCheck', () => {
     );
 
     await waitFor(() => {
-      expect(mockDateRangeTileCheck).toHaveBeenCalled();
-      const callArgs = mockDateRangeTileCheck.mock.calls.slice(-1)[0][0];
+      assert.ok(mockDateRangeTileCheck.mock.callCount() > 0);
+      const callArgs = mockDateRangeTileCheck.mock.calls.at(-1).arguments[0];
       const frameDates = callArgs.frameDates.map((d) => new Date(d).toISOString());
-      expect(frameDates).toEqual([
+      assert.deepEqual(frameDates, [
         new Date('2024-01-01').toISOString(),
         new Date('2024-01-02').toISOString(),
         new Date('2024-01-03').toISOString(),
       ]);
-      expect(callArgs).toEqual({
+      assert.deepEqual(callArgs, {
         frameDates: [
           new Date('2024-01-01'),
           new Date('2024-01-02'),

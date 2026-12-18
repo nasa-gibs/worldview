@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import moment from 'moment';
 import getTimeRange from './date-calc';
 
@@ -9,13 +11,13 @@ describe('getTimeRange', () => {
     const begin = moment.utc('2023-05-01T00:00:00Z');
     const end = moment.utc('2023-05-04T00:00:00Z');
     const range = getTimeRange(begin, end, 'day', START_LIMIT, END_LIMIT);
-    expect(range.length).toBe(4);
-    expect(range[0].timeScale).toBe('day');
-    expect(range[0].rawDate.startsWith('2023-05-01')).toBe(true);
+    assert.equal(range.length, 4);
+    assert.equal(range[0].timeScale, 'day');
+    assert.equal(range[0].rawDate.startsWith('2023-05-01'), true);
     // each entry carries the standard shape
-    expect(range[0]).toHaveProperty('dateObject');
-    expect(range[0]).toHaveProperty('dayOfWeek');
-    expect(range[0]).toHaveProperty('rawNextDate');
+    assert.ok('dateObject' in range[0]);
+    assert.ok('dayOfWeek' in range[0]);
+    assert.ok('rawNextDate' in range[0]);
   });
 
   it('uppercases the formatted date string', () => {
@@ -23,7 +25,7 @@ describe('getTimeRange', () => {
     const end = moment.utc('2023-05-01T00:00:00Z');
     const range = getTimeRange(begin, end, 'day', START_LIMIT, END_LIMIT);
     // day format is 'MMM YYYY' -> 'MAY 2023'
-    expect(range[0].date).toBe('MAY 2023');
+    assert.equal(range[0].date, 'MAY 2023');
   });
 
   it('marks entries within the limits as withinRange and those outside as not', () => {
@@ -31,22 +33,22 @@ describe('getTimeRange', () => {
     const end = moment.utc('2010-01-02T00:00:00Z');
     const range = getTimeRange(begin, end, 'day', START_LIMIT, END_LIMIT);
     // first entries precede the start limit
-    expect(range[0].withinRange).toBe(false);
-    expect(range[range.length - 1].withinRange).toBe(true);
+    assert.equal(range[0].withinRange, false);
+    assert.equal(range[range.length - 1].withinRange, true);
   });
 
   it('produces a single entry when begin equals end', () => {
     const date = moment.utc('2023-05-01T00:00:00Z');
     const range = getTimeRange(date.clone(), date.clone(), 'day', START_LIMIT, END_LIMIT);
-    expect(range.length).toBe(1);
+    assert.equal(range.length, 1);
   });
 
   it('supports a monthly timescale', () => {
     const begin = moment.utc('2023-01-01T00:00:00Z');
     const end = moment.utc('2023-04-01T00:00:00Z');
     const range = getTimeRange(begin, end, 'month', START_LIMIT, END_LIMIT);
-    expect(range.length).toBe(4);
-    expect(range[0].timeScale).toBe('month');
+    assert.equal(range.length, 4);
+    assert.equal(range[0].timeScale, 'month');
   });
 
   it('reuses cached moment limits across calls', () => {
@@ -55,6 +57,6 @@ describe('getTimeRange', () => {
     // first call populates the cache, second call exercises the cache-hit branch
     const first = getTimeRange(begin.clone(), end.clone(), 'day', START_LIMIT, END_LIMIT);
     const second = getTimeRange(begin.clone(), end.clone(), 'day', START_LIMIT, END_LIMIT);
-    expect(first.length).toBe(second.length);
+    assert.equal(first.length, second.length);
   });
 });

@@ -1,50 +1,70 @@
 /* eslint-disable react/prop-types */
-
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertEmptyDOMElement, assertInDocument } from '#test/dom';
+import { clearAllMocks, esModule } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapState, mapDispatch) => {
+      capturedMapState = mapState;
+      return (Component) => Component;
+    },
+  },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: (props) => <i data-icon={String(props.icon)} />,
+  },
+});
+mock.module('googleTagManager', {
+  cache: true,
+  exports: esModule({
+    default: { pushEvent: mock.fn() },
+  }),
+});
+mock.module('../modules/link/util', {
+  cache: true,
+  exports: {
+    getPermalink: mock.fn(() => 'https://example.com/permalink'),
+  },
+});
+mock.module('../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn(() => new Date('2021-01-01T00:00:00Z')),
+  },
+});
+mock.module('../components/util/hover-tooltip', {
+  cache: true,
+  exports: { default: () => <span data-testid="tooltip" /> },
+});
+mock.module('../main', {
+  cache: true,
+  exports: esModule({
+    default: { location: { search: '?p=geographic' } },
+  }),
+});
 
 let capturedMapState;
-jest.mock('react-redux', () => ({
-  connect: (mapState, mapDispatch) => {
-    capturedMapState = mapState;
-    return (Component) => Component;
-  },
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: (props) => <i data-icon={String(props.icon)} />,
-}));
-
-jest.mock('googleTagManager', () => ({
-  __esModule: true,
-  default: { pushEvent: jest.fn() },
-}));
-
-jest.mock('../modules/link/util', () => ({
-  getPermalink: jest.fn(() => 'https://example.com/permalink'),
-}));
-
-jest.mock('../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn(() => new Date('2021-01-01T00:00:00Z')),
-}));
-
-jest.mock('../components/util/hover-tooltip', () => () => <span data-testid="tooltip" />);
-
-jest.mock('../main', () => ({
-  __esModule: true,
-  default: { location: { search: '?p=geographic' } },
-}));
 
 const Embed = require('./embed').default;
+
 const googleTagManager = require('googleTagManager').default;
+
 const { getPermalink } = require('../modules/link/util');
+
 const { getSelectedDate } = require('../modules/date/selectors');
 
 const selectedDate = new Date('2021-01-01T00:00:00Z');
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  getPermalink.mockReturnValue('https://example.com/permalink');
+  clearAllMocks();
+  getPermalink.mock.mockImplementation(() => 'https://example.com/permalink');
 });
 
 describe('Embed component', () => {
@@ -52,27 +72,27 @@ describe('Embed component', () => {
     const { container } = render(
       <Embed isEmbedModeActive={false} selectedDate={selectedDate} isMobile={false} />,
     );
-    expect(container).toBeEmptyDOMElement();
+    assertEmptyDOMElement(container);
   });
 
   it('renders the embed wrapper and link button when active', () => {
     const { container } = render(
       <Embed isEmbedModeActive selectedDate={selectedDate} isMobile={false} />,
     );
-    expect(container.querySelector('#embed-mode-wrapper')).toBeInTheDocument();
-    expect(container.querySelector('#wv-embed-link-button')).toBeInTheDocument();
+    assertInDocument(container.querySelector('#embed-mode-wrapper'));
+    assertInDocument(container.querySelector('#wv-embed-link-button'));
   });
 
   it('opens the permalink in a new tab on button click', () => {
-    const openSpy = jest.spyOn(window, 'open').mockImplementation(() => {});
+    const openSpy = mock.method(window, 'open', () => {});
     const { container } = render(
       <Embed isEmbedModeActive selectedDate={selectedDate} isMobile={false} />,
     );
     fireEvent.click(container.querySelector('#wv-embed-link-button'));
-    expect(getPermalink).toHaveBeenCalledWith('?p=geographic', selectedDate);
-    expect(googleTagManager.pushEvent).toHaveBeenCalledWith({ event: 'embed_open_new_tab' });
-    expect(openSpy).toHaveBeenCalledWith('https://example.com/permalink', '_blank');
-    openSpy.mockRestore();
+    assertCalledWith(getPermalink, '?p=geographic', selectedDate);
+    assertCalledWith(googleTagManager.pushEvent, { event: 'embed_open_new_tab' });
+    assertCalledWith(openSpy, 'https://example.com/permalink', '_blank');
+    openSpy.mock.restore();
   });
 
   it('shows the click-to-interact overlay on mouse enter and hides it on leave', () => {
@@ -81,9 +101,9 @@ describe('Embed component', () => {
     );
     const wrapper = container.querySelector('#embed-mode-wrapper');
     fireEvent.mouseEnter(wrapper);
-    expect(container.querySelector('.embed-overlay-bg')).toBeInTheDocument();
+    assertInDocument(container.querySelector('.embed-overlay-bg'));
     fireEvent.mouseLeave(wrapper);
-    expect(container.querySelector('.embed-overlay-bg')).toBeNull();
+    assert.equal(container.querySelector('.embed-overlay-bg'), null);
   });
 
   it('removes the overlay permanently after clicking it', () => {
@@ -93,9 +113,9 @@ describe('Embed component', () => {
     const wrapper = container.querySelector('#embed-mode-wrapper');
     fireEvent.mouseEnter(wrapper);
     fireEvent.click(container.querySelector('.embed-overlay-bg'));
-    expect(container.querySelector('.embed-overlay-bg')).toBeNull();
+    assert.equal(container.querySelector('.embed-overlay-bg'), null);
     // wrapper id removed after click
-    expect(container.querySelector('#embed-mode-wrapper')).toBeNull();
+    assert.equal(container.querySelector('#embed-mode-wrapper'), null);
   });
 });
 
@@ -106,9 +126,9 @@ describe('mapStateToProps', () => {
       embed: { isEmbedModeActive: true },
     };
     const result = capturedMapState(state);
-    expect(result.isEmbedModeActive).toBe(true);
-    expect(result.isMobile).toBe(true);
-    expect(getSelectedDate).toHaveBeenCalledWith(state);
-    expect(result.selectedDate).toEqual(selectedDate);
+    assert.equal(result.isEmbedModeActive, true);
+    assert.equal(result.isMobile, true);
+    assertCalledWith(getSelectedDate, state);
+    assert.deepEqual(result.selectedDate, selectedDate);
   });
 });

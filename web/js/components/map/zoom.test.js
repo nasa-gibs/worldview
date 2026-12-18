@@ -1,27 +1,40 @@
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { assertDisabled, assertEnabled, assertHasClass, assertInDocument } from '#test/dom';
+import { clearAllMocks } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
-jest.mock('../../map/util', () => ({
-  mapUtilZoomAction: jest.fn(),
-}));
-jest.mock('../util/hover-tooltip', () => () => null);
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => null,
-}));
-jest.mock('react-redux', () => ({
-  connect: (mapStateToProps) => {
-    globalThis.zoomMapStateToProps = mapStateToProps;
-    return (Component) => Component;
+mock.module('../../map/util', {
+  cache: true,
+  exports: {
+    mapUtilZoomAction: mock.fn(),
   },
-}));
+});
+mock.module('../util/hover-tooltip', { cache: true, exports: { default: () => null } });
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => null,
+  },
+});
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    connect: (mapStateToProps) => {
+      globalThis.zoomMapStateToProps = mapStateToProps;
+      return (Component) => Component;
+    },
+  },
+});
 
-import Zoom from './zoom';
-import { mapUtilZoomAction } from '../../map/util';
+const { default: Zoom } = require('./zoom');
+const { mapUtilZoomAction } = require('../../map/util');
 
 const makeMap = (zoom = 5) => ({
   getView: () => ({
     getZoom: () => zoom,
-    animate: jest.fn(),
+    animate: mock.fn(),
   }),
 });
 
@@ -45,61 +58,61 @@ const renderZoom = ({
 
 describe('Zoom component', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('rendering', () => {
     it('renders zoom in and zoom out buttons', () => {
       const { getByLabelText } = renderZoom();
-      expect(getByLabelText('Zoom in view')).toBeInTheDocument();
-      expect(getByLabelText('Zoom out view')).toBeInTheDocument();
+      assertInDocument(getByLabelText('Zoom in view'));
+      assertInDocument(getByLabelText('Zoom out view'));
     });
 
     it('returns null when map is not provided', () => {
       const { container } = renderZoom({ map: null });
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('returns null when distraction free mode is active', () => {
       const { container } = renderZoom({ isDistractionFreeModeActive: true });
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('returns null when charting mode is active', () => {
       const { container } = renderZoom({ isChartingActive: true });
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
 
     it('uses mobile class when isMobile is true', () => {
       const { container } = renderZoom({ isMobile: true });
-      expect(container.firstChild).toHaveClass('wv-zoom-buttons-mobile');
+      assertHasClass(container.firstChild, 'wv-zoom-buttons-mobile');
     });
 
     it('uses desktop class when isMobile is false', () => {
       const { container } = renderZoom({ isMobile: false });
-      expect(container.firstChild).toHaveClass('wv-zoom-buttons');
+      assertHasClass(container.firstChild, 'wv-zoom-buttons');
     });
   });
 
   describe('disabled states', () => {
     it('disables zoom in button when at max zoom level', () => {
       const { getByLabelText } = renderZoom({ zoomLevel: 10, numZoomLevels: 10 });
-      expect(getByLabelText('Zoom in view')).toBeDisabled();
+      assertDisabled(getByLabelText('Zoom in view'));
     });
 
     it('disables zoom out button when at zoom level 0', () => {
       const { getByLabelText } = renderZoom({ zoomLevel: 0 });
-      expect(getByLabelText('Zoom out view')).toBeDisabled();
+      assertDisabled(getByLabelText('Zoom out view'));
     });
 
     it('does not disable zoom in button below max zoom', () => {
       const { getByLabelText } = renderZoom({ zoomLevel: 5, numZoomLevels: 10 });
-      expect(getByLabelText('Zoom in view')).not.toBeDisabled();
+      assertEnabled(getByLabelText('Zoom in view'));
     });
 
     it('does not disable zoom out button above zoom 0', () => {
       const { getByLabelText } = renderZoom({ zoomLevel: 1 });
-      expect(getByLabelText('Zoom out view')).not.toBeDisabled();
+      assertEnabled(getByLabelText('Zoom out view'));
     });
   });
 
@@ -108,28 +121,28 @@ describe('Zoom component', () => {
       const map = makeMap(5);
       const { getByLabelText } = renderZoom({ map });
       fireEvent.click(getByLabelText('Zoom in view'));
-      expect(mapUtilZoomAction).toHaveBeenCalledWith(map, 1);
+      assertCalledWith(mapUtilZoomAction, map, 1);
     });
 
     it('calls mapUtilZoomAction with -1 when zoom out is clicked', () => {
       const map = makeMap(5);
       const { getByLabelText } = renderZoom({ map });
       fireEvent.click(getByLabelText('Zoom out view'));
-      expect(mapUtilZoomAction).toHaveBeenCalledWith(map, -1);
+      assertCalledWith(mapUtilZoomAction, map, -1);
     });
 
     it('does not call mapUtilZoomAction when zoom in is disabled', () => {
       const map = makeMap(10);
       const { getByLabelText } = renderZoom({ map, zoomLevel: 10, numZoomLevels: 10 });
       fireEvent.click(getByLabelText('Zoom in view'));
-      expect(mapUtilZoomAction).not.toHaveBeenCalled();
+      assert.equal(mapUtilZoomAction.mock.callCount(), 0);
     });
 
     it('does not call mapUtilZoomAction when zoom out is disabled', () => {
       const map = makeMap(0);
       const { getByLabelText } = renderZoom({ map, zoomLevel: 0 });
       fireEvent.click(getByLabelText('Zoom out view'));
-      expect(mapUtilZoomAction).not.toHaveBeenCalled();
+      assert.equal(mapUtilZoomAction.mock.callCount(), 0);
     });
   });
 
@@ -137,17 +150,17 @@ describe('Zoom component', () => {
     it('stops propagation on mouse move over zoom in button', () => {
       const { getByLabelText } = renderZoom();
       const event = new MouseEvent('mousemove', { bubbles: true });
-      const stopPropagation = jest.spyOn(event, 'stopPropagation');
+      const stopPropagation = mock.method(event, 'stopPropagation');
       getByLabelText('Zoom in view').dispatchEvent(event);
-      expect(stopPropagation).toHaveBeenCalled();
+      assert.ok(stopPropagation.mock.callCount() > 0);
     });
 
     it('stops propagation on mouse move over zoom out button', () => {
       const { getByLabelText } = renderZoom();
       const event = new MouseEvent('mousemove', { bubbles: true });
-      const stopPropagation = jest.spyOn(event, 'stopPropagation');
+      const stopPropagation = mock.method(event, 'stopPropagation');
       getByLabelText('Zoom out view').dispatchEvent(event);
-      expect(stopPropagation).toHaveBeenCalled();
+      assert.ok(stopPropagation.mock.callCount() > 0);
     });
   });
 
@@ -164,19 +177,19 @@ describe('Zoom component', () => {
     it('maps the selected map and derived zoom state', () => {
       const state = makeState();
       const props = globalThis.zoomMapStateToProps(state);
-      expect(props.map).toBe(state.map.ui.selected);
-      expect(props.zoomLevel).toBe(7);
-      expect(props.numZoomLevels).toBe(12);
-      expect(props.isDistractionFreeModeActive).toBe(true);
-      expect(props.isMobile).toBe(true);
-      expect(props.isChartingActive).toBe(false);
+      assert.equal(props.map, state.map.ui.selected);
+      assert.equal(props.zoomLevel, 7);
+      assert.equal(props.numZoomLevels, 12);
+      assert.equal(props.isDistractionFreeModeActive, true);
+      assert.equal(props.isMobile, true);
+      assert.equal(props.isChartingActive, false);
     });
 
     it('returns a null zoom level when no map is selected', () => {
       const state = makeState({ map: { ui: { selected: null } } });
       const props = globalThis.zoomMapStateToProps(state);
-      expect(props.map).toBeNull();
-      expect(props.zoomLevel).toBeNull();
+      assert.equal(props.map, null);
+      assert.equal(props.zoomLevel, null);
     });
   });
 });

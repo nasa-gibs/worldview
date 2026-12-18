@@ -1,4 +1,24 @@
-import {
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, mockImplementationOnce, returns } from '#test/mock';
+
+// Named exports, keeping the rest of ol/proj: other ol modules import from it.
+mock.module('ol/proj', {
+  cache: true,
+  exports: {
+    ...require('ol/proj'),
+    get: mock.fn((projString) => {
+      if (projString === 'EPSG:4326') {
+        return { getUnits: () => 'degrees', getMetersPerUnit: () => 111319.49079327358 };
+      } else {
+        return { getUnits: () => 'm', getMetersPerUnit: () => 1 };
+      }
+    }),
+  },
+});
+
+const {
   imageUtilCalculateResolution,
   imageUtilGetConversionFactor,
   getTruncatedGranuleDates,
@@ -19,18 +39,7 @@ import {
   snapshot,
   estimateMaxCanvasSize,
   estimateMaxImageSize,
-} from './util';
-
-jest.mock('ol/proj', () => ({
-  ...jest.requireActual('ol/proj'),
-  get: jest.fn((projString) => {
-    if (projString === 'EPSG:4326') {
-      return { getUnits: () => 'degrees', getMetersPerUnit: () => 111319.49079327358 };
-    } else {
-      return { getUnits: () => 'm', getMetersPerUnit: () => 1 };
-    }
-  }),
-}));
+} = require('./util');
 
 const geoResolutions = [
   0.5625,
@@ -46,6 +55,7 @@ const geoResolutions = [
   0.00054931640625,
   0.00027465820313,
 ];
+
 const mockLayerDefs = [{
   id: 'VIIRS_SNPP_CorrectedReflectance_TrueColor',
   type: 'wmts',
@@ -98,79 +108,79 @@ test('Default km resolution Calculation [imagedownload-default-resolution]', () 
     },
   };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(zoom, proj, center)).toBe(1000);
+  assert.equal(imageUtilCalculateResolution(zoom, proj, center), 1000);
 });
 
 test('Resolution calculation with negative zoom clamps to 0 [imagedownload-resolution-negative-zoom]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(-1, proj, center)).toBe(10000);
+  assert.equal(imageUtilCalculateResolution(-1, proj, center), 10000);
 });
 
 test('Resolution calculation with zoom beyond max clamps to last resolution [imagedownload-resolution-zoom-overflow]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(999, proj, center)).toBe(250);
+  assert.equal(imageUtilCalculateResolution(999, proj, center), 250);
 });
 
 test('Resolution calculation for polar projection [imagedownload-resolution-polar]', () => {
   const proj = { selected: { id: 'arctic', crs: 'EPSG:3413', resolutions: [500, 250, 125, 62.5, 31.25] } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(1, proj, center)).toBe(250);
+  assert.equal(imageUtilCalculateResolution(1, proj, center), 250);
 });
 
 test('Resolution calculation bumps up at geo zoom 3 [imagedownload-resolution-zoom3]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(3, proj, center)).toBe(10000);
+  assert.equal(imageUtilCalculateResolution(3, proj, center), 10000);
 });
 
 test('Resolution calculation bumps up at geo zoom 4 [imagedownload-resolution-zoom4]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(4, proj, center)).toBe(1000);
+  assert.equal(imageUtilCalculateResolution(4, proj, center), 1000);
 });
 
 test('Resolution calculation bumps up at geo zoom 6 [imagedownload-resolution-zoom6]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(6, proj, center)).toBe(1000);
+  assert.equal(imageUtilCalculateResolution(6, proj, center), 1000);
 });
 
 test('Resolution calculation bumps up at geo zoom 7 [imagedownload-resolution-zoom7]', () => {
   const proj = { selected: { id: 'geographic', crs: 'EPSG:4326', resolutions: geoResolutions } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(7, proj, center)).toBe(500);
+  assert.equal(imageUtilCalculateResolution(7, proj, center), 500);
 });
 
 test('Resolution calculation bumps up at polar zoom 0 [imagedownload-resolution-polar-zoom0]', () => {
   const proj = { selected: { id: 'arctic', crs: 'EPSG:3413', resolutions: [500, 250, 125, 62.5, 31.25] } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(0, proj, center)).toBe(500);
+  assert.equal(imageUtilCalculateResolution(0, proj, center), 500);
 });
 
 test('Resolution calculation bumps up at polar zoom 2 [imagedownload-resolution-polar-zoom2]', () => {
   const proj = { selected: { id: 'arctic', crs: 'EPSG:3413', resolutions: [500, 250, 125, 62.5, 31.25] } };
   const center = [0, 0];
-  expect(imageUtilCalculateResolution(2, proj, center)).toBe(250);
+  assert.equal(imageUtilCalculateResolution(2, proj, center), 250);
 });
 
 // ------- imageUtilGetConversionFactor -------
 
 test('imageUtilGetConversionFactor returns polar constant for geographic [imagedownload-conversion-geo]', () => {
-  expect(imageUtilGetConversionFactor('geographic')).toBeCloseTo(0.002197265625);
+  assert.ok(Math.abs(imageUtilGetConversionFactor('geographic') - (0.002197265625)) < 0.005);
 });
 
 test('imageUtilGetConversionFactor returns geo constant for non-geographic [imagedownload-conversion-polar]', () => {
-  expect(imageUtilGetConversionFactor('arctic')).toBe(256.0);
+  assert.equal(imageUtilGetConversionFactor('arctic'), 256.0);
 });
 
 // ------- getTruncatedGranuleDates -------
 
 test('getTruncatedGranuleDates returns empty string when no granule layers [imagedownload-granule-none]', () => {
   const result = getTruncatedGranuleDates(mockLayerDefs);
-  expect(result.value).toBe('');
-  expect(result.truncated).toBe(false);
+  assert.equal(result.value, '');
+  assert.equal(result.truncated, false);
 });
 
 test('getTruncatedGranuleDates returns formatted dates for granule layer [imagedownload-granule-dates]', () => {
@@ -180,8 +190,8 @@ test('getTruncatedGranuleDates returns formatted dates for granule layer [imaged
     projections: { geographic: {} },
   }];
   const result = getTruncatedGranuleDates(layerDefs);
-  expect(result.truncated).toBe(false);
-  expect(result.value).toContain('2021-01-01');
+  assert.equal(result.truncated, false);
+  assert.ok(result.value.includes('2021-01-01'));
 });
 
 test('getTruncatedGranuleDates truncates when over GRANULE_LIMIT [imagedownload-granule-truncated]', () => {
@@ -191,7 +201,7 @@ test('getTruncatedGranuleDates truncates when over GRANULE_LIMIT [imagedownload-
     { id: 'GranuleLayer2', granuleDates: ['2021-02-01T00Z'], projections: { geographic: {} } },
   ];
   const result = getTruncatedGranuleDates(layerDefs);
-  expect(result.truncated).toBe(true);
+  assert.equal(result.truncated, true);
 });
 
 // ------- getDimensions -------
@@ -205,34 +215,35 @@ const mockMap = {
     getCenter: () => [0, 0],
   }),
 };
+
 const resolution = 1000;
 
 test('getDimensions returns correct width and height for geographic [imagedownload-dimensions-geo]', () => {
   const bounds = [[0, 0], [1, 1]];
   const result = getDimensions(mockMap, bounds, resolution);
-  expect(result).toHaveProperty('width');
-  expect(result).toHaveProperty('height');
-  expect(result.width).toBeGreaterThan(0);
-  expect(result.height).toBeGreaterThan(0);
+  assert.ok('width' in result);
+  assert.ok('height' in result);
+  assert.ok(result.width > 0);
+  assert.ok(result.height > 0);
 });
 
 test('getDimensions returns correct width and height for polar [imagedownload-dimensions-polar]', () => {
   const bounds = [[0, 0], [1000000, 1000000]];
   const result = getDimensions(mockMap, bounds, resolution);
-  expect(result.width).toBeGreaterThan(0);
-  expect(result.height).toBeGreaterThan(0);
+  assert.ok(result.width > 0);
+  assert.ok(result.height > 0);
 });
 
 // ------- getPercentageFromPixel -------
 
 test('getPercentageFromPixel calculates correct percentage [imagedownload-percent-from-pixel]', () => {
-  expect(getPercentageFromPixel(1000, 250)).toBe(25);
+  assert.equal(getPercentageFromPixel(1000, 250), 25);
 });
 
 // ------- getPixelFromPercentage -------
 
 test('getPixelFromPercentage calculates correct pixel [imagedownload-pixel-from-percent]', () => {
-  expect(getPixelFromPercentage(1000, 25)).toBe(250);
+  assert.equal(getPixelFromPercentage(1000, 25), 250);
 });
 
 // ------- imageSizeValid -------
@@ -244,7 +255,7 @@ test('should return false for zero size', () => {
       getResolutionForExtent: () => 1000,
     }),
     getSize: () => [1000, 1000],
-    getCoordinateFromPixel: jest.fn().mockReturnValue([0, 0]),
+    getCoordinateFromPixel: mock.fn(returns([0, 0])),
   };
   const options = {
     maxHeight: 8192,
@@ -254,7 +265,7 @@ test('should return false for zero size', () => {
     pixelBbox: [[0, 0], [0, 0]],
   };
   const result = imageSizeValid(options);
-  expect(result).toBe(false);
+  assert.equal(result, false);
 });
 
 test('should return false for oversized image', () => {
@@ -265,7 +276,7 @@ test('should return false for oversized image', () => {
       getResolutionForExtent: () => 1000,
     }),
     getSize: () => [10000, 10000],
-    getCoordinateFromPixel: jest.fn().mockReturnValue([0, 0]),
+    getCoordinateFromPixel: mock.fn(returns([0, 0])),
   };
   const options = {
     maxHeight: 1000,
@@ -275,68 +286,68 @@ test('should return false for oversized image', () => {
     pixelBbox: [[0, 0], [100, 100]],
   };
   const result = imageSizeValid(options);
-  expect(result).toBe(false);
+  assert.equal(result, false);
 });
 
 // ------- hasNonDownloadableVisibleLayer -------
 
 test('hasNonDownloadableVisibleLayer returns true when a layer has disableSnapshot [imagedownload-has-non-dl-true]', () => {
-  expect(hasNonDownloadableVisibleLayer([
+  assert.equal(hasNonDownloadableVisibleLayer([
     { disableSnapshot: true }, { disableSnapshot: false },
-  ], true)).toBe(true);
+  ], true), true);
 });
 
 test('hasNonDownloadableVisibleLayer returns false when no layers have disableSnapshot [imagedownload-has-non-dl-false]', () => {
-  expect(hasNonDownloadableVisibleLayer([{ disableSnapshot: false }, {}])).toBe(false);
+  assert.equal(hasNonDownloadableVisibleLayer([{ disableSnapshot: false }, {}]), false);
 });
 
 // ------- getNonDownloadableLayers -------
 
 test('getNonDownloadableLayers filters to only disableSnapshot layers [imagedownload-get-non-dl-layers]', () => {
   const layers = [{ id: 'A', disableSnapshot: true }, { id: 'B' }, { id: 'C', disableSnapshot: false }];
-  expect(getNonDownloadableLayers(layers, true)).toEqual([{ id: 'A', disableSnapshot: true }]);
+  assert.deepEqual(getNonDownloadableLayers(layers, true), [{ id: 'A', disableSnapshot: true }]);
 });
 
 test('getNonDownloadableLayers returns empty array when none disabled [imagedownload-get-non-dl-empty]', () => {
-  expect(getNonDownloadableLayers([{ id: 'A' }, { id: 'B' }])).toEqual([]);
+  assert.deepEqual(getNonDownloadableLayers([{ id: 'A' }, { id: 'B' }]), []);
 });
 
 // ------- getNamesOfNondownloadableLayers -------
 
 test('getNamesOfNondownloadableLayers returns empty string for empty array [imagedownload-names-empty]', () => {
-  expect(getNamesOfNondownloadableLayers([])).toBe('');
+  assert.equal(getNamesOfNondownloadableLayers([]), '');
 });
 
 test('getNamesOfNondownloadableLayers returns title when present [imagedownload-names-title]', () => {
-  expect(getNamesOfNondownloadableLayers([{ title: 'Layer A', id: 'layer-a' }])).toBe('Layer A');
+  assert.equal(getNamesOfNondownloadableLayers([{ title: 'Layer A', id: 'layer-a' }]), 'Layer A');
 });
 
 test('getNamesOfNondownloadableLayers falls back to id when no title [imagedownload-names-id]', () => {
-  expect(getNamesOfNondownloadableLayers([{ id: 'layer-a' }])).toBe('layer-a');
+  assert.equal(getNamesOfNondownloadableLayers([{ id: 'layer-a' }]), 'layer-a');
 });
 
 test('getNamesOfNondownloadableLayers comma-separates multiple layers [imagedownload-names-multi]', () => {
   const layers = [{ title: 'Layer A' }, { title: 'Layer B' }];
-  expect(getNamesOfNondownloadableLayers(layers)).toBe('Layer A, Layer B');
+  assert.equal(getNamesOfNondownloadableLayers(layers), 'Layer A, Layer B');
 });
 
 // ------- getNonDownloadableLayerWarning -------
 
 test('getNonDownloadableLayerWarning returns empty string for empty array [imagedownload-warning-empty]', () => {
-  expect(getNonDownloadableLayerWarning([])).toBe('');
+  assert.equal(getNonDownloadableLayerWarning([]), '');
 });
 
 test('getNonDownloadableLayerWarning returns singular form for one layer [imagedownload-warning-single]', () => {
   const result = getNonDownloadableLayerWarning([{ title: 'Layer A' }]);
-  expect(result).toContain('layer');
-  expect(result).toContain('this');
-  expect(result).not.toContain('layers');
+  assert.ok(result.includes('layer'));
+  assert.ok(result.includes('this'));
+  assert.ok(!result.includes('layers'));
 });
 
 test('getNonDownloadableLayerWarning returns plural form for multiple layers [imagedownload-warning-plural]', () => {
   const result = getNonDownloadableLayerWarning([{ title: 'Layer A' }, { title: 'Layer B' }]);
-  expect(result).toContain('layers');
-  expect(result).toContain('these');
+  assert.ok(result.includes('layers'));
+  assert.ok(result.includes('these'));
 });
 
 // ------- getAlertMessageIfCrossesDateline -------
@@ -345,72 +356,73 @@ test('getAlertMessageIfCrossesDateline returns empty string when no crossing [im
   const date = new Date('2021-01-15T00:00:00Z');
   const proj = { selected: { id: 'geographic', maxExtent: [-180, -90, 180, 90] } };
   const result = getAlertMessageIfCrossesDateline(date, [-100, 0], [100, 50], proj);
-  expect(result).toBe('');
+  assert.equal(result, '');
 });
 
 test('getAlertMessageIfCrossesDateline returns empty string for non-geographic projection [imagedownload-dateline-non-geo]', () => {
   const date = new Date('2021-01-15T00:00:00Z');
   const proj = { selected: { id: 'arctic', maxExtent: [-4194304, -4194304, 4194304, 4194304] } };
   const result = getAlertMessageIfCrossesDateline(date, [-200, 0], [200, 50], proj);
-  expect(result).toBe('');
+  assert.equal(result, '');
 });
 
 test('getAlertMessageIfCrossesDateline detects next day crossing [imagedownload-dateline-next]', () => {
   const date = new Date('2021-01-15T00:00:00Z');
   const proj = { selected: { id: 'geographic', maxExtent: [-180, -90, 180, 90] } };
   const result = getAlertMessageIfCrossesDateline(date, [-200, 0], [100, 50], proj);
-  expect(result).toContain('next day');
+  assert.ok(result.includes('next day'));
 });
 
 test('getAlertMessageIfCrossesDateline detects prev day crossing [imagedownload-dateline-prev]', () => {
   const date = new Date('2021-01-15T00:00:00Z');
   const proj = { selected: { id: 'geographic', maxExtent: [-180, -90, 180, 90] } };
   const result = getAlertMessageIfCrossesDateline(date, [-100, 0], [200, 50], proj);
-  expect(result).toContain('previous day');
+  assert.ok(result.includes('previous day'));
 });
 
 test('getAlertMessageIfCrossesDateline detects both datelines crossing [imagedownload-dateline-both]', () => {
   const date = new Date('2021-01-15T00:00:00Z');
   const proj = { selected: { id: 'geographic', maxExtent: [-180, -90, 180, 90] } };
   const result = getAlertMessageIfCrossesDateline(date, [-200, 0], [200, 50], proj);
-  expect(result).toContain('both datelines');
+  assert.ok(result.includes('both datelines'));
 });
 
 // ------- imageUtilGetCoordsFromPixelValues -------
 
 test('imageUtilGetCoordsFromPixelValues calls map correctly [imagedownload-coords-from-pixels]', () => {
   const mockMap = {
-    getCoordinateFromPixel: jest.fn((px) => px),
+    getCoordinateFromPixel: mock.fn((px) => px),
   };
   const pixels = { x: 10.7, y: 20.3, x2: 30.9, y2: 40.1 };
   const result = imageUtilGetCoordsFromPixelValues(pixels, mockMap);
-  expect(mockMap.getCoordinateFromPixel).toHaveBeenCalledWith([10, 40]);
-  expect(mockMap.getCoordinateFromPixel).toHaveBeenCalledWith([30, 20]);
-  expect(result).toHaveLength(2);
+  assertCalledWith(mockMap.getCoordinateFromPixel, [10, 40]);
+  assertCalledWith(mockMap.getCoordinateFromPixel, [30, 20]);
+  assert.equal(result.length, 2);
 });
 
 // ------- imageUtilGetPixelValuesFromCoords -------
 
 test('imageUtilGetPixelValuesFromCoords calls map correctly [imagedownload-pixels-from-coords]', () => {
   const mockMap = {
-    getPixelFromCoordinate: jest.fn()
-      .mockReturnValueOnce([15.4, 25.6])
-      .mockReturnValueOnce([35.2, 45.8]),
+    getPixelFromCoordinate: mockImplementationOnce(
+      mockImplementationOnce(mock.fn(), returns([15.4, 25.6])),
+      returns([35.2, 45.8]),
+    ),
   };
   const result = imageUtilGetPixelValuesFromCoords([0, 0], [1, 1], mockMap);
-  expect(result).toEqual({ x: 15, y: 46, x2: 35, y2: 26 });
+  assert.deepEqual(result, { x: 15, y: 46, x2: 35, y2: 26 });
 });
 
 // ------- GRANULE_LIMIT -------
 
 test('GRANULE_LIMIT is 30 [imagedownload-granule-limit]', () => {
-  expect(GRANULE_LIMIT).toBe(30);
+  assert.equal(GRANULE_LIMIT, 30);
 });
 
 // Tests for coordinate conversion functions
 describe('coordinate conversion functions', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   test('getDimensions should calculate image dimensions', () => {
@@ -427,8 +439,8 @@ describe('coordinate conversion functions', () => {
     const resolution = 1000;
 
     const result = getDimensions(mockMap, bounds, resolution);
-    expect(result).toHaveProperty('width');
-    expect(result).toHaveProperty('height');
+    assert.ok('width' in result);
+    assert.ok('height' in result);
   });
 });
 
@@ -436,30 +448,25 @@ describe('coordinate conversion functions', () => {
 describe('canvas size functions', () => {
   test('estimateMaxCanvasSize should return a function', () => {
     const result = estimateMaxCanvasSize();
-    expect(typeof result).toBe('object');
+    assert.equal(typeof result, 'object');
   });
 
   test('estimateMaxImageSize should be an async function', async () => {
-    // Mock canvas-size to avoid environment issues
-    jest.doMock('canvas-size', () => ({
-      maxArea: () => Promise.resolve({ height: 8192, width: 8192 }),
-    }));
-
     // This test would need proper mocking of canvas-size in a real test environment
-    expect(estimateMaxImageSize).toBeInstanceOf(Function);
+    assert.ok(estimateMaxImageSize instanceof Function);
   });
 });
 
 // Tests for convertPngToKml
 describe('convertPngToKml', () => {
   test('should reject non-Blob input', async () => {
-    await expect(convertPngToKml('not a blob', {})).rejects.toThrow('Input must be a Blob');
+    await assert.rejects(convertPngToKml('not a blob', {}), /Input must be a Blob/);
   });
 
   test('should reject non-WGS84 CRS', async () => {
     const blob = new Blob(['fake png data'], { type: 'image/png' });
     const options = { crs: 'EPSG:3857', extent: [0, 0, 1, 1] };
-    await expect(convertPngToKml(blob, options)).rejects.toThrow('KML requires WGS84 coordinates');
+    await assert.rejects(convertPngToKml(blob, options), /KML requires WGS84 coordinates/);
   });
 
   test('should create KML with valid inputs', async () => {
@@ -471,8 +478,8 @@ describe('convertPngToKml', () => {
     };
 
     const result = await convertPngToKml(blob, options);
-    expect(result).toBeInstanceOf(Blob);
-    expect(result.type).toBe('application/vnd.google-earth.kml+xml');
+    assert.ok(result instanceof Blob);
+    assert.equal(result.type, 'application/vnd.google-earth.kml+xml');
   });
 });
 
@@ -480,21 +487,14 @@ describe('convertPngToKml', () => {
 describe('complex async functions (mocked)', () => {
   beforeEach(() => {
     // Reset all mocks before each test
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   describe('georeference', () => {
     test('should handle KML output format', async () => {
-      // Mock convertPngToKml to avoid complex dependencies
-      const mockKmlBlob = new Blob(['<kml></kml>'], { type: 'application/vnd.google-earth.kml+xml' });
-      jest.doMock('./util', () => ({
-        ...jest.requireActual('./util'),
-        convertPngToKml: jest.fn().mockResolvedValue(mockKmlBlob),
-      }));
-
       // This would need proper mocking of GDAL in a real test environment
       // For now, we're just testing that the function exists and is async
-      expect(georeference).toBeInstanceOf(Function);
+      assert.ok(georeference instanceof Function);
     });
   });
 
@@ -511,12 +511,12 @@ describe('complex async functions (mocked)', () => {
         abortSignal: abortController.signal,
       };
 
-      await expect(snapshot(options)).rejects.toThrow(DOMException);
+      await assert.rejects(snapshot(options), DOMException);
     });
 
     test('should be an async function', () => {
-      expect(snapshot).toBeInstanceOf(Function);
-      expect(snapshot.constructor.name).toBe('AsyncFunction');
+      assert.ok(snapshot instanceof Function);
+      assert.equal(snapshot.constructor.name, 'AsyncFunction');
     });
   });
 });

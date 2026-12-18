@@ -1,40 +1,56 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertContainsEqual, match } from '#test/assert';
+import { clearAllMocks, esModule, mockImplementationOnce, rejects, resolves } from '#test/mock';
 import { render, act } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import UpdateCollections from './updateCollections';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
-jest.mock('../../../modules/date/selectors', () => ({
-  getSelectedDate: jest.fn((state) => state.date.selected),
-}));
-
-jest.mock('../../../modules/layers/actions', () => ({
-  updateCollection: jest.fn((collection) => ({ type: 'UPDATE_COLLECTION', collection })),
-}));
-
-jest.mock('../kiosk/tile-measurement/utils/date-util', () => ({
-  formatDailyDate: jest.fn(() => '2024-06-15'),
-  formatSubdailyDate: jest.fn(() => '2024-06-15T12:00:00Z'),
-}));
-
-jest.mock('../../../util/util', () => ({
-  __esModule: true,
-  default: {
-    toISOStringSeconds: jest.fn(() => '2024-06-15T12:00:59Z'),
-    roundTimeOneMinute: jest.fn((d) => d),
+mock.module('../../../modules/date/selectors', {
+  cache: true,
+  exports: {
+    getSelectedDate: mock.fn((state) => state.date.selected),
   },
-}));
+});
+mock.module('../../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    updateCollection: mock.fn((collection) => ({ type: 'UPDATE_COLLECTION', collection })),
+  },
+});
+mock.module('../kiosk/tile-measurement/utils/date-util', {
+  cache: true,
+  exports: {
+    formatDailyDate: mock.fn(() => '2024-06-15'),
+    formatSubdailyDate: mock.fn(() => '2024-06-15T12:00:00Z'),
+  },
+});
+mock.module('../../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      toISOStringSeconds: mock.fn(() => '2024-06-15T12:00:59Z'),
+      roundTimeOneMinute: mock.fn((d) => d),
+    },
+  }),
+});
 
-import { formatDailyDate, formatSubdailyDate } from '../kiosk/tile-measurement/utils/date-util';
-import util from '../../../util/util';
+const { default: UpdateCollections } = require('./updateCollections');
+const {
+  formatDailyDate,
+  formatSubdailyDate,
+} = require('../kiosk/tile-measurement/utils/date-util');
+const { default: util } = require('../../../util/util');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const mockStore = configureMockStore();
 
 const mockSelectedDate = new Date('2024-06-15T12:00:00Z');
-mockSelectedDate.setSeconds = jest.fn();
+
+mockSelectedDate.setSeconds = mock.fn();
 
 const mockLayerDef = {
   id: 'MODIS_Terra_CorrectedReflectance_TrueColor',
@@ -82,7 +98,7 @@ const mockSubdailyLayerDef = {
 };
 
 function buildMockHeaders(actualId = 'MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT') {
-  return { get: jest.fn((key) => (key === 'layer-identifier-actual' ? actualId : null)) };
+  return { get: mock.fn((key) => (key === 'layer-identifier-actual' ? actualId : null)) };
 }
 
 function buildFetchResponse(actualId = 'MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT') {
@@ -109,8 +125,8 @@ function buildSources() {
 
 function buildMapWithLayers(layerArray = []) {
   return {
-    getLayers: jest.fn(() => ({ getArray: jest.fn(() => layerArray) })),
-    getAllLayers: jest.fn(() => layerArray),
+    getLayers: mock.fn(() => ({ getArray: mock.fn(() => layerArray) })),
+    getAllLayers: mock.fn(() => layerArray),
   };
 }
 
@@ -143,12 +159,12 @@ function renderComponent(store) {
 
 describe('UpdateCollections', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    global.fetch = jest.fn().mockResolvedValue(buildFetchResponse());
-    formatDailyDate.mockReturnValue('2024-06-15');
-    formatSubdailyDate.mockReturnValue('2024-06-15T12:00:00Z');
-    util.toISOStringSeconds.mockReturnValue('2024-06-15T12:00:59Z');
-    util.roundTimeOneMinute.mockImplementation((d) => d);
+    clearAllMocks();
+    global.fetch = mock.fn(resolves(buildFetchResponse()));
+    formatDailyDate.mock.mockImplementation(() => '2024-06-15');
+    formatSubdailyDate.mock.mockImplementation(() => '2024-06-15T12:00:00Z');
+    util.toISOStringSeconds.mock.mockImplementation(() => '2024-06-15T12:00:59Z');
+    util.roundTimeOneMinute.mock.mockImplementation((d) => d);
   });
 
   afterEach(() => {
@@ -160,7 +176,7 @@ describe('UpdateCollections', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderComponent();
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -177,7 +193,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).not.toHaveBeenCalled();
+      assert.equal(global.fetch.mock.callCount(), 0);
     });
   });
 
@@ -187,7 +203,7 @@ describe('UpdateCollections', () => {
     it('includes a visible wmts layer not yet in collections', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
 
     it('excludes Reference layergroup layers', async () => {
@@ -201,7 +217,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).not.toHaveBeenCalled();
+      assert.equal(global.fetch.mock.callCount(), 0);
     });
 
     it('excludes layers with type other than wmts or granule', async () => {
@@ -215,7 +231,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).not.toHaveBeenCalled();
+      assert.equal(global.fetch.mock.callCount(), 0);
     });
 
     it('excludes invisible layers', async () => {
@@ -229,7 +245,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).not.toHaveBeenCalled();
+      assert.equal(global.fetch.mock.callCount(), 0);
     });
 
     it('includes a layer in collections but with a different date', async () => {
@@ -246,7 +262,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
 
     it('includes a layer in collections but with a different projection', async () => {
@@ -263,7 +279,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
 
     it('uses subdailyDate for subdaily period layers', async () => {
@@ -276,7 +292,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
 
     it('includes a granule layer not in collections', async () => {
@@ -289,7 +305,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
@@ -299,10 +315,7 @@ describe('UpdateCollections', () => {
     it('replaces the subdomain template with "-a"', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('gibs-a.earthdata.nasa.gov'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('gibs-a.earthdata.nasa.gov'), match.anything());
     });
 
     it('does not alter URLs without a subdomain template', async () => {
@@ -315,10 +328,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('gibs.earthdata.nasa.gov'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('gibs.earthdata.nasa.gov'), match.anything());
     });
   });
 
@@ -328,49 +338,37 @@ describe('UpdateCollections', () => {
     it('calls fetch with method HEAD', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ method: 'HEAD' }),
-      );
+      assertCalledWith(global.fetch, match.any(String), match.objectContaining({ method: 'HEAD' }));
     });
 
     it('includes layer id in the fetch URL', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('MODIS_Terra_CorrectedReflectance_TrueColor'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('MODIS_Terra_CorrectedReflectance_TrueColor'), match.anything());
     });
 
     it('includes matrixSet in the fetch URL', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('250m'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('250m'), match.anything());
     });
 
     it('includes TIME parameter in the fetch URL when no baseUrl', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('TIME='),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('TIME='), match.anything());
     });
 
     it('calls util.toISOStringSeconds and util.roundTimeOneMinute', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(util.roundTimeOneMinute).toHaveBeenCalledWith(mockSelectedDate);
-      expect(util.toISOStringSeconds).toHaveBeenCalled();
+      assertCalledWith(util.roundTimeOneMinute, mockSelectedDate);
+      assert.ok(util.toISOStringSeconds.mock.callCount() > 0);
     });
 
     it('sets seconds to 59 for subdaily layers', async () => {
       const subdailyDate = new Date('2024-06-15T12:00:00Z');
-      subdailyDate.setSeconds = jest.fn();
+      subdailyDate.setSeconds = mock.fn();
       const store = buildStore({
         date: { selected: subdailyDate },
         layers: {
@@ -381,16 +379,13 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(subdailyDate.setSeconds).toHaveBeenCalledWith(59);
+      assertCalledWith(subdailyDate.setSeconds, 59);
     });
 
     it('uses projConfig.layer as layerId when available', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('layer=MODIS_Terra_CorrectedReflectance_TrueColor'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('layer=MODIS_Terra_CorrectedReflectance_TrueColor'), match.anything());
     });
 
     it('falls back to def.id when projConfig.layer and projConfig.id are absent', async () => {
@@ -409,17 +404,14 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('layer=MODIS_Terra_CorrectedReflectance_TrueColor'),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('layer=MODIS_Terra_CorrectedReflectance_TrueColor'), match.anything());
     });
 
     it('passes an AbortSignal to fetch', async () => {
       renderComponent(buildStore());
       await act(async () => {});
-      const fetchOptions = global.fetch.mock.calls[0][1];
-      expect(fetchOptions.signal).toBeDefined();
+      const fetchOptions = global.fetch.mock.calls[0].arguments[1];
+      assert.notEqual(fetchOptions.signal, undefined);
     });
 
     it('does NOT fetch Reference layergroup layers', async () => {
@@ -433,7 +425,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).not.toHaveBeenCalled();
+      assert.equal(global.fetch.mock.callCount(), 0);
     });
   });
 
@@ -441,58 +433,44 @@ describe('UpdateCollections', () => {
 
   describe('getHeaders: response parsing', () => {
     it('dispatches UPDATE_COLLECTION with NRT type collection', async () => {
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT'),
-      );
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'UPDATE_COLLECTION' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'UPDATE_COLLECTION' }));
     });
 
     it('dispatches UPDATE_COLLECTION with STD type collection', async () => {
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_STD'),
-      );
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_STD')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
-      expect(store.getActions()).toContainEqual(
-        expect.objectContaining({ type: 'UPDATE_COLLECTION' }),
-      );
+      assertContainsEqual(store.getActions(), match.objectContaining({ type: 'UPDATE_COLLECTION' }));
     });
 
     it('dispatches UPDATE_COLLECTION with correct id, type, version and projection', async () => {
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT'),
-      );
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       const [collection] = action.collection;
-      expect(collection.id).toBe('MODIS_Terra_CorrectedReflectance_TrueColor');
-      expect(collection.type).toBe('NRT');
-      expect(collection.version).toBe('v6');
-      expect(collection.projection).toBe('geographic');
+      assert.equal(collection.id, 'MODIS_Terra_CorrectedReflectance_TrueColor');
+      assert.equal(collection.type, 'NRT');
+      assert.equal(collection.version, 'v6');
+      assert.equal(collection.projection, 'geographic');
     });
 
     it('dispatches UPDATE_COLLECTION with a daily formatted date', async () => {
-      formatDailyDate.mockReturnValue('2024-06-15');
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT'),
-      );
+      formatDailyDate.mock.mockImplementation(() => '2024-06-15');
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       const [collection] = action.collection;
-      expect(collection.date).toBe('2024-06-15');
+      assert.equal(collection.date, '2024-06-15');
     });
 
     it('dispatches UPDATE_COLLECTION with a subdaily formatted date for subdaily layers', async () => {
-      formatSubdailyDate.mockReturnValue('2024-06-15T12:00:00Z');
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('GOES-East_ABI_GeoColor_v1_NRT'),
-      );
+      formatSubdailyDate.mock.mockImplementation(() => '2024-06-15T12:00:00Z');
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('GOES-East_ABI_GeoColor_v1_NRT')));
       const store = buildStore({
         layers: {
           collections: {},
@@ -505,39 +483,37 @@ describe('UpdateCollections', () => {
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       if (action) {
         const [collection] = action.collection;
-        expect(collection.date).toBe('2024-06-15T12:00:00Z');
+        assert.equal(collection.date, '2024-06-15T12:00:00Z');
       }
     });
 
     it('does NOT dispatch UPDATE_COLLECTION when layer-identifier-actual header is missing', async () => {
-      global.fetch.mockResolvedValue({ headers: { get: jest.fn(() => null) } });
+      global.fetch.mock.mockImplementation(resolves({ headers: { get: mock.fn(() => null) } }));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       if (action) {
-        expect(action.collection).toHaveLength(0);
+        assert.equal(action.collection.length, 0);
       }
     });
 
     it('does NOT dispatch UPDATE_COLLECTION with invalid imagery type', async () => {
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_INVALID'),
-      );
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_INVALID')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       if (action) {
-        expect(action.collection).toHaveLength(0);
+        assert.equal(action.collection.length, 0);
       }
     });
 
     it('does NOT dispatch UPDATE_COLLECTION when fetch rejects', async () => {
-      global.fetch.mockRejectedValue(new Error('network error'));
+      global.fetch.mock.mockImplementation(rejects(new Error('network error')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       if (action) {
-        expect(action.collection).toHaveLength(0);
+        assert.equal(action.collection.length, 0);
       }
     });
   });
@@ -548,18 +524,18 @@ describe('UpdateCollections', () => {
     it('calls fetch with a baseUrl from granule layer URLs', async () => {
       const mockGranuleUrl = 'https://mock-granule-url.com?time=2024-06-15';
       const mockGranuleSource = {
-        getUrls: jest.fn(() => [mockGranuleUrl]),
+        getUrls: mock.fn(() => [mockGranuleUrl]),
       };
       const mockSubLayer = {
-        getSource: jest.fn(() => mockGranuleSource),
+        getSource: mock.fn(() => mockGranuleSource),
       };
       const mockGranuleGroup = {
         wv: { id: 'VIIRS_SNPP_Granule_Layer' },
-        getLayersArray: jest.fn(() => [mockSubLayer]),
+        getLayersArray: mock.fn(() => [mockSubLayer]),
       };
       const mockMap = buildMapWithLayers([mockGranuleGroup]);
-      mockMap.getLayers = jest.fn(() => ({
-        getArray: jest.fn(() => [mockGranuleGroup]),
+      mockMap.getLayers = mock.fn(() => ({
+        getArray: mock.fn(() => [mockGranuleGroup]),
       }));
       const store = buildStore({
         map: { ui: { selected: mockMap } },
@@ -571,10 +547,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining(mockGranuleUrl),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining(mockGranuleUrl), match.anything());
     });
 
     it('falls back to requestSelectedDateHeaders when layerGroup not found on map', async () => {
@@ -589,10 +562,7 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('TIME='),
-        expect.anything(),
-      );
+      assertCalledWith(global.fetch, match.stringContaining('TIME='), match.anything());
     });
 
     it('falls back to requestSelectedDateHeaders when map is null', async () => {
@@ -606,19 +576,19 @@ describe('UpdateCollections', () => {
       });
       renderComponent(store);
       await act(async () => {});
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
 
     it('skips granule sub-layers with no URLs', async () => {
-      const mockGranuleSource = { getUrls: jest.fn(() => []) };
-      const mockSubLayer = { getSource: jest.fn(() => mockGranuleSource) };
+      const mockGranuleSource = { getUrls: mock.fn(() => []) };
+      const mockSubLayer = { getSource: mock.fn(() => mockGranuleSource) };
       const mockGranuleGroup = {
         wv: { id: 'VIIRS_SNPP_Granule_Layer' },
-        getLayersArray: jest.fn(() => [mockSubLayer]),
+        getLayersArray: mock.fn(() => [mockSubLayer]),
       };
       const mockMap = buildMapWithLayers([mockGranuleGroup]);
-      mockMap.getLayers = jest.fn(() => ({
-        getArray: jest.fn(() => [mockGranuleGroup]),
+      mockMap.getLayers = mock.fn(() => ({
+        getArray: mock.fn(() => [mockGranuleGroup]),
       }));
       const store = buildStore({
         map: { ui: { selected: mockMap } },
@@ -633,7 +603,7 @@ describe('UpdateCollections', () => {
       // Promise.any with empty array rejects — collection should be empty
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
       if (action) {
-        expect(action.collection).toHaveLength(0);
+        assert.equal(action.collection.length, 0);
       }
     });
   });
@@ -655,7 +625,7 @@ describe('UpdateCollections', () => {
       }));
 
       await act(async () => {});
-      global.fetch.mockClear();
+      global.fetch.mock.resetCalls();
 
       const newStore = buildStore({
         proj: { id: 'arctic' },
@@ -686,7 +656,7 @@ describe('UpdateCollections', () => {
         );
       });
 
-      expect(global.fetch).toHaveBeenCalled();
+      assert.ok(global.fetch.mock.callCount() > 0);
     });
   });
 
@@ -694,21 +664,19 @@ describe('UpdateCollections', () => {
 
   describe('updateCollection dispatch', () => {
     it('dispatches UPDATE_COLLECTION once per render cycle', async () => {
-      global.fetch.mockResolvedValue(
-        buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT'),
-      );
+      global.fetch.mock.mockImplementation(resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT')));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const updateActions = store.getActions().filter((a) => a.type === 'UPDATE_COLLECTION');
-      expect(updateActions.length).toBeGreaterThanOrEqual(1);
+      assert.ok(updateActions.length >= 1);
     });
 
     it('dispatches UPDATE_COLLECTION with empty array when no valid collections found', async () => {
-      global.fetch.mockResolvedValue({ headers: { get: jest.fn(() => null) } });
+      global.fetch.mock.mockImplementation(resolves({ headers: { get: mock.fn(() => null) } }));
       const { store } = renderComponent(buildStore());
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
-      expect(action.collection).toEqual([]);
+      assert.deepEqual(action.collection, []);
     });
 
     it('dispatches UPDATE_COLLECTION with multiple collections when multiple layers succeed', async () => {
@@ -717,9 +685,8 @@ describe('UpdateCollections', () => {
         id: 'MODIS_Aqua_CorrectedReflectance_TrueColor',
         projections: { geographic: { matrixSet: '250m', layer: 'MODIS_Aqua_CorrectedReflectance_TrueColor' } },
       };
-      global.fetch
-        .mockResolvedValueOnce(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT'))
-        .mockResolvedValueOnce(buildFetchResponse('MODIS_Aqua_CorrectedReflectance_TrueColor_v6_STD'));
+      mockImplementationOnce(global.fetch, resolves(buildFetchResponse('MODIS_Terra_CorrectedReflectance_TrueColor_v6_NRT')));
+      mockImplementationOnce(global.fetch, resolves(buildFetchResponse('MODIS_Aqua_CorrectedReflectance_TrueColor_v6_STD')));
       const store = buildStore({
         layers: {
           collections: {},
@@ -733,7 +700,7 @@ describe('UpdateCollections', () => {
       renderComponent(store);
       await act(async () => {});
       const action = store.getActions().find((a) => a.type === 'UPDATE_COLLECTION');
-      expect(action.collection).toHaveLength(2);
+      assert.equal(action.collection.length, 2);
     });
   });
 });

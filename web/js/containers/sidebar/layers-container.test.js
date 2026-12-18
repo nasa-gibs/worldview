@@ -1,179 +1,216 @@
 /* eslint-disable no-underscore-dangle */
 /* eslint-disable react/jsx-props-no-spreading */
 /* eslint-disable react/prop-types */
+import { describe, it, before, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasAttribute, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, mockImplementationOnce, returns } from '#test/mock';
 import { render, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 
 // ─── Mock DnD ────────────────────────────────────────────────────────────────
 
 let mockUseSortableReturn = {
   attributes: {},
   listeners: {},
-  setNodeRef: jest.fn(),
-  setActivatorNodeRef: jest.fn(),
+  setNodeRef: mock.fn(),
+  setActivatorNodeRef: mock.fn(),
   transform: null,
   transition: undefined,
   isDragging: false,
 };
 
-jest.mock('@dnd-kit/core', () => {
-  const React = require('react');
-  return {
-    DndContext: ({ children, onDragEnd }) => {
-      global.__capturedOnDragEnd = onDragEnd;
-      return React.createElement('div', { 'data-testid': 'dnd-context' }, children);
-    },
-    closestCenter: {},
-  };
+mock.module('@dnd-kit/core', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const React = require('react');
+      return {
+        DndContext: ({ children, onDragEnd }) => {
+          global.__capturedOnDragEnd = onDragEnd;
+          return React.createElement('div', { 'data-testid': 'dnd-context' }, children);
+        },
+        closestCenter: {},
+      };
+    })(),
+  },
 });
-
-jest.mock('@dnd-kit/sortable', () => {
-  const React = require('react');
-  return {
-    SortableContext: ({ children }) => React.createElement('div', { 'data-testid': 'sortable-context' }, children),
-    verticalListSortingStrategy: {},
-    arrayMove: jest.fn((arr, from, to) => {
-      const result = [...arr];
-      const [item] = result.splice(from, 1);
-      result.splice(to, 0, item);
-      return result;
-    }),
-    useSortable: jest.fn(() => mockUseSortableReturn),
-  };
+mock.module('@dnd-kit/sortable', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const React = require('react');
+      return {
+        SortableContext: ({ children }) => React.createElement('div', { 'data-testid': 'sortable-context' }, children),
+        verticalListSortingStrategy: {},
+        arrayMove: mock.fn((arr, from, to) => {
+          const result = [...arr];
+          const [item] = result.splice(from, 1);
+          result.splice(to, 0, item);
+          return result;
+        }),
+        useSortable: mock.fn(() => mockUseSortableReturn),
+      };
+    })(),
+  },
 });
-
-// ─── Mock react-redux ─────────────────────────────────────────────────────────
-
-jest.mock('react-redux', () => {
-  const actual = jest.requireActual('react-redux');
-  const capture = {};
-  const mockConnect = (msp, mdp) => {
-    capture.msp = msp;
-    capture.mdp = mdp;
-    return (Component) => Component;
-  };
-  mockConnect.connectCapture = capture;
-  return { ...actual, connect: mockConnect };
-});
-
 // ─── Mock LayerList ───────────────────────────────────────────────────────────
 
-jest.mock('./layer-list', () => function MockLayerList({
-  title, groupId, collapsed, compareState, layerSplit, layers, dragHandleProps, toggleCollapse,
-}) {
-  const React = require('react');
-  return React.createElement('div', {
-    'data-testid': `layer-list-${groupId}`,
-    'data-title': title,
-    'data-collapsed': String(collapsed),
-    'data-compare-state': compareState,
-    'data-layer-split': String(layerSplit),
-    'data-layers-count': layers ? String(layers.length) : '0',
-    onClick: toggleCollapse,
-  });
+mock.module('./layer-list', {
+  cache: true,
+  exports: {
+    default: function MockLayerList({
+      title, groupId, collapsed, compareState, layerSplit, layers, dragHandleProps, toggleCollapse,
+    }) {
+      const React = require('react');
+      return React.createElement('div', {
+        'data-testid': `layer-list-${groupId}`,
+        'data-title': title,
+        'data-collapsed': String(collapsed),
+        'data-compare-state': compareState,
+        'data-layer-split': String(layerSplit),
+        'data-layers-count': layers ? String(layers.length) : '0',
+        onClick: toggleCollapse,
+      });
+    },
+  },
 });
-
 // ─── Mock util ────────────────────────────────────────────────────────────────
 
-jest.mock('../../util/util', () => ({
-  cleanId: jest.fn((id) => id.replace(/\s+/g, '-').toLowerCase()),
-}));
-
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    cleanId: mock.fn((id) => id.replace(/\s+/g, '-').toLowerCase()),
+  },
+});
 // ─── Mock selectors ───────────────────────────────────────────────────────────
 
-jest.mock('../../modules/layers/selectors', () => ({
-  getAllActiveOverlaysBaselayers: jest.fn(() => ({
-    baselayers: [{ id: 'base1', visible: true }],
-    overlays: [
-      { id: 'overlay1', visible: true, layergroup: 'Overlays' },
-      { id: 'overlay2', visible: false, layergroup: 'Reference' },
-    ],
-  })),
-  getActiveOverlayGroups: jest.fn(() => [
-    { groupName: 'Group A', layers: ['overlay1'], collapsed: false },
-    { groupName: 'Group B', layers: ['overlay2'], collapsed: true },
-  ]),
-  getActiveLayersMap: jest.fn(() => ({
-    overlay1: { id: 'overlay1', visible: true, layergroup: 'Overlays' },
-    overlay2: { id: 'overlay2', visible: false, layergroup: 'Reference' },
-    base1: { id: 'base1', visible: true },
-  })),
-  getFilteredOverlayGroups: jest.fn((groups, overlays) => {
-    return groups.filter((g) => g.layers.some((id) => overlays.find((o) => o.id === id)));
-  }),
-}));
-
+mock.module('../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getAllActiveOverlaysBaselayers: mock.fn(() => ({
+      baselayers: [{ id: 'base1', visible: true }],
+      overlays: [
+        { id: 'overlay1', visible: true, layergroup: 'Overlays' },
+        { id: 'overlay2', visible: false, layergroup: 'Reference' },
+      ],
+    })),
+    getActiveOverlayGroups: mock.fn(() => [
+      { groupName: 'Group A', layers: ['overlay1'], collapsed: false },
+      { groupName: 'Group B', layers: ['overlay2'], collapsed: true },
+    ]),
+    getActiveLayersMap: mock.fn(() => ({
+      overlay1: { id: 'overlay1', visible: true, layergroup: 'Overlays' },
+      overlay2: { id: 'overlay2', visible: false, layergroup: 'Reference' },
+      base1: { id: 'base1', visible: true },
+    })),
+    getFilteredOverlayGroups: mock.fn((groups, overlays) => {
+      return groups.filter((g) => g.layers.some((id) => overlays.find((o) => o.id === id)));
+    }),
+  },
+});
 // ─── Mock actions ─────────────────────────────────────────────────────────────
 
-jest.mock('../../modules/layers/actions', () => ({
-  reorderOverlayGroups: jest.fn(() => ({ type: 'REORDER_OVERLAY_GROUPS' })),
-  toggleGroupCollapsed: jest.fn(() => ({ type: 'TOGGLE_GROUP_COLLAPSED' })),
-}));
-
-jest.mock('../../modules/modal/actions', () => ({
-  openCustomContent: jest.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
-}));
-
-jest.mock('../../modules/animation/actions', () => ({
-  stop: jest.fn(() => ({ type: 'STOP_ANIMATION' })),
-}));
-
+mock.module('../../modules/layers/actions', {
+  cache: true,
+  exports: {
+    reorderOverlayGroups: mock.fn(() => ({ type: 'REORDER_OVERLAY_GROUPS' })),
+    toggleGroupCollapsed: mock.fn(() => ({ type: 'TOGGLE_GROUP_COLLAPSED' })),
+  },
+});
+mock.module('../../modules/modal/actions', {
+  cache: true,
+  exports: {
+    openCustomContent: mock.fn(() => ({ type: 'OPEN_CUSTOM_CONTENT' })),
+  },
+});
+mock.module('../../modules/animation/actions', {
+  cache: true,
+  exports: {
+    stop: mock.fn(() => ({ type: 'STOP_ANIMATION' })),
+  },
+});
 // ─── Mock react-device-detect ─────────────────────────────────────────────────
 
-jest.mock('react-device-detect', () => ({
-  isMobileOnly: false,
-  isTablet: false,
-}));
-
+mock.module('react-device-detect', {
+  cache: true,
+  exports: {
+    isMobileOnly: false,
+    isTablet: false,
+  },
+});
 // ─── Mock SearchUiProvider ────────────────────────────────────────────────────
 
-jest.mock('../../components/layer/product-picker/search-ui-provider', () => function MockSearchUiProvider() {
-  const React = require('react');
-  return React.createElement('div', { 'data-testid': 'search-ui-provider' });
+mock.module('../../components/layer/product-picker/search-ui-provider', {
+  cache: true,
+  exports: {
+    default: function MockSearchUiProvider() {
+      const React = require('react');
+      return React.createElement('div', { 'data-testid': 'search-ui-provider' });
+    },
+  },
+});
+// ─── Mock react-redux ─────────────────────────────────────────────────────────
+
+mock.module('react-redux', {
+  cache: true,
+  exports: {
+    default: (() => {
+      const actual = require('react-redux');
+      const capture = {};
+      const mockConnect = (msp, mdp) => {
+        capture.msp = msp;
+        capture.mdp = mdp;
+        return (Component) => Component;
+      };
+      mockConnect.connectCapture = capture;
+      return { ...actual, connect: mockConnect };
+    })(),
+  },
 });
 
 // ─── Imports after mocks ──────────────────────────────────────────────────────
-
-import LayersContainer from './layers-container';
-import { arrayMove } from '@dnd-kit/sortable';
-import {
+const { default: LayersContainer } = require('./layers-container');
+const { arrayMove } = require('@dnd-kit/sortable');
+const {
   getAllActiveOverlaysBaselayers,
   getActiveOverlayGroups,
   getActiveLayersMap,
   getFilteredOverlayGroups,
-} from '../../modules/layers/selectors';
-import {
-  reorderOverlayGroups as reorderOverlayGroupsAction,
-  toggleGroupCollapsed as toggleGroupCollapsedAction,
-} from '../../modules/layers/actions';
-import { openCustomContent } from '../../modules/modal/actions';
-import { stop as stopAnimationAction } from '../../modules/animation/actions';
+} = require('../../modules/layers/selectors');
+const {
+  reorderOverlayGroups: reorderOverlayGroupsAction,
+  toggleGroupCollapsed: toggleGroupCollapsedAction,
+} = require('../../modules/layers/actions');
+const { openCustomContent } = require('../../modules/modal/actions');
+const { stop: stopAnimationAction } = require('../../modules/animation/actions');
 
 // ─── Shared captured connect ──────────────────────────────────────────────────
 
 let capturedMapStateToProps;
+
 let capturedMapDispatchToProps;
 
-beforeAll(() => {
-  const { connect } = jest.requireMock('react-redux');
+before(() => {
+  const { connect } = require('react-redux');
   capturedMapStateToProps = connect.connectCapture.msp;
   capturedMapDispatchToProps = connect.connectCapture.mdp;
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  clearAllMocks();
   delete global.__capturedOnDragEnd;
   mockUseSortableReturn = {
     attributes: {},
     listeners: {},
-    setNodeRef: jest.fn(),
-    setActivatorNodeRef: jest.fn(),
+    setNodeRef: mock.fn(),
+    setActivatorNodeRef: mock.fn(),
     transform: null,
     transition: undefined,
     isDragging: false,
   };
-  const { useSortable } = jest.requireMock('@dnd-kit/sortable');
-  useSortable.mockImplementation(() => mockUseSortableReturn);
+  const { useSortable } = require('@dnd-kit/sortable');
+  useSortable.mock.mockImplementation(() => mockUseSortableReturn);
 });
 
 // ─── Shared fixtures ──────────────────────────────────────────────────────────
@@ -209,8 +246,8 @@ const defaultProps = {
   isEmbedModeActive: false,
   overlayGroups: defaultOverlayGroups,
   overlays: defaultOverlays,
-  reorderOverlayGroups: jest.fn(),
-  toggleCollapse: jest.fn(),
+  reorderOverlayGroups: mock.fn(),
+  toggleCollapse: mock.fn(),
 };
 
 const renderComponent = (propOverrides = {}) => render(
@@ -222,12 +259,12 @@ const renderComponent = (propOverrides = {}) => render(
 describe('LayersContainer active/inactive', () => {
   it('renders nothing when isActive is false', () => {
     const { container } = renderComponent({ isActive: false });
-    expect(container.firstChild).toBeNull();
+    assert.equal(container.firstChild, null);
   });
 
   it('renders scroll container when isActive is true', () => {
     const { container } = renderComponent();
-    expect(container.querySelector('#layers-scroll-container')).toBeInTheDocument();
+    assertInDocument(container.querySelector('#layers-scroll-container'));
   });
 });
 
@@ -237,21 +274,21 @@ describe('LayersContainer scroll container styles', () => {
   it('sets minHeight to 100px and maxHeight to height+px in normal mode', () => {
     const { container } = renderComponent({ height: 350 });
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.minHeight).toBe('100px');
-    expect(el.style.maxHeight).toBe('350px');
+    assert.equal(el.style.minHeight, '100px');
+    assert.equal(el.style.maxHeight, '350px');
   });
 
   it('sets minHeight to 25px and maxHeight to 55vh in embed mode', () => {
     const { container } = renderComponent({ isEmbedModeActive: true });
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.minHeight).toBe('25px');
-    expect(el.style.maxHeight).toBe('55vh');
+    assert.equal(el.style.minHeight, '25px');
+    assert.equal(el.style.maxHeight, '55vh');
   });
 
   it('always sets overflowY to auto', () => {
     const { container } = renderComponent();
     const el = container.querySelector('#layers-scroll-container');
-    expect(el.style.overflowY).toBe('auto');
+    assert.equal(el.style.overflowY, 'auto');
   });
 });
 
@@ -260,29 +297,29 @@ describe('LayersContainer scroll container styles', () => {
 describe('LayersContainer overlay rendering', () => {
   it('renders overlays LayerList when groupOverlays is false', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
-    expect(getByTestId('layer-list-overlays')).toBeInTheDocument();
+    assertInDocument(getByTestId('layer-list-overlays'));
   });
 
   it('renders DndContext when groupOverlays is true', () => {
     const { getByTestId } = renderComponent({ groupOverlays: true });
-    expect(getByTestId('dnd-context')).toBeInTheDocument();
+    assertInDocument(getByTestId('dnd-context'));
   });
 
   it('renders SortableContext with group names when groupOverlays is true', () => {
     const { getByTestId } = renderComponent({ groupOverlays: true });
-    expect(getByTestId('sortable-context')).toBeInTheDocument();
+    assertInDocument(getByTestId('sortable-context'));
   });
 
   it('renders a SortableOverlayGroup for each overlayGroup', () => {
     const { getAllByTestId } = renderComponent({ groupOverlays: true });
     // SortableOverlayGroup renders LayerList for each group
     const lists = getAllByTestId(/^layer-list-Group/);
-    expect(lists).toHaveLength(2);
+    assert.equal(lists.length, 2);
   });
 
   it('does not render DndContext when groupOverlays is false', () => {
     const { queryByTestId } = renderComponent({ groupOverlays: false });
-    expect(queryByTestId('dnd-context')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('dnd-context'));
   });
 
   it('hides overlays LayerList in embed mode when overlays is empty', () => {
@@ -291,7 +328,7 @@ describe('LayersContainer overlay rendering', () => {
       overlays: [],
       groupOverlays: false,
     });
-    expect(queryByTestId('layer-list-overlays')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('layer-list-overlays'));
   });
 
   it('shows overlays LayerList in embed mode when overlays is non-empty', () => {
@@ -300,12 +337,12 @@ describe('LayersContainer overlay rendering', () => {
       overlays: defaultOverlays,
       groupOverlays: false,
     });
-    expect(getByTestId('layer-list-overlays')).toBeInTheDocument();
+    assertInDocument(getByTestId('layer-list-overlays'));
   });
 
   it('passes overlays.length as layerSplit to the overlays LayerList', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
-    expect(getByTestId('layer-list-overlays')).toHaveAttribute('data-layer-split', String(defaultOverlays.length));
+    assertHasAttribute(getByTestId('layer-list-overlays'), 'data-layer-split', String(defaultOverlays.length));
   });
 });
 
@@ -314,7 +351,7 @@ describe('LayersContainer overlay rendering', () => {
 describe('LayersContainer baselayer rendering', () => {
   it('renders baselayers LayerList', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layer-list-baselayers')).toBeInTheDocument();
+    assertInDocument(getByTestId('layer-list-baselayers'));
   });
 
   it('hides baselayers in embed mode when baselayers is empty', () => {
@@ -322,7 +359,7 @@ describe('LayersContainer baselayer rendering', () => {
       isEmbedModeActive: true,
       baselayers: [],
     });
-    expect(queryByTestId('layer-list-baselayers')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('layer-list-baselayers'));
   });
 
   it('shows baselayers in embed mode when baselayers is non-empty', () => {
@@ -330,17 +367,17 @@ describe('LayersContainer baselayer rendering', () => {
       isEmbedModeActive: true,
       baselayers: defaultBaselayers,
     });
-    expect(getByTestId('layer-list-baselayers')).toBeInTheDocument();
+    assertInDocument(getByTestId('layer-list-baselayers'));
   });
 
   it('passes overlays.length as layerSplit to baselayers LayerList', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layer-list-baselayers')).toHaveAttribute('data-layer-split', String(defaultOverlays.length));
+    assertHasAttribute(getByTestId('layer-list-baselayers'), 'data-layer-split', String(defaultOverlays.length));
   });
 
   it('passes compareState to baselayers LayerList', () => {
     const { getByTestId } = renderComponent({ compareState: 'activeB' });
-    expect(getByTestId('layer-list-baselayers')).toHaveAttribute('data-compare-state', 'activeB');
+    assertHasAttribute(getByTestId('layer-list-baselayers'), 'data-compare-state', 'activeB');
   });
 });
 
@@ -349,31 +386,31 @@ describe('LayersContainer baselayer rendering', () => {
 describe('LayersContainer collapse toggles', () => {
   it('overlaysCollapsed starts false', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
-    expect(getByTestId('layer-list-overlays')).toHaveAttribute('data-collapsed', 'false');
+    assertHasAttribute(getByTestId('layer-list-overlays'), 'data-collapsed', 'false');
   });
 
   it('toggles overlaysCollapsed when overlays LayerList onClick fires', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
     fireEvent.click(getByTestId('layer-list-overlays'));
-    expect(getByTestId('layer-list-overlays')).toHaveAttribute('data-collapsed', 'true');
+    assertHasAttribute(getByTestId('layer-list-overlays'), 'data-collapsed', 'true');
   });
 
   it('baselayersCollapsed starts false', () => {
     const { getByTestId } = renderComponent();
-    expect(getByTestId('layer-list-baselayers')).toHaveAttribute('data-collapsed', 'false');
+    assertHasAttribute(getByTestId('layer-list-baselayers'), 'data-collapsed', 'false');
   });
 
   it('toggles baselayersCollapsed when baselayers LayerList onClick fires', () => {
     const { getByTestId } = renderComponent();
     fireEvent.click(getByTestId('layer-list-baselayers'));
-    expect(getByTestId('layer-list-baselayers')).toHaveAttribute('data-collapsed', 'true');
+    assertHasAttribute(getByTestId('layer-list-baselayers'), 'data-collapsed', 'true');
   });
 
   it('toggles back to false on second click for overlays', () => {
     const { getByTestId } = renderComponent({ groupOverlays: false });
     fireEvent.click(getByTestId('layer-list-overlays'));
     fireEvent.click(getByTestId('layer-list-overlays'));
-    expect(getByTestId('layer-list-overlays')).toHaveAttribute('data-collapsed', 'false');
+    assertHasAttribute(getByTestId('layer-list-overlays'), 'data-collapsed', 'false');
   });
 });
 
@@ -381,57 +418,57 @@ describe('LayersContainer collapse toggles', () => {
 
 describe('LayersContainer onDragEnd', () => {
   it('returns early when over is null', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: null });
-    expect(reorderOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(reorderOverlayGroups.mock.callCount(), 0);
   });
 
   it('returns early when active.id equals over.id', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: { id: 'Group A' } });
-    expect(reorderOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(reorderOverlayGroups.mock.callCount(), 0);
   });
 
   it('returns early when source group is not found', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Unknown Group' }, over: { id: 'Group B' } });
-    expect(reorderOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(reorderOverlayGroups.mock.callCount(), 0);
   });
 
   it('returns early when destination group is not found', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: { id: 'Unknown Group' } });
-    expect(reorderOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(reorderOverlayGroups.mock.callCount(), 0);
   });
 
   it('calls arrayMove and reorderOverlayGroups on valid drag', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: { id: 'Group B' } });
-    expect(arrayMove).toHaveBeenCalled();
-    expect(reorderOverlayGroups).toHaveBeenCalledTimes(1);
+    assert.ok(arrayMove.mock.callCount() > 0);
+    assert.equal(reorderOverlayGroups.mock.callCount(), 1);
   });
 
   it('passes reordered layers concatenated with baselayers to reorderOverlayGroups', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: { id: 'Group B' } });
-    const [newLayers] = reorderOverlayGroups.mock.calls[0];
+    const [newLayers] = reorderOverlayGroups.mock.calls[0].arguments;
     // Should end with the baselayer
-    expect(newLayers[newLayers.length - 1]).toEqual(defaultBaselayers[0]);
+    assert.deepEqual(newLayers[newLayers.length - 1], defaultBaselayers[0]);
   });
 
   it('passes reordered groups as second argument to reorderOverlayGroups', () => {
-    const reorderOverlayGroups = jest.fn();
+    const reorderOverlayGroups = mock.fn();
     renderComponent({ groupOverlays: true, reorderOverlayGroups });
     global.__capturedOnDragEnd({ active: { id: 'Group A' }, over: { id: 'Group B' } });
-    const [, newGroups] = reorderOverlayGroups.mock.calls[0];
-    expect(Array.isArray(newGroups)).toBe(true);
-    expect(newGroups).toHaveLength(2);
+    const [, newGroups] = reorderOverlayGroups.mock.calls[0].arguments;
+    assert.equal(Array.isArray(newGroups), true);
+    assert.equal(newGroups.length, 2);
   });
 });
 
@@ -440,23 +477,23 @@ describe('LayersContainer onDragEnd', () => {
 describe('SortableOverlayGroup rendering', () => {
   it('renders li with id combining compareState and groupName', () => {
     const { container } = renderComponent({ groupOverlays: true, compareState: 'active' });
-    expect(container.querySelector('#active-group-a')).toBeInTheDocument();
+    assertInDocument(container.querySelector('#active-group-a'));
   });
 
   it('renders LayerList inside each group li', () => {
     const { getAllByTestId } = renderComponent({ groupOverlays: true });
-    expect(getAllByTestId(/^layer-list-Group/)).toHaveLength(2);
+    assert.equal(getAllByTestId(/^layer-list-Group/).length, 2);
   });
 
   it('passes groupName as title to LayerList', () => {
     const { getByTestId } = renderComponent({ groupOverlays: true });
-    expect(getByTestId('layer-list-Group A')).toHaveAttribute('data-title', 'Group A');
+    assertHasAttribute(getByTestId('layer-list-Group A'), 'data-title', 'Group A');
   });
 
   it('passes collapsed from group to LayerList', () => {
     const { getByTestId } = renderComponent({ groupOverlays: true });
-    expect(getByTestId('layer-list-Group A')).toHaveAttribute('data-collapsed', 'false');
-    expect(getByTestId('layer-list-Group B')).toHaveAttribute('data-collapsed', 'true');
+    assertHasAttribute(getByTestId('layer-list-Group A'), 'data-collapsed', 'false');
+    assertHasAttribute(getByTestId('layer-list-Group B'), 'data-collapsed', 'true');
   });
 
   it('returns null when group has no layers property', () => {
@@ -465,58 +502,58 @@ describe('SortableOverlayGroup rendering', () => {
       groupOverlays: true,
       overlayGroups: groups,
     });
-    expect(queryByTestId('layer-list-Empty Group')).not.toBeInTheDocument();
+    assertNotInDocument(queryByTestId('layer-list-Empty Group'));
   });
 
   it('applies transform style when useSortable returns a transform', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
-    useSortable.mockReturnValue({
+    const { useSortable } = require('@dnd-kit/sortable');
+    useSortable.mock.mockImplementation(returns({
       ...mockUseSortableReturn,
       transform: { x: 10, y: 20 },
       transition: 'transform 200ms',
-    });
+    }));
     const { container } = renderComponent({ groupOverlays: true });
     const li = container.querySelector('li');
-    expect(li.style.transform).toBe('translate3d(10px, 20px, 0)');
-    expect(li.style.transition).toBe('transform 200ms');
+    assert.equal(li.style.transform, 'translate3d(10px, 20px, 0)');
+    assert.equal(li.style.transition, 'transform 200ms');
   });
 
   it('applies opacity style when isDragging is true', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
-    useSortable.mockReturnValue({
+    const { useSortable } = require('@dnd-kit/sortable');
+    useSortable.mock.mockImplementation(returns({
       ...mockUseSortableReturn,
       isDragging: true,
-    });
+    }));
     const { container } = renderComponent({ groupOverlays: true });
     const li = container.querySelector('li');
-    expect(li.style.opacity).toBe('0.8');
+    assert.equal(li.style.opacity, '0.8');
   });
 
   it('does not set opacity style when isDragging is false', () => {
     const { container } = renderComponent({ groupOverlays: true });
     const li = container.querySelector('li');
-    expect(li.style.opacity).toBe('');
+    assert.equal(li.style.opacity, '');
   });
 
   it('disables useSortable when isEmbedModeActive is true', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
+    const { useSortable } = require('@dnd-kit/sortable');
     renderComponent({ groupOverlays: true, isEmbedModeActive: true });
-    const callArg = useSortable.mock.calls[0][0];
-    expect(callArg.disabled).toBe(true);
+    const callArg = useSortable.mock.calls[0].arguments[0];
+    assert.equal(callArg.disabled, true);
   });
 
   it('disables useSortable when isAnimating is true', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
+    const { useSortable } = require('@dnd-kit/sortable');
     renderComponent({ groupOverlays: true, isAnimating: true });
-    const callArg = useSortable.mock.calls[0][0];
-    expect(callArg.disabled).toBe(true);
+    const callArg = useSortable.mock.calls[0].arguments[0];
+    assert.equal(callArg.disabled, true);
   });
 
   it('enables useSortable when neither embed nor animating', () => {
-    const { useSortable } = jest.requireMock('@dnd-kit/sortable');
+    const { useSortable } = require('@dnd-kit/sortable');
     renderComponent({ groupOverlays: true, isEmbedModeActive: false, isAnimating: false });
-    const callArg = useSortable.mock.calls[0][0];
-    expect(callArg.disabled).toBe(false);
+    const callArg = useSortable.mock.calls[0].arguments[0];
+    assert.equal(callArg.disabled, false);
   });
 });
 
@@ -538,19 +575,19 @@ describe('mapStateToProps', () => {
   it('maps isAnimating from animation.isPlaying', () => {
     const state = makeState({ animation: { isPlaying: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isAnimating).toBe(true);
+    assert.equal(result.isAnimating, true);
   });
 
   it('maps isCompareActive from compare.active', () => {
     const state = makeState({ compare: { active: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isCompareActive).toBe(true);
+    assert.equal(result.isCompareActive, true);
   });
 
   it('maps isEmbedModeActive from embed.isEmbedModeActive', () => {
     const state = makeState({ embed: { isEmbedModeActive: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isEmbedModeActive).toBe(true);
+    assert.equal(result.isEmbedModeActive, true);
   });
 
   it('maps isMobile from screenSize.isMobileDevice', () => {
@@ -558,7 +595,7 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: true, breakpoints: {}, screenWidth: 400 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.isMobile).toBe(true);
+    assert.equal(result.isMobile, true);
   });
 
   it('maps breakpoints from screenSize.breakpoints', () => {
@@ -567,7 +604,7 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: false, breakpoints: bp, screenWidth: 1024 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.breakpoints).toEqual(bp);
+    assert.deepEqual(result.breakpoints, bp);
   });
 
   it('maps screenWidth from screenSize.screenWidth', () => {
@@ -575,71 +612,71 @@ describe('mapStateToProps', () => {
       screenSize: { isMobileDevice: false, breakpoints: {}, screenWidth: 800 },
     });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.screenWidth).toBe(800);
+    assert.equal(result.screenWidth, 800);
   });
 
   it('uses compareState from ownProps to read groupOverlays', () => {
     const result = capturedMapStateToProps(makeState(), { compareState: 'activeB' });
-    expect(result.groupOverlays).toBe(false);
+    assert.equal(result.groupOverlays, false);
   });
 
   it('calls getAllActiveOverlaysBaselayers and returns baselayers and overlays', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(getAllActiveOverlaysBaselayers).toHaveBeenCalledWith(state);
-    expect(result.baselayers).toEqual([{ id: 'base1', visible: true }]);
-    expect(result.overlays.length).toBe(2);
+    assertCalledWith(getAllActiveOverlaysBaselayers, state);
+    assert.deepEqual(result.baselayers, [{ id: 'base1', visible: true }]);
+    assert.equal(result.overlays.length, 2);
   });
 
   it('calls getActiveLayersMap and returns activeLayersMap', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(getActiveLayersMap).toHaveBeenCalledWith(state);
-    expect(result.activeLayersMap).toBeDefined();
+    assertCalledWith(getActiveLayersMap, state);
+    assert.notEqual(result.activeLayersMap, undefined);
   });
 
   it('returns empty overlayGroups when groupOverlays is false', () => {
     const result = capturedMapStateToProps(makeState(), { compareState: 'activeB' });
-    expect(result.overlayGroups).toEqual([]);
-    expect(getActiveOverlayGroups).not.toHaveBeenCalled();
+    assert.deepEqual(result.overlayGroups, []);
+    assert.equal(getActiveOverlayGroups.mock.callCount(), 0);
   });
 
   it('calls getActiveOverlayGroups when groupOverlays is true', () => {
     const state = makeState();
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(getActiveOverlayGroups).toHaveBeenCalledWith(state);
-    expect(result.overlayGroups.length).toBeGreaterThan(0);
+    assertCalledWith(getActiveOverlayGroups, state);
+    assert.ok(result.overlayGroups.length > 0);
   });
 
   it('filters baselayers to visible only in embed mode', () => {
-    getAllActiveOverlaysBaselayers.mockReturnValueOnce({
+    mockImplementationOnce(getAllActiveOverlaysBaselayers, returns({
       baselayers: [
         { id: 'base1', visible: true },
         { id: 'base2', visible: false },
       ],
       overlays: [],
-    });
+    }));
     const state = makeState({ embed: { isEmbedModeActive: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.baselayers.every((l) => l.visible)).toBe(true);
-    expect(result.baselayers.some((l) => !l.visible)).toBe(false);
+    assert.equal(result.baselayers.every((l) => l.visible), true);
+    assert.equal(result.baselayers.some((l) => !l.visible), false);
   });
 
   it('filters overlays to visible and non-Reference in embed mode', () => {
     const state = makeState({ embed: { isEmbedModeActive: true } });
     const result = capturedMapStateToProps(state, { compareState: 'active' });
-    expect(result.overlays.every((l) => l.visible && l.layergroup !== 'Reference')).toBe(true);
+    assert.equal(result.overlays.every((l) => l.visible && l.layergroup !== 'Reference'), true);
   });
 
   it('calls getFilteredOverlayGroups in embed mode', () => {
     const state = makeState({ embed: { isEmbedModeActive: true } });
     capturedMapStateToProps(state, { compareState: 'active' });
-    expect(getFilteredOverlayGroups).toHaveBeenCalled();
+    assert.ok(getFilteredOverlayGroups.mock.callCount() > 0);
   });
 
   it('does not call getFilteredOverlayGroups when not in embed mode', () => {
     capturedMapStateToProps(makeState(), { compareState: 'active' });
-    expect(getFilteredOverlayGroups).not.toHaveBeenCalled();
+    assert.equal(getFilteredOverlayGroups.mock.callCount(), 0);
   });
 });
 
@@ -650,7 +687,7 @@ describe('mapDispatchToProps', () => {
   let mapped;
 
   beforeEach(() => {
-    dispatch = jest.fn();
+    dispatch = mock.fn();
     mapped = capturedMapDispatchToProps(dispatch);
   });
 
@@ -658,42 +695,39 @@ describe('mapDispatchToProps', () => {
     const layers = [{ id: 'overlay1' }];
     const groups = [{ groupName: 'Group A' }];
     mapped.reorderOverlayGroups(layers, groups);
-    expect(reorderOverlayGroupsAction).toHaveBeenCalledWith(layers, groups);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'REORDER_OVERLAY_GROUPS' });
+    assertCalledWith(reorderOverlayGroupsAction, layers, groups);
+    assertCalledWith(dispatch, { type: 'REORDER_OVERLAY_GROUPS' });
   });
 
   it('toggleCollapse dispatches toggleGroupCollapsedAction', () => {
     mapped.toggleCollapse('Group A', true);
-    expect(toggleGroupCollapsedAction).toHaveBeenCalledWith('Group A', true);
-    expect(dispatch).toHaveBeenCalledWith({ type: 'TOGGLE_GROUP_COLLAPSED' });
+    assertCalledWith(toggleGroupCollapsedAction, 'Group A', true);
+    assertCalledWith(dispatch, { type: 'TOGGLE_GROUP_COLLAPSED' });
   });
 
   it('addLayers dispatches openCustomContent when not animating', () => {
     mapped.addLayers(false);
-    expect(stopAnimationAction).not.toHaveBeenCalled();
-    expect(openCustomContent).toHaveBeenCalledWith(
-      'LAYER_PICKER_COMPONENT',
-      expect.objectContaining({ backdrop: true }),
-    );
-    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN_CUSTOM_CONTENT' });
+    assert.equal(stopAnimationAction.mock.callCount(), 0);
+    assertCalledWith(openCustomContent, 'LAYER_PICKER_COMPONENT', match.objectContaining({ backdrop: true }));
+    assertCalledWith(dispatch, { type: 'OPEN_CUSTOM_CONTENT' });
   });
 
   it('addLayers dispatches stop animation before openCustomContent when animating', () => {
     mapped.addLayers(true);
-    expect(stopAnimationAction).toHaveBeenCalled();
-    expect(dispatch).toHaveBeenCalledWith({ type: 'STOP_ANIMATION' });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'OPEN_CUSTOM_CONTENT' });
+    assert.ok(stopAnimationAction.mock.callCount() > 0);
+    assertCalledWith(dispatch, { type: 'STOP_ANIMATION' });
+    assertCalledWith(dispatch, { type: 'OPEN_CUSTOM_CONTENT' });
   });
 
   it('addLayers passes headerText null to openCustomContent', () => {
     mapped.addLayers(false);
-    const [, opts] = openCustomContent.mock.calls[0];
-    expect(opts.headerText).toBeNull();
+    const [, opts] = openCustomContent.mock.calls[0].arguments;
+    assert.equal(opts.headerText, null);
   });
 
   it('addLayers sets wrapClassName to empty string', () => {
     mapped.addLayers(false);
-    const [, opts] = openCustomContent.mock.calls[0];
-    expect(opts.wrapClassName).toBe('');
+    const [, opts] = openCustomContent.mock.calls[0].arguments;
+    assert.equal(opts.wrapClassName, '');
   });
 });

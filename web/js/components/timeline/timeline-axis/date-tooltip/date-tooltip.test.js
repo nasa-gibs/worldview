@@ -1,11 +1,19 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, useFakeTimers } from '#test/mock';
 import { render, act } from '@testing-library/react';
-import DateTooltip from './date-tooltip';
 
-jest.mock('../../date-util', () => ({
-  getDisplayDate: jest.fn(() => '2023 MAY 01'),
-  getDaysInYear: jest.fn(() => 5),
-}));
+mock.module('../../date-util', {
+  cache: true,
+  exports: {
+    getDisplayDate: mock.fn(() => '2023 MAY 01'),
+    getDaysInYear: mock.fn(() => 5),
+  },
+});
+
+const { default: DateTooltip } = require('./date-tooltip');
 
 const dateUtil = require('../../date-util');
 
@@ -34,73 +42,73 @@ function renderTooltip(overrides = {}) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  jest.useFakeTimers();
-  dateUtil.getDisplayDate.mockReturnValue('2023 MAY 01');
-  dateUtil.getDaysInYear.mockReturnValue(5);
+  clearAllMocks();
+  useFakeTimers();
+  dateUtil.getDisplayDate.mock.mockImplementation(() => '2023 MAY 01');
+  dateUtil.getDaysInYear.mock.mockImplementation(() => 5);
 });
 
 afterEach(() => {
-  jest.runOnlyPendingTimers();
-  jest.useRealTimers();
+  mock.timers.runAll();
+  mock.timers.reset();
 });
 
 describe('DateTooltip', () => {
   it('shows the tooltip on mount and renders the formatted date and DOY', () => {
     const { container } = renderTooltip();
-    expect(container.querySelector('.date-tooltip-fade')).toBeTruthy();
-    expect(container.textContent).toContain('2023 MAY 01');
+    assert.ok(container.querySelector('.date-tooltip-fade'));
+    assert.ok(container.textContent.includes('2023 MAY 01'));
     // getDaysInYear returns 5 -> padded to 005
-    expect(container.textContent).toContain('DOY 005');
+    assert.ok(container.textContent.includes('DOY 005'));
   });
 
   it('hides the tooltip after the 1800ms timeout', () => {
     const { container } = renderTooltip();
     act(() => {
-      jest.advanceTimersByTime(1800);
+      mock.timers.tick(1800);
     });
-    expect(container.querySelector('.date-tooltip-fade')).toBeNull();
-    expect(container.querySelector('.date-tooltip-day')).toBeNull();
+    assert.equal(container.querySelector('.date-tooltip-fade'), null);
+    assert.equal(container.querySelector('.date-tooltip-day'), null);
   });
 
   it('pads a day-of-year between 10 and 99 with a single zero', () => {
-    dateUtil.getDaysInYear.mockReturnValue(50);
+    dateUtil.getDaysInYear.mock.mockImplementation(() => 50);
     const { container } = renderTooltip();
-    expect(container.textContent).toContain('DOY 050');
+    assert.ok(container.textContent.includes('DOY 050'));
   });
 
   it('does not pad a day-of-year of 100 or more', () => {
-    dateUtil.getDaysInYear.mockReturnValue(150);
+    dateUtil.getDaysInYear.mock.mockImplementation(() => 150);
     const { container } = renderTooltip();
-    expect(container.textContent).toContain('DOY 150');
+    assert.ok(container.textContent.includes('DOY 150'));
   });
 
   it('shows a dragger tooltip from the selected date', () => {
     const { container } = renderTooltip({ showDraggerTime: true });
-    expect(dateUtil.getDisplayDate).toHaveBeenCalledWith(new Date('2023-05-01T00:00:00Z'), false);
-    expect(container.querySelector('.date-tooltip').style.display).toBe('block');
+    assertCalledWith(dateUtil.getDisplayDate, new Date('2023-05-01T00:00:00Z'), false);
+    assert.equal(container.querySelector('.date-tooltip').style.display, 'block');
   });
 
   it('hides the dragger tooltip when the dragger position is out of range', () => {
     const { container } = renderTooltip({ showDraggerTime: true, selectedDraggerPosition: -100 });
-    expect(container.querySelector('.date-tooltip').style.display).toBe('none');
+    assert.equal(container.querySelector('.date-tooltip').style.display, 'none');
   });
 
   it('shows a hover tooltip from the hover time once the mount tooltip times out', () => {
     const { container } = renderTooltip({ showHoverLine: true });
     act(() => {
-      jest.advanceTimersByTime(1800);
+      mock.timers.tick(1800);
     });
     // showTooltip is now false, so the hover branch drives the display
-    expect(container.querySelector('.date-tooltip').style.display).toBe('block');
-    expect(container.textContent).toContain('2023 MAY 01');
+    assert.equal(container.querySelector('.date-tooltip').style.display, 'block');
+    assert.ok(container.textContent.includes('2023 MAY 01'));
   });
 
   it('widens the tooltip and shifts offsets for subdaily layers', () => {
     const { container } = renderTooltip({ showDraggerTime: true, hasSubdailyLayers: true });
     const tooltip = container.querySelector('.date-tooltip');
-    expect(tooltip.style.width).toBe('286px');
-    expect(dateUtil.getDisplayDate).toHaveBeenCalledWith(expect.any(Date), true);
+    assert.equal(tooltip.style.width, '286px');
+    assertCalledWith(dateUtil.getDisplayDate, match.any(Date), true);
   });
 
   it('adjusts the tooltip height offset when the coverage panel is open', () => {
@@ -110,7 +118,7 @@ describe('DateTooltip', () => {
     });
     const tooltip = container.querySelector('.date-tooltip');
     // -136 - min(2,5)*40 = -216
-    expect(tooltip.style.transform).toContain('-216px');
+    assert.ok(tooltip.style.transform.includes('-216px'));
   });
 
   it('clamps the coverage-panel height offset to a minimum', () => {
@@ -122,17 +130,17 @@ describe('DateTooltip', () => {
     });
     const tooltip = container.querySelector('.date-tooltip');
     // -136 - min(10,5)*40 = -336, not clamped to -357 yet; verify it is computed
-    expect(tooltip.style.transform).toContain('-336px');
+    assert.ok(tooltip.style.transform.includes('-336px'));
   });
 
   it('uses the subdaily hover offset for a hover tooltip', () => {
     const { container } = renderTooltip({ showHoverLine: true, hasSubdailyLayers: true });
     act(() => {
-      jest.advanceTimersByTime(1800);
+      mock.timers.tick(1800);
     });
     const tooltip = container.querySelector('.date-tooltip');
     // hover + subdaily -> leftOffset(300) - 146 = 154
-    expect(tooltip.style.transform).toContain('154px');
+    assert.ok(tooltip.style.transform.includes('154px'));
   });
 
   it('counts hidden layers for the coverage-panel height when requested', () => {
@@ -148,21 +156,21 @@ describe('DateTooltip', () => {
     });
     const tooltip = container.querySelector('.date-tooltip');
     // two layers have startDate -> -136 - min(2,5)*40 = -216
-    expect(tooltip.style.transform).toContain('-216px');
+    assert.ok(tooltip.style.transform.includes('-216px'));
   });
 
   it('hides the tooltip on hover time change', () => {
     const { container, rerender } = renderTooltip();
     rerender(<DateTooltip {...buildProps({ hoverTime: '2023-05-09T00:00:00Z' })} />);
-    expect(container.querySelector('.date-tooltip-fade')).toBeNull();
+    assert.equal(container.querySelector('.date-tooltip-fade'), null);
   });
 
   it('re-displays the tooltip when the selected date changes without hover/dragger', () => {
     const { container } = renderTooltip();
     act(() => {
-      jest.advanceTimersByTime(1800);
+      mock.timers.tick(1800);
     });
-    expect(container.querySelector('.date-tooltip-fade')).toBeNull();
+    assert.equal(container.querySelector('.date-tooltip-fade'), null);
     // changing the selected date while not hovering re-shows the tooltip
     render(<DateTooltip {...buildProps({ selectedDate: '2023-05-04T00:00:00Z' })} />);
   });
@@ -170,17 +178,17 @@ describe('DateTooltip', () => {
   it('re-displays the tooltip on selected date change via rerender', () => {
     const { container, rerender } = renderTooltip();
     act(() => {
-      jest.advanceTimersByTime(1800);
+      mock.timers.tick(1800);
     });
     rerender(<DateTooltip {...buildProps({ selectedDate: '2023-05-04T00:00:00Z' })} />);
-    expect(container.querySelector('.date-tooltip-fade')).toBeTruthy();
+    assert.ok(container.querySelector('.date-tooltip-fade'));
   });
 
   it('clears the pending timeout on unmount', () => {
-    const clearSpy = jest.spyOn(global, 'clearTimeout');
+    const clearSpy = mock.method(global, 'clearTimeout');
     const { unmount } = renderTooltip();
     unmount();
-    expect(clearSpy).toHaveBeenCalled();
-    clearSpy.mockRestore();
+    assert.ok(clearSpy.mock.callCount() > 0);
+    clearSpy.mock.restore();
   });
 });

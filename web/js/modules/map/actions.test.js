@@ -1,3 +1,5 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   clearRotate,
   refreshRotation,
@@ -19,74 +21,74 @@ import {
 
 describe('clearRotate', () => {
   test(`returns action with type ${CLEAR_ROTATE} [map-actions-clear-rotate]`, () => {
-    expect(clearRotate()).toEqual({ type: CLEAR_ROTATE });
+    assert.deepEqual(clearRotate(), { type: CLEAR_ROTATE });
   });
 
   test('returns no extra properties [map-actions-clear-rotate-no-extra-props]', () => {
     const action = clearRotate();
-    expect(Object.keys(action)).toEqual(['type']);
+    assert.deepEqual(Object.keys(action), ['type']);
   });
 });
 
 describe('refreshRotation', () => {
   test(`returns action with type ${REFRESH_ROTATE} and rotation value [map-actions-refresh-rotation]`, () => {
-    expect(refreshRotation(45)).toEqual({ type: REFRESH_ROTATE, rotation: 45 });
+    assert.deepEqual(refreshRotation(45), { type: REFRESH_ROTATE, rotation: 45 });
   });
 
   test('returns rotation of 0 [map-actions-refresh-rotation-zero]', () => {
-    expect(refreshRotation(0)).toEqual({ type: REFRESH_ROTATE, rotation: 0 });
+    assert.deepEqual(refreshRotation(0), { type: REFRESH_ROTATE, rotation: 0 });
   });
 
   test('returns negative rotation value [map-actions-refresh-rotation-negative]', () => {
-    expect(refreshRotation(-90)).toEqual({ type: REFRESH_ROTATE, rotation: -90 });
+    assert.deepEqual(refreshRotation(-90), { type: REFRESH_ROTATE, rotation: -90 });
   });
 
   test('returns decimal rotation value [map-actions-refresh-rotation-decimal]', () => {
-    expect(refreshRotation(22.5)).toEqual({ type: REFRESH_ROTATE, rotation: 22.5 });
+    assert.deepEqual(refreshRotation(22.5), { type: REFRESH_ROTATE, rotation: 22.5 });
   });
 
   test('returns rotation of 360 [map-actions-refresh-rotation-full]', () => {
-    expect(refreshRotation(360)).toEqual({ type: REFRESH_ROTATE, rotation: 360 });
+    assert.deepEqual(refreshRotation(360), { type: REFRESH_ROTATE, rotation: 360 });
   });
 });
 
 describe('changeCursor', () => {
   test(`returns action with type ${CHANGE_CURSOR} and bool true [map-actions-change-cursor-true]`, () => {
-    expect(changeCursor(true)).toEqual({ type: CHANGE_CURSOR, bool: true });
+    assert.deepEqual(changeCursor(true), { type: CHANGE_CURSOR, bool: true });
   });
 
   test(`returns action with type ${CHANGE_CURSOR} and bool false [map-actions-change-cursor-false]`, () => {
-    expect(changeCursor(false)).toEqual({ type: CHANGE_CURSOR, bool: false });
+    assert.deepEqual(changeCursor(false), { type: CHANGE_CURSOR, bool: false });
   });
 });
 
 describe('updateMapExtent', () => {
   test(`returns action with type ${UPDATE_MAP_EXTENT} and extent value [map-actions-update-map-extent]`, () => {
     const extent = [-180, -90, 180, 90];
-    expect(updateMapExtent(extent)).toEqual({ type: UPDATE_MAP_EXTENT, extent });
+    assert.deepEqual(updateMapExtent(extent), { type: UPDATE_MAP_EXTENT, extent });
   });
 
   test('returns action with empty array extent [map-actions-update-map-extent-empty]', () => {
-    expect(updateMapExtent([])).toEqual({ type: UPDATE_MAP_EXTENT, extent: [] });
+    assert.deepEqual(updateMapExtent([]), { type: UPDATE_MAP_EXTENT, extent: [] });
   });
 
   test('returns action with undefined extent [map-actions-update-map-extent-undefined]', () => {
-    expect(updateMapExtent(undefined)).toEqual({ type: UPDATE_MAP_EXTENT, extent: undefined });
+    assert.deepEqual(updateMapExtent(undefined), { type: UPDATE_MAP_EXTENT, extent: undefined });
   });
 
   test('returns action with null extent [map-actions-update-map-extent-null]', () => {
-    expect(updateMapExtent(null)).toEqual({ type: UPDATE_MAP_EXTENT, extent: null });
+    assert.deepEqual(updateMapExtent(null), { type: UPDATE_MAP_EXTENT, extent: null });
   });
 });
 
 describe('updateRenderedState', () => {
   test(`returns action with type ${RENDERED} [map-actions-update-rendered-state]`, () => {
-    expect(updateRenderedState()).toEqual({ type: RENDERED });
+    assert.deepEqual(updateRenderedState(), { type: RENDERED });
   });
 
   test('returns no extra properties [map-actions-update-rendered-state-no-extra-props]', () => {
     const action = updateRenderedState();
-    expect(Object.keys(action)).toEqual(['type']);
+    assert.deepEqual(Object.keys(action), ['type']);
   });
 });
 
@@ -94,45 +96,46 @@ describe('updateMapUI', () => {
   test(`returns action with type ${UPDATE_MAP_UI}, ui and rotation [map-actions-update-map-ui]`, () => {
     const ui = { selected: true };
     const rotation = 90;
-    expect(updateMapUI(ui, rotation)).toEqual({ type: UPDATE_MAP_UI, ui, rotation });
+    assert.deepEqual(updateMapUI(ui, rotation), { type: UPDATE_MAP_UI, ui, rotation });
   });
 
   test('returns action with rotation of 0 [map-actions-update-map-ui-zero-rotation]', () => {
     const ui = { selected: false };
-    expect(updateMapUI(ui, 0)).toEqual({ type: UPDATE_MAP_UI, ui, rotation: 0 });
+    assert.deepEqual(updateMapUI(ui, 0), { type: UPDATE_MAP_UI, ui, rotation: 0 });
   });
 
   test('returns action with null ui [map-actions-update-map-ui-null-ui]', () => {
-    expect(updateMapUI(null, 45)).toEqual({ type: UPDATE_MAP_UI, ui: null, rotation: 45 });
+    assert.deepEqual(updateMapUI(null, 45), { type: UPDATE_MAP_UI, ui: null, rotation: 45 });
   });
 
   test('returns action with undefined rotation [map-actions-update-map-ui-undefined-rotation]', () => {
     const ui = { selected: true };
-    expect(updateMapUI(ui, undefined)).toEqual({ type: UPDATE_MAP_UI, ui, rotation: undefined });
+    assert.deepEqual(updateMapUI(ui, undefined), { type: UPDATE_MAP_UI, ui, rotation: undefined });
   });
 
   test('returns action with negative rotation [map-actions-update-map-ui-negative-rotation]', () => {
     const ui = { selected: true };
-    expect(updateMapUI(ui, -45)).toEqual({ type: UPDATE_MAP_UI, ui, rotation: -45 });
+    assert.deepEqual(updateMapUI(ui, -45), { type: UPDATE_MAP_UI, ui, rotation: -45 });
   });
 });
 
 describe('fitToLeadingExtent', () => {
   test(`returns action with type ${FITTED_TO_LEADING_EXTENT} and extent [map-actions-fit-to-leading-extent]`, () => {
     const extent = [-100, -50, 100, 50];
-    expect(fitToLeadingExtent(extent)).toEqual({ type: FITTED_TO_LEADING_EXTENT, extent });
+    assert.deepEqual(fitToLeadingExtent(extent), { type: FITTED_TO_LEADING_EXTENT, extent });
   });
 
   test('returns action with empty array extent [map-actions-fit-to-leading-extent-empty]', () => {
-    expect(fitToLeadingExtent([])).toEqual({ type: FITTED_TO_LEADING_EXTENT, extent: [] });
+    assert.deepEqual(fitToLeadingExtent([]), { type: FITTED_TO_LEADING_EXTENT, extent: [] });
   });
 
   test('returns action with null extent [map-actions-fit-to-leading-extent-null]', () => {
-    expect(fitToLeadingExtent(null)).toEqual({ type: FITTED_TO_LEADING_EXTENT, extent: null });
+    assert.deepEqual(fitToLeadingExtent(null), { type: FITTED_TO_LEADING_EXTENT, extent: null });
   });
 
   test('returns action with undefined extent [map-actions-fit-to-leading-extent-undefined]', () => {
-    expect(fitToLeadingExtent(undefined)).toEqual(
+    assert.deepEqual(
+      fitToLeadingExtent(undefined),
       { type: FITTED_TO_LEADING_EXTENT, extent: undefined },
     );
   });

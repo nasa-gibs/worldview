@@ -1,14 +1,23 @@
-import parse from './parse';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks } from '#test/mock';
 
-jest.mock('lodash', () => ({
-  each: jest.fn((arr, fn) => arr.forEach(fn)),
-}));
+mock.module('lodash', {
+  cache: true,
+  exports: {
+    each: mock.fn((arr, fn) => arr.forEach(fn)),
+  },
+});
+mock.module('./map/map', {
+  cache: true,
+  exports: {
+    mapParser: mock.fn(),
+  },
+});
 
-jest.mock('./map/map', () => ({
-  mapParser: jest.fn(),
-}));
-
-import { mapParser } from './map/map';
+const { default: parse } = require('./parse');
+const { mapParser } = require('./map/map');
 
 describe('parse', () => {
   const parameters = { t: '2020-01-01' };
@@ -16,39 +25,39 @@ describe('parse', () => {
   const errors = [];
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('returns the parameters state object', () => {
     const result = parse(parameters, config, errors);
-    expect(result).toBe(parameters);
+    assert.equal(result, parameters);
   });
 
   it('calls mapParser with state, errors, and config', () => {
     parse(parameters, config, errors);
-    expect(mapParser).toHaveBeenCalledWith(parameters, errors, config);
+    assertCalledWith(mapParser, parameters, errors, config);
   });
 
   it('calls mapParser exactly once', () => {
     parse(parameters, config, errors);
-    expect(mapParser).toHaveBeenCalledTimes(1);
+    assert.equal(mapParser.mock.callCount(), 1);
   });
 
   it('passes errors array to mapParser', () => {
     const customErrors = [{ message: 'test error' }];
     parse(parameters, config, customErrors);
-    expect(mapParser).toHaveBeenCalledWith(parameters, customErrors, config);
+    assertCalledWith(mapParser, parameters, customErrors, config);
   });
 
   it('passes config to mapParser', () => {
     const customConfig = { layers: { 'terra-aod': {} } };
     parse(parameters, customConfig, errors);
-    expect(mapParser).toHaveBeenCalledWith(parameters, errors, customConfig);
+    assertCalledWith(mapParser, parameters, errors, customConfig);
   });
 
   it('returns state even when parameters is empty object', () => {
     const emptyParams = {};
     const result = parse(emptyParams, config, errors);
-    expect(result).toBe(emptyParams);
+    assert.equal(result, emptyParams);
   });
 });

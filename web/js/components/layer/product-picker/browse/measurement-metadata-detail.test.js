@@ -1,22 +1,33 @@
 /* eslint-disable react/prop-types */
-import '@testing-library/jest-dom';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import { assertCalledWith, match } from '#test/assert';
+import { assertHasAttribute, assertInDocument, assertNotInDocument } from '#test/dom';
+import { clearAllMocks, resolves, returns } from '#test/mock';
 import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
-import MeasurementMetadataDetail from './measurement-metadata-detail';
-import { getSourcesForProjection } from '../../../../modules/product-picker/selectors';
 
-jest.mock('../../info/info', () => () => <div data-testid="layer-info" />);
+mock.module('../../info/info', {
+  cache: true,
+  exports: { default: () => <div data-testid="layer-info" /> },
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
+  },
+});
+mock.module('../../../../modules/product-picker/selectors', {
+  cache: true,
+  exports: {
+    getSourcesForProjection: mock.fn(() => []),
+  },
+});
 
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: ({ icon }) => <svg data-testid={`fa-icon-${icon}`} />,
-}));
+const { default: MeasurementMetadataDetail } = require('./measurement-metadata-detail');
+const { getSourcesForProjection } = require('../../../../modules/product-picker/selectors');
 
-jest.mock('../../../../modules/product-picker/selectors', () => ({
-  getSourcesForProjection: jest.fn(() => []),
-}));
-
-global.fetch = jest.fn();
+global.fetch = mock.fn();
 
 const mockStore = configureStore([]);
 
@@ -56,15 +67,15 @@ describe('MeasurementMetadataDetail', () => {
       },
     });
 
-    fetch.mockClear();
+    fetch.mock.resetCalls();
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('renders no results message when no source is selected on desktop', () => {
-    getSourcesForProjection.mockReturnValue([]);
+    getSourcesForProjection.mock.mockImplementation(returns([]));
 
     render(
       <Provider store={store}>
@@ -72,20 +83,20 @@ describe('MeasurementMetadataDetail', () => {
       </Provider>,
     );
 
-    expect(screen.getByTestId('fa-icon-map')).toBeInTheDocument();
-    expect(screen.getByText('Test Category')).toBeInTheDocument();
-    expect(screen.getByText('Select a measurement to view details here!')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('fa-icon-map'));
+    assertInDocument(screen.getByText('Test Category'));
+    assertInDocument(screen.getByText('Select a measurement to view details here!'));
   });
 
   it('renders no metadata found when no metadata path and no layers', () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: null,
         settings: [],
       },
-    ]);
+    ]));
 
     render(
       <Provider store={store}>
@@ -93,21 +104,21 @@ describe('MeasurementMetadataDetail', () => {
       </Provider>,
     );
 
-    expect(screen.getByTestId('fa-icon-meteor')).toBeInTheDocument();
-    expect(screen.getByText('No metadata found.')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('fa-icon-meteor'));
+    assertInDocument(screen.getByText('No metadata found.'));
   });
 
   it('renders loading message while fetching metadata', () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: [],
       },
-    ]);
+    ]));
 
-    fetch.mockImplementation(() => new Promise(() => {}));
+    fetch.mock.mockImplementation(() => new Promise(() => {}));
 
     render(
       <Provider store={store}>
@@ -115,22 +126,22 @@ describe('MeasurementMetadataDetail', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Loading metadata ...')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Loading metadata ...'));
   });
 
   it('fetches and displays metadata for desktop', async () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: [],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Test metadata content</p>'),
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -139,28 +150,25 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Source 1')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Source 1'));
     });
 
-    expect(fetch).toHaveBeenCalledWith(
-      'config/metadata/layers/test-metadata.html',
-      expect.any(Object),
-    );
+    assertCalledWith(fetch, 'config/metadata/layers/test-metadata.html', match.any(Object));
   });
 
   it('fetches and displays metadata for mobile', async () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: [],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Short metadata</p>'),
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -169,24 +177,24 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.queryByText('Loading metadata ...')).not.toBeInTheDocument();
+      assertNotInDocument(screen.queryByText('Loading metadata ...'));
     });
   });
 
   it('renders metadata expander button on mobile when metadata is long', async () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: [],
       },
-    ]);
+    ]));
 
     const longMetadata = '<p>' + 'a'.repeat(1100) + '</p>';
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve(longMetadata),
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -195,28 +203,28 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('...')).toBeInTheDocument();
+      assertInDocument(screen.getByText('...'));
     });
 
     const expandButton = screen.getByRole('button');
     fireEvent.click(expandButton);
 
-    expect(screen.getByText('^')).toBeInTheDocument();
+    assertInDocument(screen.getByText('^'));
   });
 
   it('renders metadata expander button on mobile when there are many layers', async () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: ['layer1'],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Short</p>'),
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -225,28 +233,28 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('...')).toBeInTheDocument();
+      assertInDocument(screen.getByText('...'));
     });
 
     const expandButton = screen.getByRole('button');
     fireEvent.click(expandButton);
 
-    expect(screen.getByText('^')).toBeInTheDocument();
+    assertInDocument(screen.getByText('^'));
   });
 
   it('renders layer descriptions with preview images', async () => {
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: ['layer1'],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Metadata</p>'),
-    });
+    }));
 
     render(
       <Provider store={store}>
@@ -255,16 +263,13 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Layer 1')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Layer 1'));
     });
 
-    expect(screen.getByTestId('layer-info')).toBeInTheDocument();
+    assertInDocument(screen.getByTestId('layer-info'));
 
     const previewImage = screen.getByRole('img');
-    expect(previewImage).toHaveAttribute(
-      'src',
-      'images/layers/previews/EPSG:4326/layer1.jpg',
-    );
+    assertHasAttribute(previewImage, 'src', 'images/layers/previews/EPSG:4326/layer1.jpg');
   });
 
   it('filters layers without projections', async () => {
@@ -299,18 +304,18 @@ describe('MeasurementMetadataDetail', () => {
       },
     });
 
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: ['layer1', 'layer2'],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Metadata</p>'),
-    });
+    }));
 
     render(
       <Provider store={storeWithoutProjections}>
@@ -319,10 +324,10 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Layer 2')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Layer 2'));
     });
 
-    expect(screen.queryByText('Layer 1')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByText('Layer 1'));
   });
 
   it('filters layers based on selected projection', async () => {
@@ -358,18 +363,18 @@ describe('MeasurementMetadataDetail', () => {
       },
     });
 
-    getSourcesForProjection.mockReturnValue([
+    getSourcesForProjection.mock.mockImplementation(returns([
       {
         id: 'source1',
         title: 'Source 1',
         description: 'test-metadata',
         settings: ['layer1', 'layer2'],
       },
-    ]);
+    ]));
 
-    fetch.mockResolvedValue({
+    fetch.mock.mockImplementation(resolves({
       text: () => Promise.resolve('<p>Metadata</p>'),
-    });
+    }));
 
     render(
       <Provider store={storeWithDifferentProjection}>
@@ -378,10 +383,10 @@ describe('MeasurementMetadataDetail', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Layer 2')).toBeInTheDocument();
+      assertInDocument(screen.getByText('Layer 2'));
     });
 
-    expect(screen.queryByText('Layer 1')).not.toBeInTheDocument();
+    assertNotInDocument(screen.queryByText('Layer 1'));
   });
 
   it('uses default describeDomains URL when not configured', () => {
@@ -403,7 +408,7 @@ describe('MeasurementMetadataDetail', () => {
       },
     });
 
-    getSourcesForProjection.mockReturnValue([]);
+    getSourcesForProjection.mock.mockImplementation(returns([]));
 
     render(
       <Provider store={storeWithoutDescribeDomains}>
@@ -411,6 +416,6 @@ describe('MeasurementMetadataDetail', () => {
       </Provider>,
     );
 
-    expect(screen.getByText('Select a measurement to view details here!')).toBeInTheDocument();
+    assertInDocument(screen.getByText('Select a measurement to view details here!'));
   });
 });

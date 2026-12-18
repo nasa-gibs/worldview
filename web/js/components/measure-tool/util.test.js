@@ -1,15 +1,19 @@
+import { describe, test, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { clearAllMocks } from '#test/mock';
 import { Polygon, LineString, MultiLineString } from 'ol/geom';
-import FileSaver from 'file-saver';
-import {
+
+mock.module('file-saver', { cache: true, exports: { saveAs: mock.fn() } });
+
+const FileSaver = require('file-saver');
+const {
   getGeographicLibArea,
   getGeographicLibDistance,
   transformLineStringArc,
   transformPolygonArc,
   downloadGeoJSON,
-} from './util';
-import { registerProjections } from '../../fixtures';
-
-jest.mock('file-saver', () => ({ saveAs: jest.fn() }));
+} = require('./util');
+const { registerProjections } = require('../../fixtures');
 
 beforeEach(registerProjections);
 
@@ -28,7 +32,7 @@ test('two different triangles of the same size return the same measurement', () 
   const tri1Area = getGeographicLibArea(tri1poly).toFixed(0);
   const tri2Area = getGeographicLibArea(tri2poly).toFixed(0);
 
-  expect(tri1Area).toBe(tri2Area);
+  assert.equal(tri1Area, tri2Area);
 });
 
 /**
@@ -50,8 +54,8 @@ test('area measurement that includes coordinates outisde of "normal" extents ret
   const normalTriArea = getGeographicLibArea(normalTriPoly).toFixed(0);
   const geoTriArea = getGeographicLibArea(geoTriPoly).toFixed(0);
   const shiftedTriArea = getGeographicLibArea(shiftedTriPoly).toFixed(0);
-  expect(normalTriArea).toBe(geoTriArea);
-  expect(normalTriArea).toBe(shiftedTriArea);
+  assert.equal(normalTriArea, geoTriArea);
+  assert.equal(normalTriArea, shiftedTriArea);
 });
 
 test('two different lines, one which crosses the antimeridian, are the same length', () => {
@@ -67,8 +71,8 @@ test('two different lines, one which crosses the antimeridian, are the same leng
   const lineString1Miles = getGeographicLibDistance(lineString1);
   const lineString2Miles = getGeographicLibDistance(lineString2);
 
-  expect(lineString1Distance).toBe(lineString2Distance);
-  expect(lineString1Miles).toBe(lineString2Miles);
+  assert.equal(lineString1Distance, lineString2Distance);
+  assert.equal(lineString1Miles, lineString2Miles);
 });
 
 test('lines which are the same numbers of degrees apart, at different poles, and which cross the poles, are the same length', () => {
@@ -87,9 +91,9 @@ test('lines which are the same numbers of degrees apart, at different poles, and
   const lineString3Distance = getGeographicLibDistance(lineString3);
   const lineString4Distance = getGeographicLibDistance(lineString4);
 
-  expect(lineString1Distance).toBe(lineString2Distance);
-  expect(lineString1Distance).toBe(lineString3Distance);
-  expect(lineString1Distance).toBe(lineString4Distance);
+  assert.equal(lineString1Distance, lineString2Distance);
+  assert.equal(lineString1Distance, lineString3Distance);
+  assert.equal(lineString1Distance, lineString4Distance);
 });
 
 /**
@@ -109,8 +113,8 @@ test('lines which cross the anti-meridian outside of "normal" extents' +
   const lineString2Distance = getGeographicLibDistance(lineString2);
   const lineString3Distance = getGeographicLibDistance(lineString3);
 
-  expect(lineString1Distance).toBe(lineString2Distance);
-  expect(lineString1Distance).toBe(lineString3Distance);
+  assert.equal(lineString1Distance, lineString2Distance);
+  assert.equal(lineString1Distance, lineString3Distance);
 });
 
 test('always use the shortest distance between two points if within normal extents', () => {
@@ -123,7 +127,7 @@ test('always use the shortest distance between two points if within normal exten
   const lineString1Distance = getGeographicLibDistance(lineString1);
   const lineString2Distance = getGeographicLibDistance(lineString2);
 
-  expect(lineString1Distance).toBe(lineString2Distance);
+  assert.equal(lineString1Distance, lineString2Distance);
 });
 
 // ─── transformLineStringArc ────────────────────────────────────────────────
@@ -134,14 +138,14 @@ describe('transformLineStringArc', () => {
   test('returns a MultiLineString', () => {
     const line = new LineString([[-74, 40], [0, 51]]);
     const result = transformLineStringArc(line, GEO);
-    expect(result).toBeInstanceOf(MultiLineString);
+    assert.ok(result instanceof MultiLineString);
   });
 
   test('transformed arc has more points than the original two-point line', () => {
     const line = new LineString([[-74, 40], [0, 51]]);
     const result = transformLineStringArc(line, GEO);
     // The flat coordinates array should have at least 3 pairs
-    expect(result.getCoordinates()[0].length).toBeGreaterThan(2);
+    assert.ok(result.getCoordinates()[0].length > 2);
   });
 
   test('arc distance matches direct geodesic distance within 0.1%', () => {
@@ -155,14 +159,14 @@ describe('transformLineStringArc', () => {
       const seg = new LineString([arcPoints[i], arcPoints[i + 1]]);
       arcDistance += getGeographicLibDistance(seg);
     }
-    expect(Math.abs(arcDistance - directDistance) / directDistance).toBeLessThan(0.001);
+    assert.ok(Math.abs(arcDistance - directDistance) / directDistance < 0.001);
   });
 
   test('handles line crossing anti-meridian (last two coords > 180 apart)', () => {
     // These two points are ~240 degrees apart in longitude → triggers checkForXFlip
     const line = new LineString([[-120, 0], [130, 0]]);
     const result = transformLineStringArc(line, GEO);
-    expect(result).toBeInstanceOf(MultiLineString);
+    assert.ok(result instanceof MultiLineString);
   });
 
   test('anti-meridian crossing line has same arc length as equivalent non-crossing line', () => {
@@ -178,7 +182,7 @@ describe('transformLineStringArc', () => {
       }
       return dist;
     };
-    expect(sumSegments(crossingArc).toFixed(0)).toBe(sumSegments(equivalentArc).toFixed(0));
+    assert.equal(sumSegments(crossingArc).toFixed(0), sumSegments(equivalentArc).toFixed(0));
   });
 });
 
@@ -190,14 +194,14 @@ describe('transformPolygonArc', () => {
   test('returns a Polygon', () => {
     const poly = new Polygon([[[0, 0], [10, 0], [0, 10], [0, 0]]]);
     const result = transformPolygonArc(poly, GEO);
-    expect(result).toBeInstanceOf(Polygon);
+    assert.ok(result instanceof Polygon);
   });
 
   test('transformed polygon ring has more points than the original', () => {
     const poly = new Polygon([[[0, 0], [10, 0], [0, 10], [0, 0]]]);
     const original = poly.getCoordinates()[0].length;
     const result = transformPolygonArc(poly, GEO);
-    expect(result.getCoordinates()[0].length).toBeGreaterThan(original);
+    assert.ok(result.getCoordinates()[0].length > original);
   });
 
   test('arc polygon area is within 1% of the direct-calculation area', () => {
@@ -206,7 +210,7 @@ describe('transformPolygonArc', () => {
     const directArea = getGeographicLibArea(poly);
     const arcPoly = transformPolygonArc(poly, GEO);
     const arcArea = getGeographicLibArea(arcPoly);
-    expect(Math.abs(arcArea - directArea) / directArea).toBeLessThan(0.01);
+    assert.ok(Math.abs(arcArea - directArea) / directArea < 0.01);
   });
 });
 
@@ -234,16 +238,16 @@ describe('downloadGeoJSON', () => {
     };
   }
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => clearAllMocks());
 
   test('calls FileSaver.saveAs with correct filename', () => {
     const measurements = {
       m1: makeFakeMeasurement('LineString', [[-74, 40], [0, 51]]),
     };
     downloadGeoJSON(measurements, GEO);
-    expect(FileSaver.saveAs).toHaveBeenCalledTimes(1);
-    const [, fileName] = FileSaver.saveAs.mock.calls[0];
-    expect(fileName).toBe('worldviewMeasurements.json');
+    assert.equal(FileSaver.saveAs.mock.callCount(), 1);
+    const [, fileName] = FileSaver.saveAs.mock.calls[0].arguments;
+    assert.equal(fileName, 'worldviewMeasurements.json');
   });
 
   test('produces a valid GeoJSON FeatureCollection blob', async () => {
@@ -251,14 +255,14 @@ describe('downloadGeoJSON', () => {
       m1: makeFakeMeasurement('LineString', [[-74, 40], [0, 51]]),
     };
     downloadGeoJSON(measurements, GEO);
-    const [blob] = FileSaver.saveAs.mock.calls[0];
-    expect(blob).toBeInstanceOf(Blob);
+    const [blob] = FileSaver.saveAs.mock.calls[0].arguments;
+    assert.ok(blob instanceof Blob);
     const text = await readBlob(blob);
     const json = JSON.parse(text);
-    expect(json.type).toBe('FeatureCollection');
-    expect(json.features).toHaveLength(1);
-    expect(json.features[0].properties.size).toBe(100);
-    expect(json.features[0].properties.units).toBe('km');
+    assert.equal(json.type, 'FeatureCollection');
+    assert.equal(json.features.length, 1);
+    assert.equal(json.features[0].properties.size, 100);
+    assert.equal(json.features[0].properties.units, 'km');
   });
 
   test('handles Polygon measurements', async () => {
@@ -266,10 +270,10 @@ describe('downloadGeoJSON', () => {
       m1: makeFakeMeasurement('Polygon', [[0, 0], [5, 0], [0, 5], [0, 0]]),
     };
     downloadGeoJSON(measurements, GEO);
-    const [blob] = FileSaver.saveAs.mock.calls[0];
+    const [blob] = FileSaver.saveAs.mock.calls[0].arguments;
     const text = await readBlob(blob);
     const json = JSON.parse(text);
-    expect(json.features[0].geometry.type).toBe('Polygon');
+    assert.equal(json.features[0].geometry.type, 'Polygon');
   });
 
   test('handles multiple measurements', async () => {
@@ -278,10 +282,10 @@ describe('downloadGeoJSON', () => {
       m2: makeFakeMeasurement('Polygon', [[0, 0], [5, 0], [0, 5], [0, 0]]),
     };
     downloadGeoJSON(measurements, GEO);
-    const [blob] = FileSaver.saveAs.mock.calls[0];
+    const [blob] = FileSaver.saveAs.mock.calls[0].arguments;
     const text = await readBlob(blob);
     const json = JSON.parse(text);
-    expect(json.features).toHaveLength(2);
+    assert.equal(json.features.length, 2);
   });
 
   test('parses size with comma-formatted numbers from overlay text', async () => {
@@ -289,9 +293,9 @@ describe('downloadGeoJSON', () => {
       m1: makeFakeMeasurement('LineString', [[-74, 40], [0, 51]], '1,234 km'),
     };
     downloadGeoJSON(measurements, GEO);
-    const [blob] = FileSaver.saveAs.mock.calls[0];
+    const [blob] = FileSaver.saveAs.mock.calls[0].arguments;
     const text = await readBlob(blob);
     const json = JSON.parse(text);
-    expect(json.features[0].properties.size).toBe(1234);
+    assert.equal(json.features[0].properties.size, 1234);
   });
 });

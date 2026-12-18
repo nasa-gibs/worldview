@@ -1,3 +1,5 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import update from 'immutability-helper';
 import { getInitialPaletteState, paletteReducer, defaultPaletteState } from './reducers';
 import fixtures from '../../fixtures';
@@ -24,8 +26,8 @@ test('SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP action updates active palette Object
     groupName: 'active',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.active['terra-aod']).toEqual(undefined);
-  expect(response.active['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.active['terra-aod'], undefined);
+  assert.notEqual(response.active['terra-aod'], undefined);
 });
 
 test('BULK_PALETTE_RENDERING_SUCCESS action merges rendered palettes with new palettes from action [palettes-reducer-bulk-render]', () => {
@@ -38,10 +40,10 @@ test('BULK_PALETTE_RENDERING_SUCCESS action merges rendered palettes with new pa
     id: 'test-2',
     rendered: { 'test-2': 'test-2' },
   });
-  expect(updatedState.rendered['test-2']).toBeUndefined();
-  expect(updatedState.rendered['test-1']).toEqual('test-1');
-  expect(response.rendered['test-2']).toEqual('test-2');
-  expect(response.rendered['test-1']).toEqual('test-1');
+  assert.equal(updatedState.rendered['test-2'], undefined);
+  assert.deepEqual(updatedState.rendered['test-1'], 'test-1');
+  assert.deepEqual(response.rendered['test-2'], 'test-2');
+  assert.deepEqual(response.rendered['test-1'], 'test-1');
 });
 
 test('CLEAR_CUSTOM action updates active palette Object [palettes-reducer-clear-custom]', () => {
@@ -52,8 +54,8 @@ test('CLEAR_CUSTOM action updates active palette Object [palettes-reducer-clear-
     groupName: 'active',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.active['terra-aod']).toEqual(undefined);
-  expect(response.active['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.active['terra-aod'], undefined);
+  assert.notEqual(response.active['terra-aod'], undefined);
 });
 
 test('SET_CUSTOM action updates active palette Object [palettes-reducer-set-custom]', () => {
@@ -64,8 +66,8 @@ test('SET_CUSTOM action updates active palette Object [palettes-reducer-set-cust
     groupName: 'active',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.active['terra-aod']).toEqual(undefined);
-  expect(response.active['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.active['terra-aod'], undefined);
+  assert.notEqual(response.active['terra-aod'], undefined);
 });
 
 test('INIT_SECOND_LAYER_GROUP action updates active palette Object [palettes-reducer-second-layer-group]', () => {
@@ -79,8 +81,8 @@ test('INIT_SECOND_LAYER_GROUP action updates active palette Object [palettes-red
     groupName: 'active',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(previousState.activeB.test).toBeUndefined();
-  expect(response.activeB.test).toEqual('tests');
+  assert.equal(previousState.activeB.test, undefined);
+  assert.deepEqual(response.activeB.test, 'tests');
 });
 
 test('REQUEST_PALETTE_START action updates active palette Object [palettes-reducer-request-palette]', () => {
@@ -89,8 +91,8 @@ test('REQUEST_PALETTE_START action updates active palette Object [palettes-reduc
     type: REQUEST_PALETTE_START,
     id: 'test',
   });
-  expect(initialPaletteState.isLoading.test).toBeUndefined();
-  expect(response.isLoading.test).toBeTruthy();
+  assert.equal(initialPaletteState.isLoading.test, undefined);
+  assert.ok(response.isLoading.test);
 });
 
 test('REQUEST_PALETTE_SUCCESS action updates active palette Object [palettes-reducer-success]', () => {
@@ -100,8 +102,8 @@ test('REQUEST_PALETTE_SUCCESS action updates active palette Object [palettes-red
     id: 'test',
     response: 'test-response',
   });
-  expect(initialPaletteState.rendered.test).toBeUndefined();
-  expect(response.rendered.test).toEqual('test-response');
+  assert.equal(initialPaletteState.rendered.test, undefined);
+  assert.deepEqual(response.rendered.test, 'test-response');
 });
 
 test('BULK_PALETTE_PRELOADING_SUCCESS action merges tourStoryPalettes [palettes-reducer-bulk-preload]', () => {
@@ -110,8 +112,8 @@ test('BULK_PALETTE_PRELOADING_SUCCESS action merges tourStoryPalettes [palettes-
     type: BULK_PALETTE_PRELOADING_SUCCESS,
     tourStoryPalettes: { 'story-1': 'story-1' },
   });
-  expect(initialPaletteState.tourStoryPalettes['story-1']).toBeUndefined();
-  expect(response.tourStoryPalettes['story-1']).toEqual('story-1');
+  assert.equal(initialPaletteState.tourStoryPalettes['story-1'], undefined);
+  assert.deepEqual(response.tourStoryPalettes['story-1'], 'story-1');
 });
 
 test('BULK_PALETTE_PRELOADING_SUCCESS action merges with existing tourStoryPalettes [palettes-reducer-bulk-preload-merge]', () => {
@@ -123,8 +125,8 @@ test('BULK_PALETTE_PRELOADING_SUCCESS action merges with existing tourStoryPalet
     type: BULK_PALETTE_PRELOADING_SUCCESS,
     tourStoryPalettes: { 'story-2': 'story-2' },
   });
-  expect(response.tourStoryPalettes['story-1']).toEqual('story-1');
-  expect(response.tourStoryPalettes['story-2']).toEqual('story-2');
+  assert.deepEqual(response.tourStoryPalettes['story-1'], 'story-1');
+  assert.deepEqual(response.tourStoryPalettes['story-2'], 'story-2');
 });
 
 test('BULK_PALETTE_PRELOADING_SUCCESS action with empty tourStoryPalettes [palettes-reducer-bulk-preload-empty]', () => {
@@ -132,7 +134,7 @@ test('BULK_PALETTE_PRELOADING_SUCCESS action with empty tourStoryPalettes [palet
   const response = paletteReducer(initialPaletteState, {
     type: BULK_PALETTE_PRELOADING_SUCCESS,
   });
-  expect(response.tourStoryPalettes).toEqual({});
+  assert.deepEqual(response.tourStoryPalettes, {});
 });
 
 test('BULK_PALETTE_RENDERING_SUCCESS action with empty rendered [palettes-reducer-bulk-render-empty]', () => {
@@ -140,7 +142,7 @@ test('BULK_PALETTE_RENDERING_SUCCESS action with empty rendered [palettes-reduce
   const response = paletteReducer(initialPaletteState, {
     type: BULK_PALETTE_RENDERING_SUCCESS,
   });
-  expect(response.rendered).toBeDefined();
+  assert.notEqual(response.rendered, undefined);
 });
 
 test('REQUEST_PALETTE_SUCCESS action removes id from isLoading [palettes-reducer-success-loading]', () => {
@@ -153,8 +155,8 @@ test('REQUEST_PALETTE_SUCCESS action removes id from isLoading [palettes-reducer
     id: 'test',
     response: 'test-response',
   });
-  expect(stateWithLoading.isLoading.test).toBeTruthy();
-  expect(response.isLoading.test).toBeUndefined();
+  assert.ok(stateWithLoading.isLoading.test);
+  assert.equal(response.isLoading.test, undefined);
 });
 
 test('INIT_SECOND_LAYER_GROUP action does not overwrite existing activeB [palettes-reducer-second-layer-group-no-overwrite]', () => {
@@ -166,8 +168,8 @@ test('INIT_SECOND_LAYER_GROUP action does not overwrite existing activeB [palett
   const response = paletteReducer(previousState, {
     type: INIT_SECOND_LAYER_GROUP,
   });
-  expect(response.activeB['aqua-cr']).toEqual('existing-b-value');
-  expect(response.activeB['terra-aod']).toBeUndefined();
+  assert.deepEqual(response.activeB['aqua-cr'], 'existing-b-value');
+  assert.equal(response.activeB['terra-aod'], undefined);
 });
 
 test('SYNC_SECOND_LAYER_GROUP action merges active into activeB with B taking precedence [palettes-reducer-sync]', () => {
@@ -179,9 +181,9 @@ test('SYNC_SECOND_LAYER_GROUP action merges active into activeB with B taking pr
   const response = paletteReducer(previousState, {
     type: SYNC_SECOND_LAYER_GROUP,
   });
-  expect(response.activeB['terra-aod']).toEqual('from-a');
-  expect(response.activeB['aqua-cr']).toEqual('from-b');
-  expect(response.activeB['shared-layer']).toEqual('b-value');
+  assert.deepEqual(response.activeB['terra-aod'], 'from-a');
+  assert.deepEqual(response.activeB['aqua-cr'], 'from-b');
+  assert.deepEqual(response.activeB['shared-layer'], 'b-value');
 });
 
 test('SYNC_SECOND_LAYER_GROUP action deep clones active and activeB [palettes-reducer-sync-clone]', () => {
@@ -193,8 +195,8 @@ test('SYNC_SECOND_LAYER_GROUP action deep clones active and activeB [palettes-re
   const response = paletteReducer(previousState, {
     type: SYNC_SECOND_LAYER_GROUP,
   });
-  expect(response.activeB['terra-aod']).toEqual({ nested: 'value' });
-  expect(response.activeB['terra-aod']).not.toBe(previousState.active['terra-aod']);
+  assert.deepEqual(response.activeB['terra-aod'], { nested: 'value' });
+  assert.notEqual(response.activeB['terra-aod'], previousState.active['terra-aod']);
 });
 
 test('SET_DISABLED_CLASSIFICATION action updates active palette Object [palettes-reducer-disabled-classification]', () => {
@@ -205,8 +207,8 @@ test('SET_DISABLED_CLASSIFICATION action updates active palette Object [palettes
     groupName: 'active',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.active['terra-aod']).toEqual(undefined);
-  expect(response.active['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.active['terra-aod'], undefined);
+  assert.notEqual(response.active['terra-aod'], undefined);
 });
 
 test('SET_DISABLED_CLASSIFICATION action updates activeB when groupName is activeB [palettes-reducer-disabled-classification-b]', () => {
@@ -217,8 +219,8 @@ test('SET_DISABLED_CLASSIFICATION action updates activeB when groupName is activ
     groupName: 'activeB',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.activeB['terra-aod']).toEqual(undefined);
-  expect(response.activeB['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.activeB['terra-aod'], undefined);
+  assert.notEqual(response.activeB['terra-aod'], undefined);
 });
 
 test('CLEAR_CUSTOM action with no palettes sets empty object [palettes-reducer-clear-custom-empty]', () => {
@@ -227,7 +229,7 @@ test('CLEAR_CUSTOM action with no palettes sets empty object [palettes-reducer-c
     type: CLEAR_CUSTOM,
     groupName: 'active',
   });
-  expect(response.active).toEqual({});
+  assert.deepEqual(response.active, {});
 });
 
 test('SET_CUSTOM action updates activeB when groupName is activeB [palettes-reducer-set-custom-b]', () => {
@@ -238,8 +240,8 @@ test('SET_CUSTOM action updates activeB when groupName is activeB [palettes-redu
     groupName: 'activeB',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.activeB['terra-aod']).toEqual(undefined);
-  expect(response.activeB['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.activeB['terra-aod'], undefined);
+  assert.notEqual(response.activeB['terra-aod'], undefined);
 });
 
 test('LOADED_CUSTOM_PALETTES action updates custom palettes [palettes-reducer-loaded-custom]', () => {
@@ -249,7 +251,7 @@ test('LOADED_CUSTOM_PALETTES action updates custom palettes [palettes-reducer-lo
     type: LOADED_CUSTOM_PALETTES,
     custom: newCustom,
   });
-  expect(response.custom['my-custom']).toEqual({ colors: ['ff0000ff'] });
+  assert.deepEqual(response.custom['my-custom'], { colors: ['ff0000ff'] });
 });
 
 test('LOADED_CUSTOM_PALETTES action with no custom sets empty object [palettes-reducer-loaded-custom-empty]', () => {
@@ -260,7 +262,7 @@ test('LOADED_CUSTOM_PALETTES action with no custom sets empty object [palettes-r
   const response = paletteReducer(stateWithCustom, {
     type: LOADED_CUSTOM_PALETTES,
   });
-  expect(response.custom).toEqual({});
+  assert.deepEqual(response.custom, {});
 });
 
 test('default case returns existing state unchanged [palettes-reducer-default]', () => {
@@ -268,28 +270,28 @@ test('default case returns existing state unchanged [palettes-reducer-default]',
   const response = paletteReducer(initialPaletteState, {
     type: 'UNKNOWN_ACTION_TYPE',
   });
-  expect(response).toBe(initialPaletteState);
+  assert.equal(response, initialPaletteState);
 });
 
 test('paletteReducer uses defaultPaletteState when no state is provided [palettes-reducer-default-state]', () => {
   const response = paletteReducer(undefined, { type: 'UNKNOWN_ACTION_TYPE' });
-  expect(response).toEqual(defaultPaletteState);
+  assert.deepEqual(response, defaultPaletteState);
 });
 
 test('getInitialPaletteState returns defaultPaletteState shape when config is empty [palettes-reducer-initial-empty]', () => {
   const response = getInitialPaletteState({});
-  expect(response.rendered).toEqual({});
-  expect(response.custom).toEqual({});
-  expect(response.active).toEqual({});
-  expect(response.activeB).toEqual({});
-  expect(response.isLoading).toEqual({});
-  expect(response.tourStoryPalettes).toEqual({});
+  assert.deepEqual(response.rendered, {});
+  assert.deepEqual(response.custom, {});
+  assert.deepEqual(response.active, {});
+  assert.deepEqual(response.activeB, {});
+  assert.deepEqual(response.isLoading, {});
+  assert.deepEqual(response.tourStoryPalettes, {});
 });
 
 test('getInitialPaletteState populates rendered and custom from config [palettes-reducer-initial-config]', () => {
   const response = getInitialPaletteState(config);
-  expect(response.rendered).toEqual(config.palettes.rendered);
-  expect(response.custom).toEqual(config.palettes.custom);
+  assert.deepEqual(response.rendered, config.palettes.rendered);
+  assert.deepEqual(response.custom, config.palettes.custom);
 });
 
 test('groupName defaults to active when not provided in action [palettes-reducer-groupname-default]', () => {
@@ -299,8 +301,8 @@ test('groupName defaults to active when not provided in action [palettes-reducer
     layerId: 'terra-aod',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(response.active['terra-aod']).toBeDefined();
-  expect(response.activeB['terra-aod']).toBeUndefined();
+  assert.notEqual(response.active['terra-aod'], undefined);
+  assert.equal(response.activeB['terra-aod'], undefined);
 });
 
 test('SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP action updates activeB when groupName is activeB [palettes-reducer-threshold-b]', () => {
@@ -311,6 +313,6 @@ test('SET_THRESHOLD_RANGE_SQUASH_AND_NOCLIP action updates activeB when groupNam
     groupName: 'activeB',
     palettes: { 'terra-aod': config.palettes.rendered['terra-aod'] },
   });
-  expect(initialPaletteState.activeB['terra-aod']).toEqual(undefined);
-  expect(response.activeB['terra-aod']).toBeDefined();
+  assert.deepEqual(initialPaletteState.activeB['terra-aod'], undefined);
+  assert.notEqual(response.activeB['terra-aod'], undefined);
 });

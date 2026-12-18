@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   TOGGLE_KIOSK_MODE,
   DISPLAY_STATIC_MAP,
@@ -18,7 +20,7 @@ describe('uiReducers', () => {
       isKioskModeActive: isActive,
     };
 
-    expect(uiReducers(uiState, action)).toEqual(expectedState);
+    assert.deepEqual(uiReducers(uiState, action), expectedState);
   });
 
   it('Handles display static map action [ui-reducer-display-static-map]', () => {
@@ -33,7 +35,7 @@ describe('uiReducers', () => {
       displayStaticMap: isActive,
     };
 
-    expect(uiReducers(uiState, action)).toEqual(expectedState);
+    assert.deepEqual(uiReducers(uiState, action), expectedState);
   });
 
   it('Handles ready for kiosk animation action [ui-reducer-ready-for-animation]', () => {
@@ -48,6 +50,6 @@ describe('uiReducers', () => {
       readyForKioskAnimation: toggleAnimation,
     };
 
-    expect(uiReducers(uiState, action)).toEqual(expectedState);
+    assert.deepEqual(uiReducers(uiState, action), expectedState);
   });
 });

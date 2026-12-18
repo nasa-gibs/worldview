@@ -1,11 +1,17 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertInDocument, assertNotInDocument } from '#test/dom';
 import { render } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import CoverageLine from './coverage-line';
 
-jest.mock('../../../modules/date/util', () => ({
-  formatDisplayDate: jest.fn((date) => `MOCK_${date.toISOString().split('T')[0]}`),
-}));
+mock.module('../../../modules/date/util', {
+  cache: true,
+  exports: {
+    formatDisplayDate: mock.fn((date) => `MOCK_${date.toISOString().split('T')[0]}`),
+  },
+});
+
+const { default: CoverageLine } = require('./coverage-line');
 
 const defaultOption = {
   leftOffset: 0,
@@ -41,32 +47,32 @@ describe('CoverageLine', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'SINGLE', '2020-01-01T00:00:00.000Z', '2020-12-31T00:00:00.000Z', 'days',
       );
-      expect(result.dateRangeStart).toBe('MOCK_2020-01-01');
-      expect(result.dateRangeEnd).toBe('MOCK_2020-12-31');
-      expect(result.toolTipText).toBe('MOCK_2020-01-01 to MOCK_2020-12-31');
+      assert.equal(result.dateRangeStart, 'MOCK_2020-01-01');
+      assert.equal(result.dateRangeEnd, 'MOCK_2020-12-31');
+      assert.equal(result.toolTipText, 'MOCK_2020-01-01 to MOCK_2020-12-31');
     });
 
     it('uses "Start" when startDate is null', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'SINGLE', null, '2020-12-31T00:00:00.000Z', 'days',
       );
-      expect(result.dateRangeStart).toBe('Start');
-      expect(result.toolTipText).toBe('Start to MOCK_2020-12-31');
+      assert.equal(result.dateRangeStart, 'Start');
+      assert.equal(result.toolTipText, 'Start to MOCK_2020-12-31');
     });
 
     it('uses "Present" when endDate is null', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'SINGLE', '2020-01-01T00:00:00.000Z', null, 'days',
       );
-      expect(result.dateRangeEnd).toBe('Present');
-      expect(result.toolTipText).toBe('MOCK_2020-01-01 to Present');
+      assert.equal(result.dateRangeEnd, 'Present');
+      assert.equal(result.toolTipText, 'MOCK_2020-01-01 to Present');
     });
 
     it('uses "Start" and "Present" when both dates are null', () => {
       const result = CoverageLine.getFormattedDisplayDates('SINGLE', null, null, 'days');
-      expect(result.dateRangeStart).toBe('Start');
-      expect(result.dateRangeEnd).toBe('Present');
-      expect(result.toolTipText).toBe('Start to Present');
+      assert.equal(result.dateRangeStart, 'Start');
+      assert.equal(result.dateRangeEnd, 'Present');
+      assert.equal(result.toolTipText, 'Start to Present');
     });
   });
 
@@ -75,21 +81,21 @@ describe('CoverageLine', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'MULTI', '2020-01-01T14:50:00.000Z', '2020-01-01T15:00:00.000Z', 'minutes',
       );
-      expect(result.toolTipText).toBe('14:50 to 15:00');
+      assert.equal(result.toolTipText, '14:50 to 15:00');
     });
 
     it('replaces colons and dots in dateRangeStart with underscores', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'MULTI', '2020-01-01T14:50:00.000Z', '2020-01-01T15:00:00.000Z', 'minutes',
       );
-      expect(result.dateRangeStart).toBe('14_50_00_000Z');
+      assert.equal(result.dateRangeStart, '14_50_00_000Z');
     });
 
     it('replaces colons and dots in dateRangeEnd with underscores', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'MULTI', '2020-01-01T14:50:00.000Z', '2020-01-01T15:00:00.000Z', 'minutes',
       );
-      expect(result.dateRangeEnd).toBe('15_00_00_000Z');
+      assert.equal(result.dateRangeEnd, '15_00_00_000Z');
     });
   });
 
@@ -98,16 +104,16 @@ describe('CoverageLine', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'MULTI', '2020-01-01T00:00:00.000Z', '2020-12-31T00:00:00.000Z', 'days',
       );
-      expect(result.dateRangeStart).toBe('MOCK_2020-01-01');
-      expect(result.dateRangeEnd).toBe('MOCK_2020-12-31');
-      expect(result.toolTipText).toBe('MOCK_2020-01-01 to MOCK_2020-12-31');
+      assert.equal(result.dateRangeStart, 'MOCK_2020-01-01');
+      assert.equal(result.dateRangeEnd, 'MOCK_2020-12-31');
+      assert.equal(result.toolTipText, 'MOCK_2020-01-01 to MOCK_2020-12-31');
     });
 
     it('formats full dates for months period', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'MULTI', '2020-01-01T00:00:00.000Z', '2020-06-01T00:00:00.000Z', 'months',
       );
-      expect(result.toolTipText).toBe('MOCK_2020-01-01 to MOCK_2020-06-01');
+      assert.equal(result.toolTipText, 'MOCK_2020-01-01 to MOCK_2020-06-01');
     });
   });
 
@@ -116,9 +122,9 @@ describe('CoverageLine', () => {
       const result = CoverageLine.getFormattedDisplayDates(
         'UNKNOWN', '2020-01-01T00:00:00.000Z', '2020-12-31T00:00:00.000Z', 'days',
       );
-      expect(result.dateRangeStart).toBeUndefined();
-      expect(result.dateRangeEnd).toBeUndefined();
-      expect(result.toolTipText).toBeUndefined();
+      assert.equal(result.dateRangeStart, undefined);
+      assert.equal(result.dateRangeEnd, undefined);
+      assert.equal(result.toolTipText, undefined);
     });
   });
 
@@ -126,7 +132,7 @@ describe('CoverageLine', () => {
     it('renders a <g> with clipPath per option', () => {
       const { container } = renderComponent();
       const groups = container.querySelectorAll('g[clip-path="url(#coverageLineBoundary)"]');
-      expect(groups).toHaveLength(1);
+      assert.equal(groups.length, 1);
     });
 
     it('renders multiple <g> elements for multiple options', () => {
@@ -134,26 +140,26 @@ describe('CoverageLine', () => {
         options: [{ ...defaultOption }, { ...defaultOption, leftOffset: 10 }],
       });
       const groups = container.querySelectorAll('g[clip-path="url(#coverageLineBoundary)"]');
-      expect(groups).toHaveLength(2);
+      assert.equal(groups.length, 2);
     });
 
     it('renders a <rect> with class layer-coverage-line', () => {
       const { container } = renderComponent();
-      expect(getRect(container)).toBeInTheDocument();
+      assertInDocument(getRect(container));
     });
 
     it('rect has a <title> containing the toolTipText', () => {
       const { container } = renderComponent();
       const title = getRect(container).querySelector('title');
-      expect(title.textContent).toBe('MOCK_2020-01-01 to MOCK_2020-12-31');
+      assert.equal(title.textContent, 'MOCK_2020-01-01 to MOCK_2020-12-31');
     });
 
     it('rect id encodes layer id, dateRangeStart and dateRangeEnd', () => {
       const { container } = renderComponent();
       const rect = getRect(container);
-      expect(rect.id).toContain('test-layer');
-      expect(rect.id).toContain('MOCK_2020-01-01');
-      expect(rect.id).toContain('MOCK_2020-12-31');
+      assert.ok(rect.id.includes('test-layer'));
+      assert.ok(rect.id.includes('MOCK_2020-01-01'));
+      assert.ok(rect.id.includes('MOCK_2020-12-31'));
     });
 
     it('rect id for minutes MULTI uses underscore-encoded time strings', () => {
@@ -164,25 +170,25 @@ describe('CoverageLine', () => {
         endDate: '2020-01-01T15:00:00.000Z',
       });
       const rect = getRect(container);
-      expect(rect.id).toContain('14_50_00_000Z');
-      expect(rect.id).toContain('15_00_00_000Z');
+      assert.ok(rect.id.includes('14_50_00_000Z'));
+      assert.ok(rect.id.includes('15_00_00_000Z'));
     });
 
     it('renders nothing when options array is empty', () => {
       const { container } = renderComponent({ options: [] });
-      expect(container.querySelector('.layer-coverage-line')).not.toBeInTheDocument();
+      assertNotInDocument(container.querySelector('.layer-coverage-line'));
     });
   });
 
   describe('patternType — rect fill', () => {
     it('uses coverage-line-pattern for blue color', () => {
       const { container } = renderComponent({ color: 'rgb(0, 69, 123)' });
-      expect(getRect(container).getAttribute('fill')).toBe('url(#coverage-line-pattern)');
+      assert.equal(getRect(container).getAttribute('fill'), 'url(#coverage-line-pattern)');
     });
 
     it('uses coverage-line-pattern-hidden for non-blue color', () => {
       const { container } = renderComponent({ color: 'rgb(116, 116, 116)' });
-      expect(getRect(container).getAttribute('fill')).toBe('url(#coverage-line-pattern-hidden)');
+      assert.equal(getRect(container).getAttribute('fill'), 'url(#coverage-line-pattern-hidden)');
     });
   });
 
@@ -191,21 +197,21 @@ describe('CoverageLine', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, width: 80 }],
       });
-      expect(getRect(container).getAttribute('width')).toBe('80px');
+      assert.equal(getRect(container).getAttribute('width'), '80px');
     });
 
     it('clamps negative width to 0', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, width: -10 }],
       });
-      expect(getRect(container).getAttribute('width')).toBe('0px');
+      assert.equal(getRect(container).getAttribute('width'), '0px');
     });
 
     it('uses 0 for zero width', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, width: 0 }],
       });
-      expect(getRect(container).getAttribute('width')).toBe('0px');
+      assert.equal(getRect(container).getAttribute('width'), '0px');
     });
   });
 
@@ -220,14 +226,14 @@ describe('CoverageLine', () => {
           layerEndBeforeAxisBack: false,
         }],
       });
-      expect(getRect(container).getAttribute('transform')).toBe('translate(50)');
+      assert.equal(getRect(container).getAttribute('transform'), 'translate(50)');
     });
 
     it('uses leftOffset when leftOffset is non-zero', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, leftOffset: 30 }],
       });
-      expect(getRect(container).getAttribute('transform')).toBe('translate(30)');
+      assert.equal(getRect(container).getAttribute('transform'), 'translate(30)');
     });
 
     it('uses leftOffset when isWidthGreaterThanRendered is false', () => {
@@ -235,7 +241,7 @@ describe('CoverageLine', () => {
         positionTransformX: 50,
         options: [{ ...defaultOption, leftOffset: 0, isWidthGreaterThanRendered: false }],
       });
-      expect(getRect(container).getAttribute('transform')).toBe('translate(0)');
+      assert.equal(getRect(container).getAttribute('transform'), 'translate(0)');
     });
   });
 
@@ -244,14 +250,14 @@ describe('CoverageLine', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, isWidthGreaterThanRendered: false }],
       });
-      expect(getRect(container).getAttribute('rx')).toBe('6');
+      assert.equal(getRect(container).getAttribute('rx'), '6');
     });
 
     it('is "6" when isWidthGreaterThanRendered=true and leftOffset is non-zero', () => {
       const { container } = renderComponent({
         options: [{ ...defaultOption, isWidthGreaterThanRendered: true, leftOffset: 5 }],
       });
-      expect(getRect(container).getAttribute('rx')).toBe('6');
+      assert.equal(getRect(container).getAttribute('rx'), '6');
     });
 
     it('is "0" when isWidthGreaterThanRendered=true, leftOffset=0, no false-transform', () => {
@@ -264,7 +270,7 @@ describe('CoverageLine', () => {
           layerStartBeforeAxisFront: false,
         }],
       });
-      expect(getRect(container).getAttribute('rx')).toBe('0');
+      assert.equal(getRect(container).getAttribute('rx'), '0');
     });
   });
 
@@ -281,9 +287,9 @@ describe('CoverageLine', () => {
         }],
       });
       const rect = getRect(container);
-      expect(rect.getAttribute('width')).toBe('50px');           // 100 - 50
-      expect(rect.getAttribute('transform')).toBe('translate(50)'); // 0 + 50
-      expect(rect.getAttribute('rx')).toBe('6');
+      assert.equal(rect.getAttribute('width'), '50px');           // 100 - 50
+      assert.equal(rect.getAttribute('transform'), 'translate(50)'); // 0 + 50
+      assert.equal(rect.getAttribute('rx'), '6');
     });
 
     it('fires when isWidthGreaterThanRendered=false and layerStartBeforeAxisFront=true: adjusts width, transform, rx=6', () => {
@@ -298,9 +304,9 @@ describe('CoverageLine', () => {
         }],
       });
       const rect = getRect(container);
-      expect(rect.getAttribute('width')).toBe('50px');
-      expect(rect.getAttribute('transform')).toBe('translate(50)');
-      expect(rect.getAttribute('rx')).toBe('6');
+      assert.equal(rect.getAttribute('width'), '50px');
+      assert.equal(rect.getAttribute('transform'), 'translate(50)');
+      assert.equal(rect.getAttribute('rx'), '6');
     });
 
     it('does not fire when leftOffset is non-zero', () => {
@@ -315,8 +321,8 @@ describe('CoverageLine', () => {
         }],
       });
       const rect = getRect(container);
-      expect(rect.getAttribute('width')).toBe('100px');
-      expect(rect.getAttribute('transform')).toBe('translate(10)');
+      assert.equal(rect.getAttribute('width'), '100px');
+      assert.equal(rect.getAttribute('transform'), 'translate(10)');
     });
   });
 });

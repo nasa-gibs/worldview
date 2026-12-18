@@ -1,47 +1,71 @@
 /* eslint-disable no-new */
 // swipe.test.js
-
-import Swipe from './swipe';
-import { getCompareDates } from '../../modules/compare/selectors';
-import { getRenderPixel } from 'ol/render';
-import util from '../../util/util';
-import { COMPARE_MOVE_START } from '../../util/constants';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, assertNotCalledWith, match } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 
 // ─────────────────────────────────────────────
 // Mocks
 // ─────────────────────────────────────────────
 
-jest.mock('react-dom/client', () => ({
-  createRoot: jest.fn(() => ({ render: jest.fn() })),
-}));
-
-jest.mock('@fortawesome/react-fontawesome', () => ({
-  FontAwesomeIcon: () => null,
-}));
-
-jest.mock('lodash/round', () => jest.fn((val) => Math.round(val)));
-jest.mock('lodash/each', () => jest.fn((collection, fn) => collection.forEach(fn)));
-
-jest.mock('ol/render', () => ({
-  getRenderPixel: jest.fn((event, coord) => coord),
-}));
-
-jest.mock('../../modules/compare/selectors', () => ({
-  getCompareDates: jest.fn(),
-}));
-
-jest.mock('../../util/util', () => ({
-  events: {
-    trigger: jest.fn(),
+mock.module('react-dom/client', {
+  cache: true,
+  exports: {
+    createRoot: mock.fn(() => ({ render: mock.fn() })),
   },
-}));
+});
+mock.module('@fortawesome/react-fontawesome', {
+  cache: true,
+  exports: {
+    FontAwesomeIcon: () => null,
+  },
+});
+mock.module('lodash/round', {
+  cache: true,
+  exports: { default: mock.fn((val) => Math.round(val)) },
+});
+mock.module('lodash/each', {
+  cache: true,
+  exports: { default: mock.fn((collection, fn) => collection.forEach(fn)) },
+});
+mock.module('ol/render', {
+  cache: true,
+  exports: {
+    getRenderPixel: mock.fn((event, coord) => coord),
+  },
+});
+mock.module('../../modules/compare/selectors', {
+  cache: true,
+  exports: {
+    getCompareDates: mock.fn(),
+  },
+});
+mock.module('../../util/util', {
+  cache: true,
+  exports: {
+    events: {
+      trigger: mock.fn(),
+    },
+  },
+});
+mock.module('../../util/constants', {
+  cache: true,
+  exports: {
+    COMPARE_MOVE_START: 'compare:movestart',
+  },
+});
 
-jest.mock('../../util/constants', () => ({
-  COMPARE_MOVE_START: 'compare:movestart',
-}));
+const { default: Swipe } = require('./swipe');
+const { getCompareDates } = require('../../modules/compare/selectors');
+const { getRenderPixel } = require('ol/render');
+const util = require('../../util/util');
+const { COMPARE_MOVE_START } = require('../../util/constants');
 
 const registeredResizeListeners = [];
+
 const originalAddEventListener = window.addEventListener.bind(window);
+
 const originalRemoveEventListener = window.removeEventListener.bind(window);
 
 // Override addEventListener once, before any tests run
@@ -75,9 +99,9 @@ afterEach(() => {
 /** Creates a mock OL layer with optional sub-layers */
 const makeMockLayer = (subLayers = null) => {
   const layer = {
-    on: jest.fn(),
-    un: jest.fn(),
-    get: jest.fn((key) => {
+    on: mock.fn(),
+    un: mock.fn(),
+    get: mock.fn((key) => {
       if (key === 'layers' && subLayers) {
         return { getArray: () => subLayers };
       }
@@ -93,13 +117,13 @@ const makeMockMap = (layerGroupsA = [], layerGroupsB = []) => {
   document.body.appendChild(mapEl);
 
   return {
-    getTargetElement: jest.fn(() => mapEl),
-    render: jest.fn(),
-    getSize: jest.fn(() => [1000, 800]),
-    getLayers: jest.fn(() => ({
-      getArray: jest.fn(() => [
-        { getLayersArray: jest.fn(() => layerGroupsA) },
-        { getLayersArray: jest.fn(() => layerGroupsB) },
+    getTargetElement: mock.fn(() => mapEl),
+    render: mock.fn(),
+    getSize: mock.fn(() => [1000, 800]),
+    getLayers: mock.fn(() => ({
+      getArray: mock.fn(() => [
+        { getLayersArray: mock.fn(() => layerGroupsA) },
+        { getLayersArray: mock.fn(() => layerGroupsB) },
       ]),
     })),
   };
@@ -107,9 +131,9 @@ const makeMockMap = (layerGroupsA = [], layerGroupsB = []) => {
 
 /** Creates a mock Redux-like store */
 const makeMockStore = (dateA = '2023-01-01', dateB = '2023-06-01') => {
-  getCompareDates.mockReturnValue({ dateA, dateB });
+  getCompareDates.mock.mockImplementation(returns({ dateA, dateB }));
   return {
-    getState: jest.fn(() => ({})),
+    getState: mock.fn(() => ({})),
   };
 };
 
@@ -131,7 +155,7 @@ describe('Swipe class', () => {
   let swipe;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     // Reset jsdom body between tests
     document.body.innerHTML = '';
     map = makeMockMap();
@@ -145,31 +169,31 @@ describe('Swipe class', () => {
     it('should set percentSwipe from valueOverride / 100', () => {
       // Verify the swipe line is translated to 50% of window width
       const line = document.querySelector('.ab-swipe-line');
-      expect(line).not.toBeNull();
+      assert.notEqual(line, null);
       const expectedOffset = window.innerWidth * 0.5;
-      expect(line.style.transform).toBe(`translateX( ${expectedOffset}px)`);
+      assert.equal(line.style.transform, `translateX( ${expectedOffset}px)`);
     });
 
     it('should call create() on construction', () => {
       const line = document.querySelector('.ab-swipe-line');
-      expect(line).not.toBeNull();
+      assert.notEqual(line, null);
     });
 
     it('should expose getSwipeOffset function', () => {
-      expect(typeof swipe.getSwipeOffset).toBe('function');
+      assert.equal(typeof swipe.getSwipeOffset, 'function');
     });
 
     it('should store a reference to the OL map', () => {
-      expect(swipe.map).toBe(map);
+      assert.equal(swipe.map, map);
     });
 
     it('should register a window resize listener', () => {
-      const addEventSpy = jest.spyOn(window, 'addEventListener');
+      const addEventSpy = mock.method(window, 'addEventListener');
       const map2 = makeMockMap();
       const store2 = makeMockStore();
       new Swipe(map2, store2, defaultListenerObj, 50);
-      const resizeCall = addEventSpy.mock.calls.find(([event]) => event === 'resize');
-      expect(resizeCall).toBeDefined();
+      const resizeCall = addEventSpy.mock.calls.map((call) => call.arguments).find(([event]) => event === 'resize');
+      assert.notEqual(resizeCall, undefined);
     });
   });
 
@@ -177,14 +201,14 @@ describe('Swipe class', () => {
 
   describe('create()', () => {
     it('should read dates from the store via getCompareDates', () => {
-      expect(getCompareDates).toHaveBeenCalled();
-      expect(swipe.dateA).toBe('2023-01-01');
-      expect(swipe.dateB).toBe('2023-06-01');
+      assert.ok(getCompareDates.mock.callCount() > 0);
+      assert.equal(swipe.dateA, '2023-01-01');
+      assert.equal(swipe.dateB, '2023-06-01');
     });
 
     it('should append the swipe line element to the map container', () => {
       const mapEl = map.getTargetElement();
-      expect(mapEl.querySelector('.ab-swipe-line')).not.toBeNull();
+      assert.notEqual(mapEl.querySelector('.ab-swipe-line'), null);
     });
   });
 
@@ -194,7 +218,7 @@ describe('Swipe class', () => {
     it('should remove the swipe line from the DOM', () => {
       swipe.destroy();
       const line = document.querySelector('.ab-swipe-line');
-      expect(line).toBeNull();
+      assert.equal(line, null);
     });
 
     it('should call layer.un() for prerender and postrender on side A layers', () => {
@@ -207,8 +231,8 @@ describe('Swipe class', () => {
       swipeWithLayers.update(storeWithLayers);
       swipeWithLayers.destroy();
 
-      expect(layerA.un).toHaveBeenCalledWith('prerender', expect.any(Function));
-      expect(layerA.un).toHaveBeenCalledWith('postrender', expect.any(Function));
+      assertCalledWith(layerA.un, 'prerender', match.any(Function));
+      assertCalledWith(layerA.un, 'postrender', match.any(Function));
     });
 
     it('should call layer.un() for prerender and postrender on side B layers', () => {
@@ -221,14 +245,14 @@ describe('Swipe class', () => {
       swipeWithLayers.update(storeWithLayers);
       swipeWithLayers.destroy();
 
-      expect(layerB.un).toHaveBeenCalledWith('prerender', expect.any(Function));
-      expect(layerB.un).toHaveBeenCalledWith('postrender', expect.any(Function));
+      assertCalledWith(layerB.un, 'prerender', match.any(Function));
+      assertCalledWith(layerB.un, 'postrender', match.any(Function));
     });
 
     it('should reset layersSideA and layersSideB to empty arrays after destroy', () => {
       // After destroy, a subsequent update should not attempt to un-register
       // old layers (no error thrown)
-      expect(() => swipe.destroy()).not.toThrow();
+      assert.doesNotThrow(() => swipe.destroy());
     });
   });
 
@@ -244,32 +268,32 @@ describe('Swipe class', () => {
 
       swipeWithLayers.update(storeWithLayers);
 
-      expect(layerA.on).toHaveBeenCalledWith('prerender', expect.any(Function));
-      expect(layerA.on).toHaveBeenCalledWith('postrender', expect.any(Function));
-      expect(layerB.on).toHaveBeenCalledWith('prerender', expect.any(Function));
-      expect(layerB.on).toHaveBeenCalledWith('postrender', expect.any(Function));
+      assertCalledWith(layerA.on, 'prerender', match.any(Function));
+      assertCalledWith(layerA.on, 'postrender', match.any(Function));
+      assertCalledWith(layerB.on, 'prerender', match.any(Function));
+      assertCalledWith(layerB.on, 'postrender', match.any(Function));
     });
 
     it('should call destroy() and create() when dates change', () => {
-      const destroySpy = jest.spyOn(swipe, 'destroy');
-      const createSpy = jest.spyOn(swipe, 'create');
+      const destroySpy = mock.method(swipe, 'destroy');
+      const createSpy = mock.method(swipe, 'create');
 
       // Simulate new dates
-      getCompareDates.mockReturnValue({ dateA: '2024-01-01', dateB: '2024-06-01' });
+      getCompareDates.mock.mockImplementation(returns({ dateA: '2024-01-01', dateB: '2024-06-01' }));
       swipe.update(store);
 
-      expect(destroySpy).toHaveBeenCalledTimes(1);
-      expect(createSpy).toHaveBeenCalledTimes(1);
+      assert.equal(destroySpy.mock.callCount(), 1);
+      assert.equal(createSpy.mock.callCount(), 1);
     });
 
     it('should not call destroy() when dates are unchanged', () => {
-      const destroySpy = jest.spyOn(swipe, 'destroy');
+      const destroySpy = mock.method(swipe, 'destroy');
 
       // Same dates as initial
-      getCompareDates.mockReturnValue({ dateA: '2023-01-01', dateB: '2023-06-01' });
+      getCompareDates.mock.mockImplementation(returns({ dateA: '2023-01-01', dateB: '2023-06-01' }));
       swipe.update(store);
 
-      expect(destroySpy).not.toHaveBeenCalled();
+      assert.equal(destroySpy.mock.callCount(), 0);
     });
   });
 
@@ -278,33 +302,33 @@ describe('Swipe class', () => {
   describe('applyEventListeners()', () => {
     it('should call callback directly for a flat (non-group) layer', () => {
       const layer = makeMockLayer();
-      const callback = jest.fn();
+      const callback = mock.fn();
       swipe.applyEventListeners(layer, callback);
-      expect(callback).toHaveBeenCalledWith(layer);
+      assertCalledWith(callback, layer);
     });
 
     it('should recurse into sub-layers for a layer group', () => {
       const subLayer = makeMockLayer();
       const groupLayer = makeMockLayer([subLayer]);
-      const callback = jest.fn();
+      const callback = mock.fn();
 
       swipe.applyEventListeners(groupLayer, callback);
 
       // callback should be applied to the leaf sub-layer, not the group
-      expect(callback).toHaveBeenCalledWith(subLayer);
-      expect(callback).not.toHaveBeenCalledWith(groupLayer);
+      assertCalledWith(callback, subLayer);
+      assertNotCalledWith(callback, groupLayer);
     });
 
     it('should handle deeply nested layer groups', () => {
       const deepLeaf = makeMockLayer();
       const midLayer = makeMockLayer([deepLeaf]);
       const topGroup = makeMockLayer([midLayer]);
-      const callback = jest.fn();
+      const callback = mock.fn();
 
       swipe.applyEventListeners(topGroup, callback);
 
-      expect(callback).toHaveBeenCalledWith(deepLeaf);
-      expect(callback).toHaveBeenCalledTimes(1);
+      assertCalledWith(callback, deepLeaf);
+      assert.equal(callback.mock.callCount(), 1);
     });
   });
 
@@ -313,39 +337,39 @@ describe('Swipe class', () => {
   describe('setClipMaskA()', () => {
     it('should call context.save(), beginPath(), and clip()', () => {
       const ctx = {
-        save: jest.fn(),
-        beginPath: jest.fn(),
-        moveTo: jest.fn(),
-        lineTo: jest.fn(),
-        closePath: jest.fn(),
-        clip: jest.fn(),
-        restore: jest.fn(),
+        save: mock.fn(),
+        beginPath: mock.fn(),
+        moveTo: mock.fn(),
+        lineTo: mock.fn(),
+        closePath: mock.fn(),
+        clip: mock.fn(),
+        restore: mock.fn(),
       };
       const event = { context: ctx };
       swipe.setClipMaskA(event);
 
-      expect(ctx.save).toHaveBeenCalled();
-      expect(ctx.beginPath).toHaveBeenCalled();
-      expect(ctx.clip).toHaveBeenCalled();
+      assert.ok(ctx.save.mock.callCount() > 0);
+      assert.ok(ctx.beginPath.mock.callCount() > 0);
+      assert.ok(ctx.clip.mock.callCount() > 0);
     });
 
     it('should call getRenderPixel with the correct map size coordinates', () => {
       const ctx = {
-        save: jest.fn(),
-        beginPath: jest.fn(),
-        moveTo: jest.fn(),
-        lineTo: jest.fn(),
-        closePath: jest.fn(),
-        clip: jest.fn(),
+        save: mock.fn(),
+        beginPath: mock.fn(),
+        moveTo: mock.fn(),
+        lineTo: mock.fn(),
+        closePath: mock.fn(),
+        clip: mock.fn(),
       };
       const event = { context: ctx };
       swipe.setClipMaskA(event);
 
       // percentSwipe = 50/100 = 0.5, mapSize = [1000, 800] → widthSideA = 500
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [0, 0]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [0, 800]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [500, 800]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [500, 0]);
+      assertCalledWith(getRenderPixel, event, [0, 0]);
+      assertCalledWith(getRenderPixel, event, [0, 800]);
+      assertCalledWith(getRenderPixel, event, [500, 800]);
+      assertCalledWith(getRenderPixel, event, [500, 0]);
     });
   });
 
@@ -354,38 +378,38 @@ describe('Swipe class', () => {
   describe('setClipMaskB()', () => {
     it('should call context.save(), beginPath(), and clip()', () => {
       const ctx = {
-        save: jest.fn(),
-        beginPath: jest.fn(),
-        moveTo: jest.fn(),
-        lineTo: jest.fn(),
-        closePath: jest.fn(),
-        clip: jest.fn(),
+        save: mock.fn(),
+        beginPath: mock.fn(),
+        moveTo: mock.fn(),
+        lineTo: mock.fn(),
+        closePath: mock.fn(),
+        clip: mock.fn(),
       };
       const event = { context: ctx };
       swipe.setClipMaskB(event);
 
-      expect(ctx.save).toHaveBeenCalled();
-      expect(ctx.beginPath).toHaveBeenCalled();
-      expect(ctx.clip).toHaveBeenCalled();
+      assert.ok(ctx.save.mock.callCount() > 0);
+      assert.ok(ctx.beginPath.mock.callCount() > 0);
+      assert.ok(ctx.clip.mock.callCount() > 0);
     });
 
     it('should call getRenderPixel with the correct side B coordinates', () => {
       const ctx = {
-        save: jest.fn(),
-        beginPath: jest.fn(),
-        moveTo: jest.fn(),
-        lineTo: jest.fn(),
-        closePath: jest.fn(),
-        clip: jest.fn(),
+        save: mock.fn(),
+        beginPath: mock.fn(),
+        moveTo: mock.fn(),
+        lineTo: mock.fn(),
+        closePath: mock.fn(),
+        clip: mock.fn(),
       };
       const event = { context: ctx };
       swipe.setClipMaskB(event);
 
       // widthSideB = 1000 * 0.5 = 500, mapSize = [1000, 800]
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [500, 0]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [500, 800]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [1000, 800]);
-      expect(getRenderPixel).toHaveBeenCalledWith(event, [1000, 0]);
+      assertCalledWith(getRenderPixel, event, [500, 0]);
+      assertCalledWith(getRenderPixel, event, [500, 800]);
+      assertCalledWith(getRenderPixel, event, [1000, 800]);
+      assertCalledWith(getRenderPixel, event, [1000, 0]);
     });
   });
 });
@@ -396,7 +420,7 @@ describe('Swipe class', () => {
 
 describe('addLineOverlay DOM structure', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -408,71 +432,71 @@ describe('addLineOverlay DOM structure', () => {
 
   it('should render an element with class "ab-swipe-line"', () => {
     buildSwipe('2023-01-01', '2023-06-01');
-    expect(document.querySelector('.ab-swipe-line')).not.toBeNull();
+    assert.notEqual(document.querySelector('.ab-swipe-line'), null);
   });
 
   it('should render the left label with text "A"', () => {
     buildSwipe('2023-01-01', '2023-06-01');
     const leftLabel = document.querySelector('.left-label');
-    expect(leftLabel.textContent).toContain('A');
+    assert.ok(leftLabel.textContent.includes('A'));
   });
 
   it('should render the right label with text "B"', () => {
     buildSwipe('2023-01-01', '2023-06-01');
     const rightLabel = document.querySelector('.right-label');
-    expect(rightLabel.textContent).toContain('B');
+    assert.ok(rightLabel.textContent.includes('B'));
   });
 
   it('should show date labels with "show-date-label" class when dates differ', () => {
     buildSwipe('2023-01-01', '2023-06-01');
     const leftLabel = document.querySelector('.left-label');
     const rightLabel = document.querySelector('.right-label');
-    expect(leftLabel.classList).toContain('show-date-label');
-    expect(rightLabel.classList).toContain('show-date-label');
+    assert.ok(leftLabel.classList.contains('show-date-label'));
+    assert.ok(rightLabel.classList.contains('show-date-label'));
   });
 
   it('should include dateA text in the left label when dates differ', () => {
     buildSwipe('2023-01-01', '2023-06-01');
     const leftLabel = document.querySelector('.left-label');
-    expect(leftLabel.textContent).toContain('2023-01-01');
+    assert.ok(leftLabel.textContent.includes('2023-01-01'));
   });
 
   it('should include dateB text in the right label when dates differ', () => {
     buildSwipe('2023-01-01', '2023-06-01');
     const rightLabel = document.querySelector('.right-label');
-    expect(rightLabel.textContent).toContain('2023-06-01');
+    assert.ok(rightLabel.textContent.includes('2023-06-01'));
   });
 
   it('should NOT add "show-date-label" class when dates are the same', () => {
     buildSwipe('2023-01-01', '2023-01-01');
     const leftLabel = document.querySelector('.left-label');
     const rightLabel = document.querySelector('.right-label');
-    expect(leftLabel.classList).not.toContain('show-date-label');
-    expect(rightLabel.classList).not.toContain('show-date-label');
+    assert.ok(!leftLabel.classList.contains('show-date-label'));
+    assert.ok(!rightLabel.classList.contains('show-date-label'));
   });
 
   it('should render an element with class "ab-swipe-dragger"', () => {
     buildSwipe('2023-01-01', '2023-06-01');
-    expect(document.querySelector('.ab-swipe-dragger')).not.toBeNull();
+    assert.notEqual(document.querySelector('.ab-swipe-dragger'), null);
   });
 
   it('should render an element with class "swipe-dragger-circle"', () => {
     buildSwipe('2023-01-01', '2023-06-01');
-    expect(document.querySelector('.swipe-dragger-circle')).not.toBeNull();
+    assert.notEqual(document.querySelector('.swipe-dragger-circle'), null);
   });
 
   it('should set initial translateX to 50% of window.innerWidth when valueOverride is 50', () => {
     buildSwipe('2023-01-01', '2023-06-01', 50);
     const line = document.querySelector('.ab-swipe-line');
     const expectedOffset = window.innerWidth * 0.5;
-    expect(line.style.transform).toBe(`translateX( ${expectedOffset}px)`);
+    assert.equal(line.style.transform, `translateX( ${expectedOffset}px)`);
   });
 
   it('should set initial translateX to 25% of window.innerWidth when valueOverride is 25', () => {
     buildSwipe('2023-01-01', '2023-06-01', 25);
     const line = document.querySelector('.ab-swipe-line');
     const expectedOffset = window.innerWidth * 0.25;
-    expect(line.style.transform).toBe(`translateX( ${expectedOffset}px)`);
+    assert.equal(line.style.transform, `translateX( ${expectedOffset}px)`);
   });
 });
 
@@ -485,7 +509,7 @@ describe('dragLine interactions', () => {
   let line;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
     document.body.innerHTML = '';
     map = makeMockMap();
     const store = makeMockStore();
@@ -496,30 +520,30 @@ describe('dragLine interactions', () => {
   });
 
   it('should add mousemove listener to window on mousedown', () => {
-    const addEventSpy = jest.spyOn(window, 'addEventListener');
+    const addEventSpy = mock.method(window, 'addEventListener');
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    const moveCall = addEventSpy.mock.calls.find(([event]) => event === 'mousemove');
-    expect(moveCall).toBeDefined();
+    const moveCall = addEventSpy.mock.calls.map((call) => call.arguments).find(([event]) => event === 'mousemove');
+    assert.notEqual(moveCall, undefined);
   });
 
   it('should add mouseup listener to window on mousedown', () => {
-    const addEventSpy = jest.spyOn(window, 'addEventListener');
+    const addEventSpy = mock.method(window, 'addEventListener');
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    const endCall = addEventSpy.mock.calls.find(([event]) => event === 'mouseup');
-    expect(endCall).toBeDefined();
+    const endCall = addEventSpy.mock.calls.map((call) => call.arguments).find(([event]) => event === 'mouseup');
+    assert.notEqual(endCall, undefined);
   });
 
   it('should add touchmove listener to window on touchstart', () => {
-    const addEventSpy = jest.spyOn(window, 'addEventListener');
+    const addEventSpy = mock.method(window, 'addEventListener');
     line.dispatchEvent(new TouchEvent('touchstart', { bubbles: true }));
-    const moveCall = addEventSpy.mock.calls.find(([event]) => event === 'touchmove');
-    expect(moveCall).toBeDefined();
+    const moveCall = addEventSpy.mock.calls.map((call) => call.arguments).find(([event]) => event === 'touchmove');
+    assert.notEqual(moveCall, undefined);
   });
 
   it('should trigger COMPARE_MOVE_START on first mousemove', () => {
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }));
-    expect(util.events.trigger).toHaveBeenCalledWith(COMPARE_MOVE_START);
+    assertCalledWith(util.events.trigger, COMPARE_MOVE_START);
   });
 
   it('should trigger COMPARE_MOVE_START only once during a single drag', () => {
@@ -529,17 +553,17 @@ describe('dragLine interactions', () => {
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 500 }));
     window.dispatchEvent(new MouseEvent('mouseup'));
 
-    const moveStartCalls = util.events.trigger.mock.calls.filter(
+    const moveStartCalls = util.events.trigger.mock.calls.map((call) => call.arguments).filter(
       ([evt]) => evt === COMPARE_MOVE_START,
     );
-    expect(moveStartCalls).toHaveLength(1);
+    assert.equal(moveStartCalls.length, 1);
   });
 
   it('should clamp swipe offset to SWIPE_PADDING (30) when dragged to x=0', () => {
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 0 }));
     const updatedLine = document.querySelector('.ab-swipe-line');
-    expect(updatedLine.style.transform).toBe('translateX( 30px)');
+    assert.equal(updatedLine.style.transform, 'translateX( 30px)');
   });
 
   it('should clamp swipe offset to (windowWidth - SWIPE_PADDING) when dragged beyond right edge', () => {
@@ -547,28 +571,28 @@ describe('dragLine interactions', () => {
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: windowWidth + 100 }));
     const updatedLine = document.querySelector('.ab-swipe-line');
-    expect(updatedLine.style.transform).toBe(`translateX( ${windowWidth - 30}px)`);
+    assert.equal(updatedLine.style.transform, `translateX( ${windowWidth - 30}px)`);
   });
 
   it('should call map.render() on mousemove', () => {
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }));
-    expect(map.render).toHaveBeenCalled();
+    assert.ok(map.render.mock.callCount() > 0);
   });
 
   it('should trigger compare:moveend on mouseup', () => {
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }));
     window.dispatchEvent(new MouseEvent('mouseup'));
-    expect(util.events.trigger).toHaveBeenCalledWith('compare:moveend', expect.any(Number));
+    assertCalledWith(util.events.trigger, 'compare:moveend', match.any(Number));
   });
 
   it('should remove mousemove and mouseup listeners from window after mouseup', () => {
-    const removeEventSpy = jest.spyOn(window, 'removeEventListener');
+    const removeEventSpy = mock.method(window, 'removeEventListener');
     line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     window.dispatchEvent(new MouseEvent('mouseup'));
-    expect(removeEventSpy).toHaveBeenCalledWith('mousemove', expect.any(Function));
-    expect(removeEventSpy).toHaveBeenCalledWith('mouseup', expect.any(Function));
+    assertCalledWith(removeEventSpy, 'mousemove', match.any(Function));
+    assertCalledWith(removeEventSpy, 'mouseup', match.any(Function));
   });
 });
 
@@ -583,9 +607,9 @@ describe('window resize handler', () => {
     const store = makeMockStore();
     new Swipe(map, store, defaultListenerObj, 50);
 
-    expect(document.querySelector('.ab-swipe-line')).not.toBeNull();
+    assert.notEqual(document.querySelector('.ab-swipe-line'), null);
     window.dispatchEvent(new Event('resize'));
-    expect(document.querySelector('.ab-swipe-line')).not.toBeNull();
+    assert.notEqual(document.querySelector('.ab-swipe-line'), null);
   });
 
   it('should NOT rebuild the swipe line if it was already removed before resize', () => {
@@ -595,9 +619,9 @@ describe('window resize handler', () => {
     const swipe = new Swipe(map, store, defaultListenerObj, 50);
 
     swipe.destroy();
-    expect(document.querySelector('.ab-swipe-line')).toBeNull();
+    assert.equal(document.querySelector('.ab-swipe-line'), null);
     window.dispatchEvent(new Event('resize'));
-    expect(document.querySelector('.ab-swipe-line')).toBeNull();
+    assert.equal(document.querySelector('.ab-swipe-line'), null);
   });
 
   it('should remove the resize listener it registered when destroyed', () => {
@@ -606,11 +630,11 @@ describe('window resize handler', () => {
     const store = makeMockStore();
     const swipe = new Swipe(map, store, defaultListenerObj, 50);
 
-    expect(registeredResizeListeners.length).toBe(1);
+    assert.equal(registeredResizeListeners.length, 1);
     const addedHandler = registeredResizeListeners[0];
 
     swipe.destroy();
 
-    expect(registeredResizeListeners).not.toContain(addedHandler);
+    assert.ok(!registeredResizeListeners.includes(addedHandler));
   });
 });

@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   smartHandoffReducer,
   initialState,
@@ -11,7 +13,7 @@ import {
 
 describe('initialState', () => {
   it('has the correct default shape', () => {
-    expect(initialState).toEqual({
+    assert.deepEqual(initialState, {
       conceptId: null,
       layerId: null,
       availableTools: [],
@@ -32,7 +34,7 @@ describe('getInitialState', () => {
       },
     };
     const result = getInitialState(config);
-    expect(result).toEqual({
+    assert.deepEqual(result, {
       ...initialState,
       configuredTools: config.features.smartHandoffs,
     });
@@ -41,20 +43,20 @@ describe('getInitialState', () => {
   it('sets configuredTools to an empty array when smartHandoffs is empty', () => {
     const config = { features: { smartHandoffs: [] } };
     const result = getInitialState(config);
-    expect(result.configuredTools).toEqual([]);
+    assert.deepEqual(result.configuredTools, []);
   });
 });
 
 describe('smartHandoffReducer', () => {
   it('returns initialState when called with no arguments', () => {
     const result = smartHandoffReducer(undefined, {});
-    expect(result).toEqual(initialState);
+    assert.deepEqual(result, initialState);
   });
 
   it('returns current state for an unknown action type', () => {
     const state = { ...initialState, conceptId: 'C9999' };
     const result = smartHandoffReducer(state, { type: 'UNKNOWN_ACTION' });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 
   describe('SELECT_COLLECTION', () => {
@@ -65,8 +67,8 @@ describe('smartHandoffReducer', () => {
         layerId: 'layer-abc',
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.conceptId).toBe('C1234-PODAAC');
-      expect(result.layerId).toBe('layer-abc');
+      assert.equal(result.conceptId, 'C1234-PODAAC');
+      assert.equal(result.layerId, 'layer-abc');
     });
 
     it('preserves the rest of the state', () => {
@@ -76,11 +78,11 @@ describe('smartHandoffReducer', () => {
         layerId: 'layer-abc',
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.availableTools).toEqual(initialState.availableTools);
-      expect(result.validatedLayers).toEqual(initialState.validatedLayers);
-      expect(result.isLoadingTools).toBe(initialState.isLoadingTools);
-      expect(result.isValidatingCollections).toBe(initialState.isValidatingCollections);
-      expect(result.requestFailed).toBe(initialState.requestFailed);
+      assert.deepEqual(result.availableTools, initialState.availableTools);
+      assert.deepEqual(result.validatedLayers, initialState.validatedLayers);
+      assert.equal(result.isLoadingTools, initialState.isLoadingTools);
+      assert.equal(result.isValidatingCollections, initialState.isValidatingCollections);
+      assert.equal(result.requestFailed, initialState.requestFailed);
     });
 
     it('overwrites a previously set conceptId and layerId', () => {
@@ -95,8 +97,8 @@ describe('smartHandoffReducer', () => {
         layerId: 'new-layer',
       };
       const result = smartHandoffReducer(stateWithSelection, action);
-      expect(result.conceptId).toBe('C9999');
-      expect(result.layerId).toBe('new-layer');
+      assert.equal(result.conceptId, 'C9999');
+      assert.equal(result.layerId, 'new-layer');
     });
   });
 
@@ -109,9 +111,9 @@ describe('smartHandoffReducer', () => {
         requestFailed: false,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.availableTools).toEqual(tools);
-      expect(result.isLoadingTools).toBe(false);
-      expect(result.requestFailed).toBe(false);
+      assert.deepEqual(result.availableTools, tools);
+      assert.equal(result.isLoadingTools, false);
+      assert.equal(result.requestFailed, false);
     });
 
     it('sets requestFailed to true when the request failed', () => {
@@ -121,9 +123,9 @@ describe('smartHandoffReducer', () => {
         requestFailed: true,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.requestFailed).toBe(true);
-      expect(result.isLoadingTools).toBe(false);
-      expect(result.availableTools).toEqual([]);
+      assert.equal(result.requestFailed, true);
+      assert.equal(result.isLoadingTools, false);
+      assert.deepEqual(result.availableTools, []);
     });
 
     it('preserves the rest of the state', () => {
@@ -133,10 +135,10 @@ describe('smartHandoffReducer', () => {
         requestFailed: false,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.conceptId).toBe(initialState.conceptId);
-      expect(result.layerId).toBe(initialState.layerId);
-      expect(result.validatedLayers).toEqual(initialState.validatedLayers);
-      expect(result.isValidatingCollections).toBe(initialState.isValidatingCollections);
+      assert.equal(result.conceptId, initialState.conceptId);
+      assert.equal(result.layerId, initialState.layerId);
+      assert.deepEqual(result.validatedLayers, initialState.validatedLayers);
+      assert.equal(result.isValidatingCollections, initialState.isValidatingCollections);
     });
   });
 
@@ -151,10 +153,10 @@ describe('smartHandoffReducer', () => {
         requestFailed: false,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.validatedLayers).toEqual(validatedLayers);
-      expect(result.validatedConceptIds).toEqual(validatedConceptIds);
-      expect(result.isValidatingCollections).toBe(false);
-      expect(result.requestFailed).toBe(false);
+      assert.deepEqual(result.validatedLayers, validatedLayers);
+      assert.deepEqual(result.validatedConceptIds, validatedConceptIds);
+      assert.equal(result.isValidatingCollections, false);
+      assert.equal(result.requestFailed, false);
     });
 
     it('sets requestFailed to true when the request failed', () => {
@@ -165,8 +167,8 @@ describe('smartHandoffReducer', () => {
         requestFailed: true,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.requestFailed).toBe(true);
-      expect(result.isValidatingCollections).toBe(false);
+      assert.equal(result.requestFailed, true);
+      assert.equal(result.isValidatingCollections, false);
     });
 
     it('preserves the rest of the state', () => {
@@ -177,10 +179,10 @@ describe('smartHandoffReducer', () => {
         requestFailed: false,
       };
       const result = smartHandoffReducer(initialState, action);
-      expect(result.conceptId).toBe(initialState.conceptId);
-      expect(result.layerId).toBe(initialState.layerId);
-      expect(result.availableTools).toEqual(initialState.availableTools);
-      expect(result.isLoadingTools).toBe(initialState.isLoadingTools);
+      assert.equal(result.conceptId, initialState.conceptId);
+      assert.equal(result.layerId, initialState.layerId);
+      assert.deepEqual(result.availableTools, initialState.availableTools);
+      assert.equal(result.isLoadingTools, initialState.isLoadingTools);
     });
   });
 });

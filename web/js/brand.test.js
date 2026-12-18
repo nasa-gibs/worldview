@@ -1,8 +1,10 @@
+import { test, before, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
 import brand from './brand';
 
 const unmocked = {};
 
-beforeAll(() => {
+before(() => {
   unmocked.VERSION = brand.VERSION;
 });
 
@@ -11,18 +13,18 @@ afterEach(() => {
 });
 
 test('is development build', () => {
-  expect(brand.release()).toBeFalsy();
+  assert.ok(!brand.release());
 });
 
 test('is release build', () => {
   brand.VERSION = '0.0.0';
-  expect(brand.release()).toBeTruthy();
+  assert.ok(brand.release());
 });
 
 test('URL with build nonce', () => {
-  expect(brand.url('foo')).toBe('foo?v=@BUILD_NONCE@');
+  assert.equal(brand.url('foo'), 'foo?v=@BUILD_NONCE@');
 });
 
 test('URL build build nonce, existing query string', () => {
-  expect(brand.url('foo?bar=1')).toBe('foo?bar=1&v=@BUILD_NONCE@');
+  assert.equal(brand.url('foo?bar=1'), 'foo?bar=1&v=@BUILD_NONCE@');
 });

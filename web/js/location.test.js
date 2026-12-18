@@ -1,111 +1,154 @@
-import { mapLocationToState, getParamObject } from './location';
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
+import { clearAllMocks, returns } from '#test/mock';
 
-jest.mock('./util/util', () => ({
-  fromQueryString: jest.fn(),
-  dateAdd: jest.fn(() => new Date('2019-12-25T00:00:00Z')),
-  toISOStringSeconds: jest.fn((d) => d.toISOString().split('.')[0] + 'Z'),
-}));
+mock.module('./util/util', {
+  cache: true,
+  exports: {
+    fromQueryString: mock.fn(),
+    dateAdd: mock.fn(() => new Date('2019-12-25T00:00:00Z')),
+    toISOStringSeconds: mock.fn((d) => d.toISOString().split('.')[0] + 'Z'),
+  },
+});
+mock.module('immutability-helper', {
+  cache: true,
+  exports: {
+    default: mock.fn((state, update) => {
+      if (update.$merge) return { ...state, ...update.$merge };
+      const key = Object.keys(update)[0];
+      if (update[key].$set !== undefined) return { ...state, [key]: update[key].$set };
+      if (key === 'tour') return { ...state, tour: { ...state.tour, active: update.tour.active.$set } };
+      return state;
+    }),
+  },
+});
+mock.module('./modules/date/util', {
+  cache: true,
+  exports: {
+    serializeDate: mock.fn(),
+    serializeDateWrapper: mock.fn(),
+    serializeDateBWrapper: mock.fn(),
+    serializeDateChartingWrapper: mock.fn(),
+    tryCatchDate: mock.fn((str, fallback) => fallback),
+    parsePermalinkDate: mock.fn((now) => now),
+    mapLocationToDateState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/tour/util', {
+  cache: true,
+  exports: {
+    checkTourBuildTimestamp: mock.fn(() => false),
+    mapLocationToTourState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/map/util', {
+  cache: true,
+  exports: {
+    getMapParameterSetup: mock.fn(() => ({ mapParam: 'mapValue' })),
+  },
+});
+mock.module('./modules/natural-events/util', {
+  cache: true,
+  exports: {
+    parseEvent: mock.fn(),
+    serializeEvent: mock.fn(),
+    serializeCategories: mock.fn(),
+    mapLocationToEventFilterState: mock.fn((params, state) => state),
+    serializeEventFilterDates: mock.fn(),
+    parseEventFilterDates: mock.fn(),
+  },
+});
+mock.module('./modules/compare/util', {
+  cache: true,
+  exports: {
+    mapLocationToCompareState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/charting/util', {
+  cache: true,
+  exports: {
+    mapLocationToChartingState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/projection/util', {
+  cache: true,
+  exports: {
+    mapLocationToProjState: mock.fn((params, state) => state),
+    parseProjection: mock.fn((str) => str),
+  },
+});
+mock.module('./modules/layers/util', {
+  cache: true,
+  exports: {
+    layersParse12: mock.fn(),
+    serializeLayers: mock.fn(),
+    serializeGroupOverlays: mock.fn(),
+    mapLocationToLayerState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/layers/selectors', {
+  cache: true,
+  exports: {
+    resetLayers: mock.fn(() => []),
+    subdailyLayersActive: mock.fn(() => false),
+  },
+});
+mock.module('./modules/natural-events/reducers', {
+  cache: true,
+  exports: {
+    getInitialEventsState: mock.fn(() => ({
+      active: false,
+      showAll: true,
+      showAllTracks: false,
+      selectedDates: {},
+      selectedCategories: [],
+    })),
+  },
+});
+mock.module('./modules/palettes/util', {
+  cache: true,
+  exports: {
+    mapLocationToPaletteState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/embed/util', {
+  cache: true,
+  exports: {
+    mapLocationToEmbedState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/animation/util', {
+  cache: true,
+  exports: {
+    mapLocationToAnimationState: mock.fn((params, state) => state),
+  },
+});
+mock.module('./modules/location-search/util', {
+  cache: true,
+  exports: {
+    mapLocationToLocationSearchState: mock.fn((params, state) => state),
+    serializeCoordinatesWrapper: mock.fn(),
+  },
+});
+mock.module('./modules/sidebar/util', {
+  cache: true,
+  exports: { default: mock.fn((params, state) => state) },
+});
+mock.module('./modules/smart-handoff/util', {
+  cache: true,
+  exports: {
+    serializeSmartHandoff: mock.fn(),
+    parseSmartHandoff: mock.fn(),
+  },
+});
 
-jest.mock('immutability-helper', () => jest.fn((state, update) => {
-  if (update.$merge) return { ...state, ...update.$merge };
-  const key = Object.keys(update)[0];
-  if (update[key].$set !== undefined) return { ...state, [key]: update[key].$set };
-  if (key === 'tour') return { ...state, tour: { ...state.tour, active: update.tour.active.$set } };
-  return state;
-}));
-
-jest.mock('./modules/date/util', () => ({
-  serializeDate: jest.fn(),
-  serializeDateWrapper: jest.fn(),
-  serializeDateBWrapper: jest.fn(),
-  serializeDateChartingWrapper: jest.fn(),
-  tryCatchDate: jest.fn((str, fallback) => fallback),
-  parsePermalinkDate: jest.fn((now) => now),
-  mapLocationToDateState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/tour/util', () => ({
-  checkTourBuildTimestamp: jest.fn(() => false),
-  mapLocationToTourState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/map/util', () => ({
-  getMapParameterSetup: jest.fn(() => ({ mapParam: 'mapValue' })),
-}));
-
-jest.mock('./modules/natural-events/util', () => ({
-  parseEvent: jest.fn(),
-  serializeEvent: jest.fn(),
-  serializeCategories: jest.fn(),
-  mapLocationToEventFilterState: jest.fn((params, state) => state),
-  serializeEventFilterDates: jest.fn(),
-  parseEventFilterDates: jest.fn(),
-}));
-
-jest.mock('./modules/compare/util', () => ({
-  mapLocationToCompareState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/charting/util', () => ({
-  mapLocationToChartingState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/projection/util', () => ({
-  mapLocationToProjState: jest.fn((params, state) => state),
-  parseProjection: jest.fn((str) => str),
-}));
-
-jest.mock('./modules/layers/util', () => ({
-  layersParse12: jest.fn(),
-  serializeLayers: jest.fn(),
-  serializeGroupOverlays: jest.fn(),
-  mapLocationToLayerState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/layers/selectors', () => ({
-  resetLayers: jest.fn(() => []),
-  subdailyLayersActive: jest.fn(() => false),
-}));
-
-jest.mock('./modules/natural-events/reducers', () => ({
-  getInitialEventsState: jest.fn(() => ({
-    active: false,
-    showAll: true,
-    showAllTracks: false,
-    selectedDates: {},
-    selectedCategories: [],
-  })),
-}));
-
-jest.mock('./modules/palettes/util', () => ({
-  mapLocationToPaletteState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/embed/util', () => ({
-  mapLocationToEmbedState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/animation/util', () => ({
-  mapLocationToAnimationState: jest.fn((params, state) => state),
-}));
-
-jest.mock('./modules/location-search/util', () => ({
-  mapLocationToLocationSearchState: jest.fn((params, state) => state),
-  serializeCoordinatesWrapper: jest.fn(),
-}));
-
-jest.mock('./modules/sidebar/util', () => jest.fn((params, state) => state));
-
-jest.mock('./modules/smart-handoff/util', () => ({
-  serializeSmartHandoff: jest.fn(),
-  parseSmartHandoff: jest.fn(),
-}));
-
-import util from './util/util';
-import { checkTourBuildTimestamp } from './modules/tour/util';
-import { getMapParameterSetup } from './modules/map/util';
-import { getInitialEventsState } from './modules/natural-events/reducers';
-import { resetLayers } from './modules/layers/selectors';
+const { mapLocationToState, getParamObject } = require('./location');
+const util = require('./util/util');
+const { checkTourBuildTimestamp } = require('./modules/tour/util');
+const { getMapParameterSetup } = require('./modules/map/util');
+const { getInitialEventsState } = require('./modules/natural-events/reducers');
+const { resetLayers } = require('./modules/layers/selectors');
 
 const makeState = (overrides = {}) => ({
   config: {
@@ -137,44 +180,44 @@ const makeState = (overrides = {}) => ({
 
 describe('mapLocationToState', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    clearAllMocks();
   });
 
   it('returns state unchanged when location.search is empty', () => {
     const state = makeState();
     const result = mapLocationToState(state, { search: '' });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 
   it('returns state unchanged when location.search is null', () => {
     const state = makeState();
     const result = mapLocationToState(state, { search: null });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 
   it('calls util.fromQueryString when location.search is provided', () => {
-    util.fromQueryString.mockReturnValue({});
+    util.fromQueryString.mock.mockImplementation(returns({}));
     const state = makeState();
     mapLocationToState(state, { search: '?t=2020-01-01', query: {} });
-    expect(util.fromQueryString).toHaveBeenCalledWith('?t=2020-01-01');
+    assertCalledWith(util.fromQueryString, '?t=2020-01-01');
   });
 
   it('uses location.query as initial stateFromLocation', () => {
-    util.fromQueryString.mockReturnValue({});
+    util.fromQueryString.mock.mockImplementation(returns({}));
     const state = makeState();
     const query = { someKey: 'someValue' };
     mapLocationToState(state, { search: '?t=2020-01-01', query });
-    expect(util.fromQueryString).toHaveBeenCalled();
+    assert.ok(util.fromQueryString.mock.callCount() > 0);
   });
 
   it('uses empty object when location.query is undefined', () => {
-    util.fromQueryString.mockReturnValue({});
+    util.fromQueryString.mock.mockImplementation(returns({}));
     const state = makeState();
-    expect(() => mapLocationToState(state, { search: '?t=2020-01-01' })).not.toThrow();
+    assert.doesNotThrow(() => mapLocationToState(state, { search: '?t=2020-01-01' }));
   });
 
   it('calls all mapLocation functions when search is provided', () => {
-    util.fromQueryString.mockReturnValue({});
+    util.fromQueryString.mock.mockImplementation(returns({}));
     const {
       mapLocationToDateState,
     } = require('./modules/date/util');
@@ -203,28 +246,28 @@ describe('mapLocationToState', () => {
     const state = makeState();
     mapLocationToState(state, { search: '?t=2020-01-01', query: {} });
 
-    expect(mapLocationToDateState).toHaveBeenCalled();
-    expect(mapLocationToProjState).toHaveBeenCalled();
-    expect(mapLocationToLayerState).toHaveBeenCalled();
-    expect(mapLocationToCompareState).toHaveBeenCalled();
-    expect(mapLocationToPaletteState).toHaveBeenCalled();
-    expect(mapLocationToAnimationState).toHaveBeenCalled();
-    expect(mapLocationToEmbedState).toHaveBeenCalled();
-    expect(mapLocationToEventFilterState).toHaveBeenCalled();
+    assert.ok(mapLocationToDateState.mock.callCount() > 0);
+    assert.ok(mapLocationToProjState.mock.callCount() > 0);
+    assert.ok(mapLocationToLayerState.mock.callCount() > 0);
+    assert.ok(mapLocationToCompareState.mock.callCount() > 0);
+    assert.ok(mapLocationToPaletteState.mock.callCount() > 0);
+    assert.ok(mapLocationToAnimationState.mock.callCount() > 0);
+    assert.ok(mapLocationToEmbedState.mock.callCount() > 0);
+    assert.ok(mapLocationToEventFilterState.mock.callCount() > 0);
   });
 
   it('merges stateFromLocation into state', () => {
-    util.fromQueryString.mockReturnValue({});
+    util.fromQueryString.mock.mockImplementation(returns({}));
     const { mapLocationToProjState } = require('./modules/projection/util');
-    mapLocationToProjState.mockReturnValue({ proj: { id: 'arctic' } });
+    mapLocationToProjState.mock.mockImplementation(returns({ proj: { id: 'arctic' } }));
 
     const state = makeState();
     const result = mapLocationToState(state, { search: '?p=arctic', query: {} });
-    expect(result).toBeDefined();
+    assert.notEqual(result, undefined);
   });
 
   it('sets tour.active to true when checkTourBuildTimestamp returns true and tour features exist', () => {
-    checkTourBuildTimestamp.mockReturnValue(true);
+    checkTourBuildTimestamp.mock.mockImplementation(() => true);
     const state = makeState({
       config: {
         pageLoadTime: new Date('2020-01-01T00:00:00Z'),
@@ -236,11 +279,11 @@ describe('mapLocationToState', () => {
       },
     });
     const result = mapLocationToState(state, { search: '' });
-    expect(result.tour.active).toBe(true);
+    assert.equal(result.tour.active, true);
   });
 
   it('does not set tour.active when checkTourBuildTimestamp returns false', () => {
-    checkTourBuildTimestamp.mockReturnValue(false);
+    checkTourBuildTimestamp.mock.mockImplementation(() => false);
     const state = makeState({
       config: {
         pageLoadTime: new Date('2020-01-01T00:00:00Z'),
@@ -252,11 +295,11 @@ describe('mapLocationToState', () => {
       },
     });
     const result = mapLocationToState(state, { search: '' });
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('does not set tour.active when features.tour is missing', () => {
-    checkTourBuildTimestamp.mockReturnValue(true);
+    checkTourBuildTimestamp.mock.mockImplementation(() => true);
     const state = makeState({
       config: {
         pageLoadTime: new Date('2020-01-01T00:00:00Z'),
@@ -268,11 +311,11 @@ describe('mapLocationToState', () => {
       },
     });
     const result = mapLocationToState(state, { search: '' });
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('does not set tour.active when stories is missing', () => {
-    checkTourBuildTimestamp.mockReturnValue(true);
+    checkTourBuildTimestamp.mock.mockImplementation(() => true);
     const state = makeState({
       config: {
         pageLoadTime: new Date('2020-01-01T00:00:00Z'),
@@ -283,11 +326,11 @@ describe('mapLocationToState', () => {
       },
     });
     const result = mapLocationToState(state, { search: '' });
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('does not set tour.active when storyOrder is missing', () => {
-    checkTourBuildTimestamp.mockReturnValue(true);
+    checkTourBuildTimestamp.mock.mockImplementation(() => true);
     const state = makeState({
       config: {
         pageLoadTime: new Date('2020-01-01T00:00:00Z'),
@@ -298,14 +341,14 @@ describe('mapLocationToState', () => {
       },
     });
     const result = mapLocationToState(state, { search: '' });
-    expect(result.tour.active).toBe(false);
+    assert.equal(result.tour.active, false);
   });
 
   it('returns original state when no search and tour conditions not met', () => {
-    checkTourBuildTimestamp.mockReturnValue(false);
+    checkTourBuildTimestamp.mock.mockImplementation(() => false);
     const state = makeState();
     const result = mapLocationToState(state, { search: '' });
-    expect(result).toBe(state);
+    assert.equal(result, state);
   });
 });
 
@@ -323,319 +366,318 @@ describe('getParamObject', () => {
   const errors = [];
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    getInitialEventsState.mockReturnValue({
+    clearAllMocks();
+    getInitialEventsState.mock.mockImplementation(returns({
       active: false,
       showAll: true,
       showAllTracks: false,
       selectedDates: {},
       selectedCategories: [],
-    });
-    resetLayers.mockReturnValue([]);
-    util.dateAdd.mockReturnValue(new Date('2019-12-25T00:00:00Z'));
+    }));
+    resetLayers.mock.mockImplementation(returns([]));
+    util.dateAdd.mock.mockImplementation(returns(new Date('2019-12-25T00:00:00Z')));
   });
 
   it('returns an object with global and RLSCONFIG keys', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result).toHaveProperty('global');
-    expect(result).toHaveProperty('RLSCONFIG');
+    assert.ok('global' in result);
+    assert.ok('RLSCONFIG' in result);
   });
 
   it('calls getMapParameterSetup with correct arguments', () => {
     getParamObject(parameters, config, models, legacyState, errors);
-    expect(getMapParameterSetup).toHaveBeenCalledWith(
-      parameters, config, models, legacyState, errors);
+    assertCalledWith(getMapParameterSetup, parameters, config, models, legacyState, errors);
   });
 
   it('merges mapParamObject into global', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.mapParam).toBe('mapValue');
+    assert.equal(result.global.mapParam, 'mapValue');
   });
 
   it('RLSCONFIG has queryParser function', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(typeof result.RLSCONFIG.queryParser).toBe('function');
+    assert.equal(typeof result.RLSCONFIG.queryParser, 'function');
   });
 
   it('queryParser parses key=value pairs', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const parsed = result.RLSCONFIG.queryParser('t=2020-01-01');
-    expect(parsed).toContain('t');
-    expect(parsed).toContain('2020-01-01');
+    assert.ok(parsed.includes('t'));
+    assert.ok(parsed.includes('2020-01-01'));
   });
 
   it('global contains p parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.p).toBeDefined();
-    expect(result.global.p.stateKey).toBe('proj.id');
+    assert.notEqual(result.global.p, undefined);
+    assert.equal(result.global.p.stateKey, 'proj.id');
   });
 
   it('global contains t parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.t).toBeDefined();
-    expect(result.global.t.stateKey).toBe('date.selected');
+    assert.notEqual(result.global.t, undefined);
+    assert.equal(result.global.t.stateKey, 'date.selected');
   });
 
   it('global contains t1 parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.t1).toBeDefined();
-    expect(result.global.t1.stateKey).toBe('date.selectedB');
+    assert.notEqual(result.global.t1, undefined);
+    assert.equal(result.global.t1.stateKey, 'date.selectedB');
   });
 
   it('global contains now parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.now).toBeDefined();
-    expect(result.global.now.stateKey).toBe('date.testNow');
+    assert.notEqual(result.global.now, undefined);
+    assert.equal(result.global.now.stateKey, 'date.testNow');
   });
 
   it('global contains z parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.z).toBeDefined();
-    expect(result.global.z.stateKey).toBe('date.selectedZoom');
-    expect(result.global.z.initialState).toBe(3);
+    assert.notEqual(result.global.z, undefined);
+    assert.equal(result.global.z.stateKey, 'date.selectedZoom');
+    assert.equal(result.global.z.initialState, 3);
   });
 
   it('global contains i parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.i).toBeDefined();
-    expect(result.global.i.stateKey).toBe('date.interval');
+    assert.notEqual(result.global.i, undefined);
+    assert.equal(result.global.i.stateKey, 'date.interval');
   });
 
   it('global contains ics parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ics).toBeDefined();
-    expect(result.global.ics.stateKey).toBe('date.customSelected');
+    assert.notEqual(result.global.ics, undefined);
+    assert.equal(result.global.ics.stateKey, 'date.customSelected');
   });
 
   it('global contains ias parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ias).toBeDefined();
-    expect(result.global.ias.stateKey).toBe('date.autoSelected');
+    assert.notEqual(result.global.ias, undefined);
+    assert.equal(result.global.ias.stateKey, 'date.autoSelected');
   });
 
   it('global contains ici parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ici).toBeDefined();
-    expect(result.global.ici.stateKey).toBe('date.customInterval');
+    assert.notEqual(result.global.ici, undefined);
+    assert.equal(result.global.ici.stateKey, 'date.customInterval');
   });
 
   it('global contains icd parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.icd).toBeDefined();
-    expect(result.global.icd.stateKey).toBe('date.customDelta');
+    assert.notEqual(result.global.icd, undefined);
+    assert.equal(result.global.icd.stateKey, 'date.customDelta');
   });
 
   it('global contains as parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.as).toBeDefined();
-    expect(result.global.as.stateKey).toBe('animation.startDate');
+    assert.notEqual(result.global.as, undefined);
+    assert.equal(result.global.as.stateKey, 'animation.startDate');
   });
 
   it('global contains ae parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ae).toBeDefined();
-    expect(result.global.ae.stateKey).toBe('animation.endDate');
+    assert.notEqual(result.global.ae, undefined);
+    assert.equal(result.global.ae.stateKey, 'animation.endDate');
   });
 
   it('global contains df parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.df).toBeDefined();
-    expect(result.global.df.stateKey).toBe('ui.isDistractionFreeModeActive');
+    assert.notEqual(result.global.df, undefined);
+    assert.equal(result.global.df.stateKey, 'ui.isDistractionFreeModeActive');
   });
 
   it('global contains kiosk parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.kiosk).toBeDefined();
-    expect(result.global.kiosk.stateKey).toBe('ui.isKioskModeActive');
+    assert.notEqual(result.global.kiosk, undefined);
+    assert.equal(result.global.kiosk.stateKey, 'ui.isKioskModeActive');
   });
 
   it('global contains eic parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.eic).toBeDefined();
-    expect(result.global.eic.stateKey).toBe('ui.eic');
+    assert.notEqual(result.global.eic, undefined);
+    assert.equal(result.global.eic.stateKey, 'ui.eic');
   });
 
   it('global contains e2e parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.e2e).toBeDefined();
-    expect(result.global.e2e.stateKey).toBe('ui.isE2eModeActive');
+    assert.notEqual(result.global.e2e, undefined);
+    assert.equal(result.global.e2e.stateKey, 'ui.isE2eModeActive');
   });
 
   it('global contains scenario parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.scenario).toBeDefined();
-    expect(result.global.scenario.stateKey).toBe('ui.scenario');
+    assert.notEqual(result.global.scenario, undefined);
+    assert.equal(result.global.scenario.stateKey, 'ui.scenario');
   });
 
   it('global contains em parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.em).toBeDefined();
-    expect(result.global.em.stateKey).toBe('embed.isEmbedModeActive');
+    assert.notEqual(result.global.em, undefined);
+    assert.equal(result.global.em.stateKey, 'embed.isEmbedModeActive');
   });
 
   it('global contains e parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.e).toBeDefined();
-    expect(result.global.e.stateKey).toBe('events');
+    assert.notEqual(result.global.e, undefined);
+    assert.equal(result.global.e.stateKey, 'events');
   });
 
   it('global contains efs parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.efs).toBeDefined();
-    expect(result.global.efs.stateKey).toBe('events.showAll');
+    assert.notEqual(result.global.efs, undefined);
+    assert.equal(result.global.efs.stateKey, 'events.showAll');
   });
 
   it('global contains efa parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.efa).toBeDefined();
-    expect(result.global.efa.stateKey).toBe('events.showAllTracks');
+    assert.notEqual(result.global.efa, undefined);
+    assert.equal(result.global.efa.stateKey, 'events.showAllTracks');
   });
 
   it('global contains efd parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.efd).toBeDefined();
-    expect(result.global.efd.stateKey).toBe('events.selectedDates');
+    assert.notEqual(result.global.efd, undefined);
+    assert.equal(result.global.efd.stateKey, 'events.selectedDates');
   });
 
   it('global contains efc parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.efc).toBeDefined();
-    expect(result.global.efc.stateKey).toBe('events.selectedCategories');
+    assert.notEqual(result.global.efc, undefined);
+    assert.equal(result.global.efc.stateKey, 'events.selectedCategories');
   });
 
   it('global contains l parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.l).toBeDefined();
-    expect(result.global.l.stateKey).toBe('layers.active.layers');
+    assert.notEqual(result.global.l, undefined);
+    assert.equal(result.global.l.stateKey, 'layers.active.layers');
   });
 
   it('global contains lg parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.lg).toBeDefined();
-    expect(result.global.lg.stateKey).toBe('layers.active.groupOverlays');
+    assert.notEqual(result.global.lg, undefined);
+    assert.equal(result.global.lg.stateKey, 'layers.active.groupOverlays');
   });
 
   it('global contains l1 parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.l1).toBeDefined();
-    expect(result.global.l1.stateKey).toBe('layers.activeB.layers');
+    assert.notEqual(result.global.l1, undefined);
+    assert.equal(result.global.l1.stateKey, 'layers.activeB.layers');
   });
 
   it('global contains lg1 parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.lg1).toBeDefined();
-    expect(result.global.lg1.stateKey).toBe('layers.activeB.groupOverlays');
+    assert.notEqual(result.global.lg1, undefined);
+    assert.equal(result.global.lg1.stateKey, 'layers.activeB.groupOverlays');
   });
 
   it('global contains ca parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ca).toBeDefined();
-    expect(result.global.ca.stateKey).toBe('compare.isCompareA');
+    assert.notEqual(result.global.ca, undefined);
+    assert.equal(result.global.ca.stateKey, 'compare.isCompareA');
   });
 
   it('global contains cm parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.cm).toBeDefined();
-    expect(result.global.cm.stateKey).toBe('compare.mode');
-    expect(result.global.cm.initialState).toBe('swipe');
+    assert.notEqual(result.global.cm, undefined);
+    assert.equal(result.global.cm.stateKey, 'compare.mode');
+    assert.equal(result.global.cm.initialState, 'swipe');
   });
 
   it('global contains cv parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.cv).toBeDefined();
-    expect(result.global.cv.stateKey).toBe('compare.value');
-    expect(result.global.cv.initialState).toBe(50);
+    assert.notEqual(result.global.cv, undefined);
+    assert.equal(result.global.cv.stateKey, 'compare.value');
+    assert.equal(result.global.cv.initialState, 50);
   });
 
   it('global contains cha parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.cha).toBeDefined();
-    expect(result.global.cha.stateKey).toBe('charting.active');
+    assert.notEqual(result.global.cha, undefined);
+    assert.equal(result.global.cha.stateKey, 'charting.active');
   });
 
   it('global contains chl parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.chl).toBeDefined();
-    expect(result.global.chl.stateKey).toBe('charting.activeLayer');
+    assert.notEqual(result.global.chl, undefined);
+    assert.equal(result.global.chl.stateKey, 'charting.activeLayer');
   });
 
   it('global contains chc parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.chc).toBeDefined();
-    expect(result.global.chc.stateKey).toBe('charting.aoiCoordinates');
+    assert.notEqual(result.global.chc, undefined);
+    assert.equal(result.global.chc.stateKey, 'charting.aoiCoordinates');
   });
 
   it('global contains cht parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.cht).toBeDefined();
-    expect(result.global.cht.stateKey).toBe('charting.timeSpanStartDate');
+    assert.notEqual(result.global.cht, undefined);
+    assert.equal(result.global.cht.stateKey, 'charting.timeSpanStartDate');
   });
 
   it('global contains cht2 parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.cht2).toBeDefined();
-    expect(result.global.cht2.stateKey).toBe('charting.timeSpanEndDate');
+    assert.notEqual(result.global.cht2, undefined);
+    assert.equal(result.global.cht2.stateKey, 'charting.timeSpanEndDate');
   });
 
   it('global contains chch parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.chch).toBeDefined();
-    expect(result.global.chch.stateKey).toBe('charting.isChartOpen');
+    assert.notEqual(result.global.chch, undefined);
+    assert.equal(result.global.chch.stateKey, 'charting.isChartOpen');
   });
 
   it('global contains tr parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.tr).toBeDefined();
-    expect(result.global.tr.stateKey).toBe('tour.selected');
+    assert.notEqual(result.global.tr, undefined);
+    assert.equal(result.global.tr.stateKey, 'tour.selected');
   });
 
   it('global contains al parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.al).toBeDefined();
-    expect(result.global.al.stateKey).toBe('animation.loop');
+    assert.notEqual(result.global.al, undefined);
+    assert.equal(result.global.al.stateKey, 'animation.loop');
   });
 
   it('global contains av parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.av).toBeDefined();
-    expect(result.global.av.stateKey).toBe('animation.speed');
-    expect(result.global.av.initialState).toBe(3);
+    assert.notEqual(result.global.av, undefined);
+    assert.equal(result.global.av.stateKey, 'animation.speed');
+    assert.equal(result.global.av.initialState, 3);
   });
 
   it('global contains ab parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ab).toBeDefined();
-    expect(result.global.ab.stateKey).toBe('animation.isActive');
+    assert.notEqual(result.global.ab, undefined);
+    assert.equal(result.global.ab.stateKey, 'animation.isActive');
   });
 
   it('global contains aa parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.aa).toBeDefined();
-    expect(result.global.aa.stateKey).toBe('animation.autoplay');
+    assert.notEqual(result.global.aa, undefined);
+    assert.equal(result.global.aa.stateKey, 'animation.autoplay');
   });
 
   it('global contains abt parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.abt).toBeDefined();
-    expect(result.global.abt.stateKey).toBe('modalAbout.isOpen');
+    assert.notEqual(result.global.abt, undefined);
+    assert.equal(result.global.abt.stateKey, 'modalAbout.isOpen');
   });
 
   it('global contains sh parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.sh).toBeDefined();
-    expect(result.global.sh.stateKey).toBe('smartHandoffs');
+    assert.notEqual(result.global.sh, undefined);
+    assert.equal(result.global.sh.stateKey, 'smartHandoffs');
   });
 
   it('global contains s parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.s).toBeDefined();
-    expect(result.global.s.stateKey).toBe('locationSearch.coordinates');
+    assert.notEqual(result.global.s, undefined);
+    assert.equal(result.global.s.stateKey, 'locationSearch.coordinates');
   });
 
   it('global contains travel parameter', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.travel).toBeDefined();
-    expect(result.global.travel.stateKey).toBe('ui.travelMode');
+    assert.notEqual(result.global.travel, undefined);
+    assert.equal(result.global.travel.stateKey, 'ui.travelMode');
   });
 
   describe('parameter options', () => {
@@ -643,153 +685,153 @@ describe('getParamObject', () => {
       const { parseProjection } = require('./modules/projection/util');
       const result = getParamObject(parameters, config, models, legacyState, errors);
       result.global.p.options.parse('arctic');
-      expect(parseProjection).toHaveBeenCalledWith('arctic', config);
+      assertCalledWith(parseProjection, 'arctic', config);
     });
 
     it('now.options.parse calls tryCatchDate', () => {
       const { tryCatchDate } = require('./modules/date/util');
       const result = getParamObject(parameters, config, models, legacyState, errors);
       result.global.now.options.parse('2020-01-01');
-      expect(tryCatchDate).toHaveBeenCalled();
+      assert.ok(tryCatchDate.mock.callCount() > 0);
     });
 
     it('now.options.serialize returns undefined when currentItemState is falsy', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.now.options.serialize(null);
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('now.options.serialize calls toISOStringSeconds when currentItemState is set', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const date = new Date('2020-01-01T00:00:00Z');
       result.global.now.options.serialize(date);
-      expect(util.toISOStringSeconds).toHaveBeenCalledWith(date);
+      assertCalledWith(util.toISOStringSeconds, date);
     });
 
     it('z.options.parse returns 3 when str is falsy', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.z.options.parse(null)).toBe(3);
+      assert.equal(result.global.z.options.parse(null), 3);
     });
 
     it('z.options.parse returns number when str is provided', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.z.options.parse('5')).toBe(5);
+      assert.equal(result.global.z.options.parse('5'), 5);
     });
 
     it('z.options.serialize returns undefined when zoom is 3', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.z.options.serialize(3, {})).toBeUndefined();
+      assert.equal(result.global.z.options.serialize(3, {}), undefined);
     });
 
     it('z.options.serialize resets zoom to 3 when > 3 and no subdaily layers', () => {
       const { subdailyLayersActive } = require('./modules/layers/selectors');
-      subdailyLayersActive.mockReturnValue(false);
+      subdailyLayersActive.mock.mockImplementation(() => false);
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.z.options.serialize(5, {})).toBeUndefined();
+      assert.equal(result.global.z.options.serialize(5, {}), undefined);
     });
 
     it('z.options.serialize returns zoom string when > 3 and subdaily layers active', () => {
       const { subdailyLayersActive } = require('./modules/layers/selectors');
-      subdailyLayersActive.mockReturnValue(true);
+      subdailyLayersActive.mock.mockImplementation(() => true);
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.z.options.serialize(5, {})).toBe('5');
+      assert.equal(result.global.z.options.serialize(5, {}), '5');
     });
 
     it('i.options.parse returns 3 when str is falsy', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.i.options.parse(null)).toBe(3);
+      assert.equal(result.global.i.options.parse(null), 3);
     });
 
     it('i.options.serialize returns undefined when interval is 3', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.i.options.serialize(3, {})).toBeUndefined();
+      assert.equal(result.global.i.options.serialize(3, {}), undefined);
     });
 
     it('ics.options.parse returns true when val is "true"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ics.options.parse('true')).toBe(true);
+      assert.equal(result.global.ics.options.parse('true'), true);
     });
 
     it('ics.options.parse returns false when val is not "true"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ics.options.parse('false')).toBe(false);
+      assert.equal(result.global.ics.options.parse('false'), false);
     });
 
     it('ias.options.parse returns true when val is "true"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ias.options.parse('true')).toBe(true);
+      assert.equal(result.global.ias.options.parse('true'), true);
     });
 
     it('ab.options.serialize returns "on" when boo is true', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ab.options.serialize(true)).toBe('on');
+      assert.equal(result.global.ab.options.serialize(true), 'on');
     });
 
     it('ab.options.serialize returns undefined when boo is false', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ab.options.serialize(false)).toBeUndefined();
+      assert.equal(result.global.ab.options.serialize(false), undefined);
     });
 
     it('ab.options.parse returns true when str is "on"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.ab.options.parse('on')).toBe(true);
+      assert.equal(result.global.ab.options.parse('on'), true);
     });
 
     it('aa.options.serialize returns "true" when boo is true', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.aa.options.serialize(true)).toBe('true');
+      assert.equal(result.global.aa.options.serialize(true), 'true');
     });
 
     it('aa.options.serialize returns undefined when boo is false', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.aa.options.serialize(false)).toBeUndefined();
+      assert.equal(result.global.aa.options.serialize(false), undefined);
     });
 
     it('abt.options.serialize returns "on" when boo is true', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.abt.options.serialize(true)).toBe('on');
+      assert.equal(result.global.abt.options.serialize(true), 'on');
     });
 
     it('em.options.parse returns true when str is "true"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.em.options.parse('true')).toBe(true);
+      assert.equal(result.global.em.options.parse('true'), true);
     });
 
     it('em.options.parse returns false when str is not "true"', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.em.options.parse('false')).toBe(false);
+      assert.equal(result.global.em.options.parse('false'), false);
     });
 
     it('chc.options.parse splits and converts string to floats', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.chc.options.parse('10.5,20.3')).toEqual([10.5, 20.3]);
+      assert.deepEqual(result.global.chc.options.parse('10.5,20.3'), [10.5, 20.3]);
     });
 
     it('chc.options.serialize joins coordinates', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.chc.options.serialize([10.5, 20.3])).toBe('10.5,20.3');
+      assert.equal(result.global.chc.options.serialize([10.5, 20.3]), '10.5,20.3');
     });
 
     it('cm.options.parse returns "swipe" when initialIsMobile is true', () => {
       const mobileConfig = { ...config, initialIsMobile: true };
       const result = getParamObject(parameters, mobileConfig, models, legacyState, errors);
-      expect(result.global.cm.options.parse('opacity')).toBe('swipe');
+      assert.equal(result.global.cm.options.parse('opacity'), 'swipe');
     });
 
     it('cm.options.parse returns param when initialIsMobile is false', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.cm.options.parse('opacity')).toBe('opacity');
+      assert.equal(result.global.cm.options.parse('opacity'), 'opacity');
     });
 
     it('cv.options.parse returns 50 when initialIsMobile is true', () => {
       const mobileConfig = { ...config, initialIsMobile: true };
       const result = getParamObject(parameters, mobileConfig, models, legacyState, errors);
-      expect(result.global.cv.options.parse(75)).toBe(50);
+      assert.equal(result.global.cv.options.parse(75), 50);
     });
 
     it('cv.options.parse returns param when initialIsMobile is false', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
-      expect(result.global.cv.options.parse(75)).toBe(75);
+      assert.equal(result.global.cv.options.parse(75), 75);
     });
 
     it('as.options.serialize returns undefined when animation not active', () => {
@@ -797,7 +839,7 @@ describe('getParamObject', () => {
       const serialized = result.global.as.options.serialize(new Date(), {
         animation: { isActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('ae.options.serialize returns undefined when animation not active', () => {
@@ -805,7 +847,7 @@ describe('getParamObject', () => {
       const serialized = result.global.ae.options.serialize(new Date(), {
         animation: { isActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('al.options.serialize returns undefined when animation not active', () => {
@@ -813,13 +855,13 @@ describe('getParamObject', () => {
       const serialized = result.global.al.options.serialize(true, {
         animation: { isActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('av.options.serialize returns undefined when animation not active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.av.options.serialize(3, { animation: { isActive: false } });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('df.options.serialize returns undefined when distraction free mode not active', () => {
@@ -827,7 +869,7 @@ describe('getParamObject', () => {
       const serialized = result.global.df.options.serialize(true, {
         ui: { isDistractionFreeModeActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('kiosk.options.serialize returns undefined when kiosk mode not active', () => {
@@ -835,7 +877,7 @@ describe('getParamObject', () => {
       const serialized = result.global.kiosk.options.serialize(true, {
         ui: { isKioskModeActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('e2e.options.serialize returns undefined when e2e mode not active', () => {
@@ -843,7 +885,7 @@ describe('getParamObject', () => {
       const serialized = result.global.e2e.options.serialize(true, {
         ui: { isE2eModeActive: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('efs.options.serialize returns undefined when events not active', () => {
@@ -851,45 +893,45 @@ describe('getParamObject', () => {
       const serialized = result.global.efs.options.serialize(true, {
         events: { active: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('efs.options.serialize returns value when events active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.efs.options.serialize(true, { events: { active: true } });
-      expect(serialized).toBe(true);
+      assert.equal(serialized, true);
     });
 
     it('efa.options.serialize returns undefined when events not active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.efa.options.serialize(true, { events: { active: false } });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('ca.options.serialize returns undefined when compare not active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.ca.options.serialize(true, { compare: { active: false } });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('ca.options.serialize returns value when compare active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.ca.options.serialize(true, { compare: { active: true } });
-      expect(serialized).toBe(true);
+      assert.equal(serialized, true);
     });
 
     it('lg1.options.serialize returns undefined when compare not active', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.lg1.options.serialize(true, { compare: { active: false } });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('l1.options.serialize returns undefined when compare not active', () => {
       const { serializeLayers } = require('./modules/layers/util');
-      serializeLayers.mockReturnValue('serialized');
+      serializeLayers.mock.mockImplementation(() => 'serialized');
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const serialized = result.global.l1.options.serialize([], { compare: { active: false } });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('ici.options.serialize returns undefined when not custom selected', () => {
@@ -897,7 +939,7 @@ describe('getParamObject', () => {
       const serialized = result.global.ici.options.serialize(3, {
         date: { customSelected: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('icd.options.serialize returns undefined when not custom selected', () => {
@@ -905,7 +947,7 @@ describe('getParamObject', () => {
       const serialized = result.global.icd.options.serialize(1, {
         date: { customSelected: false },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('ics.options.serialize returns undefined when customDelta is 1 and customInterval exists', () => {
@@ -913,7 +955,7 @@ describe('getParamObject', () => {
       const serialized = result.global.ics.options.serialize(true, {
         date: { customDelta: 1, customInterval: 3 },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('cht2.options.serialize returns undefined when not charting range', () => {
@@ -921,13 +963,13 @@ describe('getParamObject', () => {
       const serialized = result.global.cht2.options.serialize(new Date(), {
         charting: { timeSpanSelection: 'single', timeSpanEndDate: new Date() },
       });
-      expect(serialized).toBeUndefined();
+      assert.equal(serialized, undefined);
     });
 
     it('s.options.parse returns coordinates as-is', () => {
       const result = getParamObject(parameters, config, models, legacyState, errors);
       const coords = [10, 20];
-      expect(result.global.s.options.parse(coords)).toEqual(coords);
+      assert.deepEqual(result.global.s.options.parse(coords), coords);
     });
   });
 });
@@ -946,159 +988,159 @@ describe('additional parameter option coverage', () => {
   const errors = [];
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    getInitialEventsState.mockReturnValue({
+    clearAllMocks();
+    getInitialEventsState.mock.mockImplementation(returns({
       active: false,
       showAll: true,
       showAllTracks: false,
       selectedDates: {},
       selectedCategories: [],
-    });
-    resetLayers.mockReturnValue([]);
-    util.dateAdd.mockReturnValue(new Date('2019-12-25T00:00:00Z'));
+    }));
+    resetLayers.mock.mockImplementation(returns([]));
+    util.dateAdd.mock.mockImplementation(returns(new Date('2019-12-25T00:00:00Z')));
   });
 
   it('z.options.serialize returns zoom string when zoom != 3 and no subdaily reset needed', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     // zoom <= 3, not > 3, so no reset branch, zoom=2 !== 3 so returns string
-    expect(result.global.z.options.serialize(2, {})).toBe('2');
+    assert.equal(result.global.z.options.serialize(2, {}), '2');
   });
 
   it('i.options.serialize resets interval to 3 when > 3 and no subdaily layers', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     // interval > 3, subdaily not active => reset to 3 => returns undefined
-    expect(result.global.i.options.serialize(5, { date: {} })).toBeUndefined();
+    assert.equal(result.global.i.options.serialize(5, { date: {} }), undefined);
   });
 
   it('i.options.serialize returns interval string when > 3 and subdaily layers active', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(true);
+    subdailyLayersActive.mock.mockImplementation(() => true);
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.i.options.serialize(5, { date: {} })).toBe('5');
+    assert.equal(result.global.i.options.serialize(5, { date: {} }), '5');
   });
 
   it('i.options.serialize returns interval string when interval != 3 and no subdaily reset', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.i.options.serialize(2, { date: {} })).toBe('2');
+    assert.equal(result.global.i.options.serialize(2, { date: {} }), '2');
   });
 
   it('i.options.serialize uses customInterval when customSelected and customDelta=1', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     // customSelected=true, customDelta=1, customInterval=2 => interval=2, not >3, return '2'
     const state = { date: { customSelected: true, customDelta: 1, customInterval: 2 } };
-    expect(result.global.i.options.serialize(5, state)).toBe('2');
+    assert.equal(result.global.i.options.serialize(5, state), '2');
   });
 
   it('ics.options.serialize returns currentItemState when customDelta != 1', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customDelta: 2, customInterval: 3 } };
-    expect(result.global.ics.options.serialize(true, state)).toBe(true);
+    assert.equal(result.global.ics.options.serialize(true, state), true);
   });
 
   it('ics.options.serialize returns undefined when customDelta=1 and customInterval exists', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customDelta: 1, customInterval: 3 } };
-    expect(result.global.ics.options.serialize(true, state)).toBeUndefined();
+    assert.equal(result.global.ics.options.serialize(true, state), undefined);
   });
 
   it('ici.options.serialize returns string when customSelected is true and no subdaily reset', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customSelected: true } };
-    expect(result.global.ici.options.serialize(2, state)).toBe('2');
+    assert.equal(result.global.ici.options.serialize(2, state), '2');
   });
 
   it('ici.options.serialize resets customInterval to 3 when > 3 and no subdaily layers', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(false);
+    subdailyLayersActive.mock.mockImplementation(() => false);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customSelected: true } };
     // customInterval > 3, subdaily not active => reset to 3 => '3'
-    expect(result.global.ici.options.serialize(5, state)).toBe('3');
+    assert.equal(result.global.ici.options.serialize(5, state), '3');
   });
 
   it('ici.options.serialize keeps customInterval when > 3 and subdaily layers active', () => {
     const { subdailyLayersActive } = require('./modules/layers/selectors');
-    subdailyLayersActive.mockReturnValue(true);
+    subdailyLayersActive.mock.mockImplementation(() => true);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customSelected: true } };
-    expect(result.global.ici.options.serialize(5, state)).toBe('5');
+    assert.equal(result.global.ici.options.serialize(5, state), '5');
   });
 
   it('ici.options.parse converts string to number', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.ici.options.parse('4')).toBe(4);
+    assert.equal(result.global.ici.options.parse('4'), 4);
   });
 
   it('icd.options.serialize returns string when customSelected is true', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = { date: { customSelected: true } };
-    expect(result.global.icd.options.serialize(5, state)).toBe('5');
+    assert.equal(result.global.icd.options.serialize(5, state), '5');
   });
 
   it('icd.options.parse converts string to number', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.icd.options.parse('3')).toBe(3);
+    assert.equal(result.global.icd.options.parse('3'), 3);
   });
 
   it('as.options.serialize calls serializeDate when animation active', () => {
     const { serializeDate } = require('./modules/date/util');
-    serializeDate.mockReturnValue('2020-01-01');
+    serializeDate.mock.mockImplementation(() => '2020-01-01');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const date = new Date('2020-01-01T00:00:00Z');
     const serialized = result.global.as.options.serialize(date, { animation: { isActive: true } });
-    expect(serializeDate).toHaveBeenCalled();
-    expect(serialized).toBe('2020-01-01');
+    assert.ok(serializeDate.mock.callCount() > 0);
+    assert.equal(serialized, '2020-01-01');
   });
 
   it('as.options.serialize uses nowMinusSevenDays fallback when currentItemState is falsy', () => {
     const { serializeDate } = require('./modules/date/util');
-    serializeDate.mockReturnValue('2019-12-25');
+    serializeDate.mock.mockImplementation(() => '2019-12-25');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.as.options.serialize(null, { animation: { isActive: true } });
-    expect(serializeDate).toHaveBeenCalledWith(new Date('2019-12-25T00:00:00Z'));
-    expect(serialized).toBe('2019-12-25');
+    assertCalledWith(serializeDate, new Date('2019-12-25T00:00:00Z'));
+    assert.equal(serialized, '2019-12-25');
   });
 
   it('as.options.parse calls tryCatchDate', () => {
     const { tryCatchDate } = require('./modules/date/util');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.as.options.parse('2020-01-01');
-    expect(tryCatchDate).toHaveBeenCalled();
+    assert.ok(tryCatchDate.mock.callCount() > 0);
   });
 
   it('ae.options.serialize calls serializeDate when animation active', () => {
     const { serializeDate } = require('./modules/date/util');
-    serializeDate.mockReturnValue('2020-01-01');
+    serializeDate.mock.mockImplementation(() => '2020-01-01');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const date = new Date('2020-01-01T00:00:00Z');
     const serialized = result.global.ae.options.serialize(date, { animation: { isActive: true } });
-    expect(serializeDate).toHaveBeenCalled();
-    expect(serialized).toBe('2020-01-01');
+    assert.ok(serializeDate.mock.callCount() > 0);
+    assert.equal(serialized, '2020-01-01');
   });
 
   it('ae.options.serialize uses now fallback when currentItemState is falsy', () => {
     const { serializeDate } = require('./modules/date/util');
-    serializeDate.mockReturnValue('2020-01-01');
+    serializeDate.mock.mockImplementation(() => '2020-01-01');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.ae.options.serialize(null, { animation: { isActive: true } });
-    expect(serializeDate).toHaveBeenCalledWith(config.pageLoadTime);
+    assertCalledWith(serializeDate, config.pageLoadTime);
   });
 
   it('ae.options.parse calls tryCatchDate', () => {
     const { tryCatchDate } = require('./modules/date/util');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.ae.options.parse('2020-01-01');
-    expect(tryCatchDate).toHaveBeenCalled();
+    assert.ok(tryCatchDate.mock.callCount() > 0);
   });
 
   it('df.options.serialize returns value when distraction free mode active', () => {
@@ -1106,7 +1148,7 @@ describe('additional parameter option coverage', () => {
     const serialized = result.global.df.options.serialize(true, {
       ui: { isDistractionFreeModeActive: true },
     });
-    expect(serialized).toBe(true);
+    assert.equal(serialized, true);
   });
 
   it('kiosk.options.serialize returns value when kiosk mode active', () => {
@@ -1114,210 +1156,210 @@ describe('additional parameter option coverage', () => {
     const serialized = result.global.kiosk.options.serialize(true, {
       ui: { isKioskModeActive: true },
     });
-    expect(serialized).toBe(true);
+    assert.equal(serialized, true);
   });
 
   it('e2e.options.serialize returns value when e2e mode active', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.e2e.options.serialize(true, { ui: { isE2eModeActive: true } });
-    expect(serialized).toBe(true);
+    assert.equal(serialized, true);
   });
 
   it('al.options.serialize returns value when animation active', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.al.options.serialize(true, { animation: { isActive: true } });
-    expect(serialized).toBe(true);
+    assert.equal(serialized, true);
   });
 
   it('av.options.serialize returns value when animation active', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.av.options.serialize(5, { animation: { isActive: true } });
-    expect(serialized).toBe(5);
+    assert.equal(serialized, 5);
   });
 
   it('efa.options.serialize returns value when events active', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.efa.options.serialize(true, { events: { active: true } });
-    expect(serialized).toBe(true);
+    assert.equal(serialized, true);
   });
 
   it('efd.options.parse calls parseEventFilterDates', () => {
     const { parseEventFilterDates } = require('./modules/natural-events/util');
-    parseEventFilterDates.mockReturnValue({ start: '2020-01-01' });
+    parseEventFilterDates.mock.mockImplementation(returns({ start: '2020-01-01' }));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.efd.options.parse('2020-01-01,2020-01-07');
-    expect(parseEventFilterDates).toHaveBeenCalled();
+    assert.ok(parseEventFilterDates.mock.callCount() > 0);
   });
 
   it('efd.options.serialize calls serializeEventFilterDates', () => {
     const { serializeEventFilterDates } = require('./modules/natural-events/util');
-    serializeEventFilterDates.mockReturnValue('2020-01-01,2020-01-07');
+    serializeEventFilterDates.mock.mockImplementation(() => '2020-01-01,2020-01-07');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.efd.options.serialize({ start: '2020-01-01' }, {});
-    expect(serializeEventFilterDates).toHaveBeenCalled();
+    assert.ok(serializeEventFilterDates.mock.callCount() > 0);
   });
 
   it('efc.options.serialize calls serializeCategories', () => {
     const { serializeCategories } = require('./modules/natural-events/util');
-    serializeCategories.mockReturnValue('dustHaze');
+    serializeCategories.mock.mockImplementation(() => 'dustHaze');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.efc.options.serialize(['dustHaze'], {});
-    expect(serializeCategories).toHaveBeenCalled();
+    assert.ok(serializeCategories.mock.callCount() > 0);
   });
 
   it('l.options.parse calls layersParse12', () => {
     const { layersParse12 } = require('./modules/layers/util');
-    layersParse12.mockReturnValue([]);
+    layersParse12.mock.mockImplementation(returns([]));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.l.options.parse('MODIS_Terra_CorrectedReflectance_TrueColor');
-    expect(layersParse12).toHaveBeenCalled();
+    assert.ok(layersParse12.mock.callCount() > 0);
   });
 
   it('l.options.serialize uses activeB layers when not compareA and compare not active', () => {
     const { serializeLayers } = require('./modules/layers/util');
-    serializeLayers.mockReturnValue('serialized-b');
+    serializeLayers.mock.mockImplementation(() => 'serialized-b');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = {
       compare: { active: false, isCompareA: false },
       layers: { activeB: { layers: ['layerB'] } },
     };
     const serialized = result.global.l.options.serialize([], state);
-    expect(serializeLayers).toHaveBeenCalledWith(['layerB'], state, 'activeB');
-    expect(serialized).toBe('serialized-b');
+    assertCalledWith(serializeLayers, ['layerB'], state, 'activeB');
+    assert.equal(serialized, 'serialized-b');
   });
 
   it('l.options.serialize uses active layers when isCompareA is true', () => {
     const { serializeLayers } = require('./modules/layers/util');
-    serializeLayers.mockReturnValue('serialized-active');
+    serializeLayers.mock.mockImplementation(() => 'serialized-active');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const currentLayers = ['layerA'];
     const state = { compare: { active: false, isCompareA: true } };
     const serialized = result.global.l.options.serialize(currentLayers, state);
-    expect(serializeLayers).toHaveBeenCalledWith(currentLayers, state, 'active');
-    expect(serialized).toBe('serialized-active');
+    assertCalledWith(serializeLayers, currentLayers, state, 'active');
+    assert.equal(serialized, 'serialized-active');
   });
 
   it('l.options.serialize uses active layers when compare is active', () => {
     const { serializeLayers } = require('./modules/layers/util');
-    serializeLayers.mockReturnValue('serialized-compare');
+    serializeLayers.mock.mockImplementation(() => 'serialized-compare');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const currentLayers = ['layerA'];
     const state = { compare: { active: true, isCompareA: false } };
     result.global.l.options.serialize(currentLayers, state);
-    expect(serializeLayers).toHaveBeenCalledWith(currentLayers, state, 'active');
+    assertCalledWith(serializeLayers, currentLayers, state, 'active');
   });
 
   it('lg.options.serialize calls serializeGroupOverlays', () => {
     const { serializeGroupOverlays } = require('./modules/layers/util');
-    serializeGroupOverlays.mockReturnValue(true);
+    serializeGroupOverlays.mock.mockImplementation(() => true);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.lg.options.serialize(true, {});
-    expect(serializeGroupOverlays).toHaveBeenCalledWith(true, {}, 'active');
+    assertCalledWith(serializeGroupOverlays, true, {}, 'active');
   });
 
   it('lg1.options.serialize calls serializeGroupOverlays when compare active', () => {
     const { serializeGroupOverlays } = require('./modules/layers/util');
-    serializeGroupOverlays.mockReturnValue(true);
+    serializeGroupOverlays.mock.mockImplementation(() => true);
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const serialized = result.global.lg1.options.serialize(true, { compare: { active: true } });
-    expect(serializeGroupOverlays).toHaveBeenCalledWith(true, { compare: { active: true } }, 'activeB');
-    expect(serialized).toBe(true);
+    assertCalledWith(serializeGroupOverlays, true, { compare: { active: true } }, 'activeB');
+    assert.equal(serialized, true);
   });
 
   it('l1.options.parse calls layersParse12', () => {
     const { layersParse12 } = require('./modules/layers/util');
-    layersParse12.mockReturnValue([]);
+    layersParse12.mock.mockImplementation(returns([]));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.l1.options.parse('MODIS_Terra_CorrectedReflectance_TrueColor');
-    expect(layersParse12).toHaveBeenCalled();
+    assert.ok(layersParse12.mock.callCount() > 0);
   });
 
   it('l1.options.serialize calls serializeLayers when compare active', () => {
     const { serializeLayers } = require('./modules/layers/util');
-    serializeLayers.mockReturnValue('serialized-b');
+    serializeLayers.mock.mockImplementation(() => 'serialized-b');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const currentBLayers = ['layerB'];
     const state = { compare: { active: true } };
     const serialized = result.global.l1.options.serialize(currentBLayers, state);
-    expect(serializeLayers).toHaveBeenCalledWith(currentBLayers, state, 'activeB');
-    expect(serialized).toBe('serialized-b');
+    assertCalledWith(serializeLayers, currentBLayers, state, 'activeB');
+    assert.equal(serialized, 'serialized-b');
   });
 
   it('sh.options.serialize calls serializeSmartHandoff', () => {
     const { serializeSmartHandoff } = require('./modules/smart-handoff/util');
-    serializeSmartHandoff.mockReturnValue('sh-value');
+    serializeSmartHandoff.mock.mockImplementation(() => 'sh-value');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.sh.options.serialize('sh-value', {});
-    expect(serializeSmartHandoff).toHaveBeenCalled();
+    assert.ok(serializeSmartHandoff.mock.callCount() > 0);
   });
 
   it('sh.options.parse calls parseSmartHandoff', () => {
     const { parseSmartHandoff } = require('./modules/smart-handoff/util');
-    parseSmartHandoff.mockReturnValue({});
+    parseSmartHandoff.mock.mockImplementation(returns({}));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.sh.options.parse('sh-value');
-    expect(parseSmartHandoff).toHaveBeenCalled();
+    assert.ok(parseSmartHandoff.mock.callCount() > 0);
   });
 
   it('s.options.serialize calls serializeCoordinatesWrapper', () => {
     const { serializeCoordinatesWrapper } = require('./modules/location-search/util');
-    serializeCoordinatesWrapper.mockReturnValue('10,20');
+    serializeCoordinatesWrapper.mock.mockImplementation(() => '10,20');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.s.options.serialize([10, 20], {});
-    expect(serializeCoordinatesWrapper).toHaveBeenCalled();
+    assert.ok(serializeCoordinatesWrapper.mock.callCount() > 0);
   });
 
   it('t.options.serialize calls serializeDateWrapper', () => {
     const { serializeDateWrapper } = require('./modules/date/util');
-    serializeDateWrapper.mockReturnValue('2020-01-01');
+    serializeDateWrapper.mock.mockImplementation(() => '2020-01-01');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.t.options.serialize(new Date('2020-01-01'), {});
-    expect(serializeDateWrapper).toHaveBeenCalled();
+    assert.ok(serializeDateWrapper.mock.callCount() > 0);
   });
 
   it('t.options.parse calls parsePermalinkDate', () => {
     const { parsePermalinkDate } = require('./modules/date/util');
-    parsePermalinkDate.mockReturnValue(new Date('2020-01-01'));
+    parsePermalinkDate.mock.mockImplementation(returns(new Date('2020-01-01')));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.t.options.parse('2020-01-01');
-    expect(parsePermalinkDate).toHaveBeenCalled();
+    assert.ok(parsePermalinkDate.mock.callCount() > 0);
   });
 
   it('t1.options.serialize calls serializeDateBWrapper', () => {
     const { serializeDateBWrapper } = require('./modules/date/util');
-    serializeDateBWrapper.mockReturnValue('2019-12-25');
+    serializeDateBWrapper.mock.mockImplementation(() => '2019-12-25');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.t1.options.serialize(new Date('2019-12-25'), {});
-    expect(serializeDateBWrapper).toHaveBeenCalled();
+    assert.ok(serializeDateBWrapper.mock.callCount() > 0);
   });
 
   it('t1.options.parse calls parsePermalinkDate', () => {
     const { parsePermalinkDate } = require('./modules/date/util');
-    parsePermalinkDate.mockReturnValue(new Date('2019-12-25'));
+    parsePermalinkDate.mock.mockImplementation(returns(new Date('2019-12-25')));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.t1.options.parse('2019-12-25');
-    expect(parsePermalinkDate).toHaveBeenCalled();
+    assert.ok(parsePermalinkDate.mock.callCount() > 0);
   });
 
   it('cht.options.serialize calls serializeDateChartingWrapper', () => {
     const { serializeDateChartingWrapper } = require('./modules/date/util');
-    serializeDateChartingWrapper.mockReturnValue('2020-01-01');
+    serializeDateChartingWrapper.mock.mockImplementation(() => '2020-01-01');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.cht.options.serialize(new Date('2020-01-01'), {});
-    expect(serializeDateChartingWrapper).toHaveBeenCalled();
+    assert.ok(serializeDateChartingWrapper.mock.callCount() > 0);
   });
 
   it('cht.options.parse calls parsePermalinkDate', () => {
     const { parsePermalinkDate } = require('./modules/date/util');
-    parsePermalinkDate.mockReturnValue(new Date('2020-01-01'));
+    parsePermalinkDate.mock.mockImplementation(returns(new Date('2020-01-01')));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.cht.options.parse('2020-01-01');
-    expect(parsePermalinkDate).toHaveBeenCalled();
+    assert.ok(parsePermalinkDate.mock.callCount() > 0);
   });
 
   it('cht2.options.serialize calls serializeDateChartingWrapper when charting range and endDate exist', () => {
     const { serializeDateChartingWrapper } = require('./modules/date/util');
-    serializeDateChartingWrapper.mockReturnValue('2020-01-07');
+    serializeDateChartingWrapper.mock.mockImplementation(() => '2020-01-07');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     const state = {
       charting: {
@@ -1326,46 +1368,46 @@ describe('additional parameter option coverage', () => {
       },
     };
     const serialized = result.global.cht2.options.serialize(new Date('2020-01-07'), state);
-    expect(serializeDateChartingWrapper).toHaveBeenCalled();
-    expect(serialized).toBe('2020-01-07');
+    assert.ok(serializeDateChartingWrapper.mock.callCount() > 0);
+    assert.equal(serialized, '2020-01-07');
   });
 
   it('cht2.options.parse calls parsePermalinkDate', () => {
     const { parsePermalinkDate } = require('./modules/date/util');
-    parsePermalinkDate.mockReturnValue(new Date('2020-01-07'));
+    parsePermalinkDate.mock.mockImplementation(returns(new Date('2020-01-07')));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.cht2.options.parse('2020-01-07');
-    expect(parsePermalinkDate).toHaveBeenCalled();
+    assert.ok(parsePermalinkDate.mock.callCount() > 0);
   });
 
   it('e.options.parse calls parseEvent', () => {
     const { parseEvent } = require('./modules/natural-events/util');
-    parseEvent.mockReturnValue({});
+    parseEvent.mock.mockImplementation(returns({}));
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.e.options.parse('EONET_1');
-    expect(parseEvent).toHaveBeenCalled();
+    assert.ok(parseEvent.mock.callCount() > 0);
   });
 
   it('e.options.serialize calls serializeEvent', () => {
     const { serializeEvent } = require('./modules/natural-events/util');
-    serializeEvent.mockReturnValue('EONET_1');
+    serializeEvent.mock.mockImplementation(() => 'EONET_1');
     const result = getParamObject(parameters, config, models, legacyState, errors);
     result.global.e.options.serialize({}, {});
-    expect(serializeEvent).toHaveBeenCalled();
+    assert.ok(serializeEvent.mock.callCount() > 0);
   });
 
   it('abt.options.parse returns true when str is "on"', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.abt.options.parse('on')).toBe(true);
+    assert.equal(result.global.abt.options.parse('on'), true);
   });
 
   it('abt.options.parse returns false when str is not "on"', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.global.abt.options.parse('off')).toBe(false);
+    assert.equal(result.global.abt.options.parse('off'), false);
   });
 
   it('RLSCONFIG.queryParser returns null for empty string', () => {
     const result = getParamObject(parameters, config, models, legacyState, errors);
-    expect(result.RLSCONFIG.queryParser('')).toBeNull();
+    assert.equal(result.RLSCONFIG.queryParser(''), null);
   });
 });

@@ -1,3 +1,6 @@
+import { describe, test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith } from '#test/assert';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import {
@@ -46,7 +49,7 @@ describe('Location Search actions', () => {
       },
     });
     store.dispatch(toggleShowLocationSearch());
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`toggleShowLocationSearch action returns ${TOGGLE_SHOW_LOCATION_SEARCH} as type and ${true} as value when isExpanded is false [locationsearch-actions-toggle-collapsed]`, () => {
@@ -60,7 +63,7 @@ describe('Location Search actions', () => {
       },
     });
     store.dispatch(toggleShowLocationSearch());
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`toggleReverseGeocodeActive action returns ${TOGGLE_REVERSE_GEOCODE} as type and ${true} as value [locationsearch-actions-reverse-geocode]`, () => {
@@ -68,7 +71,7 @@ describe('Location Search actions', () => {
       type: TOGGLE_REVERSE_GEOCODE,
       value: true,
     };
-    expect(toggleReverseGeocodeActive(true)).toEqual(expectedAction);
+    assert.deepEqual(toggleReverseGeocodeActive(true), expectedAction);
   });
 
   test(`toggleReverseGeocodeActive action returns ${TOGGLE_REVERSE_GEOCODE} as type and ${false} as value [locationsearch-actions-reverse-geocode-false]`, () => {
@@ -76,7 +79,7 @@ describe('Location Search actions', () => {
       type: TOGGLE_REVERSE_GEOCODE,
       value: false,
     };
-    expect(toggleReverseGeocodeActive(false)).toEqual(expectedAction);
+    assert.deepEqual(toggleReverseGeocodeActive(false), expectedAction);
   });
 
   test(`setSuggestion action returns ${SET_SUGGESTION} as type and ${suggestion} as value [locationsearch-actions-set-suggestion]`, () => {
@@ -90,7 +93,7 @@ describe('Location Search actions', () => {
       },
     });
     store.dispatch(setSuggestion(suggestion));
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`clearSuggestions action returns ${CLEAR_SUGGESTIONS} as type and ${[]} as value [locationsearch-actions-clear-suggestions]`, () => {
@@ -104,7 +107,7 @@ describe('Location Search actions', () => {
       },
     });
     store.dispatch(clearSuggestions());
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`removeMarker action returns ${REMOVE_MARKER} as type and coordinates as value [locationsearch-actions-remove-marker]`, () => {
@@ -113,7 +116,7 @@ describe('Location Search actions', () => {
       type: REMOVE_MARKER,
       coordinates,
     };
-    expect(removeMarker(coordinates)).toEqual(expectedAction);
+    assert.deepEqual(removeMarker(coordinates), expectedAction);
   });
 
   test(`toggleIsHidden action dispatches ${TOGGLE_MARKER_HIDDEN} [locationsearch-actions-toggle-marker-hidden]`, () => {
@@ -122,7 +125,7 @@ describe('Location Search actions', () => {
       type: TOGGLE_MARKER_HIDDEN,
       coordinates,
     };
-    expect(toggleIsHidden(coordinates)).toEqual(expectedAction);
+    assert.deepEqual(toggleIsHidden(coordinates), expectedAction);
   });
 
   test(`setGeocodeResults action returns ${SET_REVERSE_GEOCODE_RESULTS} as type and results as value [locationsearch-actions-set-geocode-results]`, () => {
@@ -131,7 +134,7 @@ describe('Location Search actions', () => {
       type: SET_REVERSE_GEOCODE_RESULTS,
       results,
     };
-    expect(setGeocodeResults(results)).toEqual(expectedAction);
+    assert.deepEqual(setGeocodeResults(results), expectedAction);
   });
 
   test(`toggleDialogVisible action dispatches ${TOGGLE_DIALOG_VISIBLE} with value true [locationsearch-actions-toggle-dialog-visible-true]`, () => {
@@ -141,7 +144,7 @@ describe('Location Search actions', () => {
     };
     const store = mockStore({});
     store.dispatch(toggleDialogVisible(true));
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`toggleDialogVisible action dispatches ${TOGGLE_DIALOG_VISIBLE} with value false [locationsearch-actions-toggle-dialog-visible-false]`, () => {
@@ -151,7 +154,7 @@ describe('Location Search actions', () => {
     };
     const store = mockStore({});
     store.dispatch(toggleDialogVisible(false));
-    expect(store.getActions()[0]).toEqual(expectedAction);
+    assert.deepEqual(store.getActions()[0], expectedAction);
   });
 
   test(`setPlaceMarker dispatches ${SET_MARKER} with new coordinates when no existing marker matches [locationsearch-actions-set-marker-new]`, () => {
@@ -166,12 +169,12 @@ describe('Location Search actions', () => {
     });
     store.dispatch(setPlaceMarker(coord, reverseGeocodeResults, false));
     const action = store.getActions()[0];
-    expect(action.type).toEqual(SET_MARKER);
-    expect(action.coordinates.longitude).toEqual(-73.7075);
-    expect(action.coordinates.latitude).toEqual(41.59);
-    expect(action.reverseGeocodeResults).toEqual(reverseGeocodeResults);
-    expect(action.isCoordinatesSearchActive).toEqual(false);
-    expect(action.flyToExistingMarker).toBeUndefined();
+    assert.deepEqual(action.type, SET_MARKER);
+    assert.deepEqual(action.coordinates.longitude, -73.7075);
+    assert.deepEqual(action.coordinates.latitude, 41.59);
+    assert.deepEqual(action.reverseGeocodeResults, reverseGeocodeResults);
+    assert.deepEqual(action.isCoordinatesSearchActive, false);
+    assert.equal(action.flyToExistingMarker, undefined);
   });
 
   test(`setPlaceMarker dispatches ${SET_MARKER} with flyToExistingMarker true when marker already exists [locationsearch-actions-set-marker-existing]`, () => {
@@ -187,10 +190,10 @@ describe('Location Search actions', () => {
     });
     store.dispatch(setPlaceMarker(coord, reverseGeocodeResults, true));
     const action = store.getActions()[0];
-    expect(action.type).toEqual(SET_MARKER);
-    expect(action.coordinates).toEqual(existingCoord);
-    expect(action.flyToExistingMarker).toEqual(true);
-    expect(action.isCoordinatesSearchActive).toEqual(true);
+    assert.deepEqual(action.type, SET_MARKER);
+    assert.deepEqual(action.coordinates, existingCoord);
+    assert.deepEqual(action.flyToExistingMarker, true);
+    assert.deepEqual(action.isCoordinatesSearchActive, true);
   });
 
   test('setPlaceMarker logs a warning when reverseGeocodeResults contains an error [locationsearch-actions-set-marker-geocode-error]', () => {
@@ -203,12 +206,10 @@ describe('Location Search actions', () => {
         coordinates: [],
       },
     });
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = mock.method(console, 'warn', () => {});
     store.dispatch(setPlaceMarker(coord, reverseGeocodeResults, false));
-    expect(warnSpy).toHaveBeenCalledWith(
-      'REVERSE GEOCODING WARNING - Geocode failed No results found',
-    );
-    warnSpy.mockRestore();
+    assertCalledWith(warnSpy, 'REVERSE GEOCODING WARNING - Geocode failed No results found');
+    warnSpy.mock.restore();
   });
 
   test('setPlaceMarker handles null reverseGeocodeResults without error [locationsearch-actions-set-marker-null-geocode]', () => {
@@ -220,8 +221,8 @@ describe('Location Search actions', () => {
     });
     store.dispatch(setPlaceMarker(coord, null, false));
     const action = store.getActions()[0];
-    expect(action.type).toEqual(SET_MARKER);
-    expect(action.reverseGeocodeResults).toBeNull();
+    assert.deepEqual(action.type, SET_MARKER);
+    assert.equal(action.reverseGeocodeResults, null);
   });
 
   test('getSuggestions dispatches requestAction with encoded value [locationsearch-actions-get-suggestions]', () => {
@@ -235,6 +236,6 @@ describe('Location Search actions', () => {
       },
     });
     store.dispatch(getSuggestions('New York'));
-    expect(store.getActions().length).toBeGreaterThanOrEqual(0);
+    assert.ok(store.getActions().length >= 0);
   });
 });

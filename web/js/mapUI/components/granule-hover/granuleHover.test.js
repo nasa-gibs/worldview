@@ -1,46 +1,54 @@
 /* eslint-disable react/jsx-props-no-spreading */
+import { describe, it, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertCalledWith, match } from '#test/assert';
+import { clearAllMocks, esModule, returns } from '#test/mock';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
-import ConnectedGranuleHover from './granuleHover';
-import { GRANULE_HOVERED, GRANULE_HOVER_UPDATE } from '../../../util/constants';
 
-jest.mock('../../../util/util', () => ({
-  __esModule: true,
-  default: {
-    events: {
-      on: jest.fn(),
-      off: jest.fn(),
+mock.module('../../../util/util', {
+  cache: true,
+  exports: esModule({
+    default: {
+      events: {
+        on: mock.fn(),
+        off: mock.fn(),
+      },
     },
+  }),
+});
+mock.module('../../../modules/layers/selectors', {
+  cache: true,
+  exports: {
+    getActiveGranuleFootPrints: mock.fn(),
   },
-}));
+});
 
-import util from '../../../util/util';
-
-jest.mock('../../../modules/layers/selectors', () => ({
-  getActiveGranuleFootPrints: jest.fn(),
-}));
-
-import { getActiveGranuleFootPrints } from '../../../modules/layers/selectors';
+const { default: ConnectedGranuleHover } = require('./granuleHover');
+const { GRANULE_HOVERED, GRANULE_HOVER_UPDATE } = require('../../../util/constants');
+const { default: util } = require('../../../util/util');
+const { getActiveGranuleFootPrints } = require('../../../modules/layers/selectors');
 
 const mockStore = configureMockStore();
 
 const mockProjectionCode = 'EPSG:4326';
 
 const mockProjection = {
-  getCode: jest.fn(() => mockProjectionCode),
+  getCode: mock.fn(() => mockProjectionCode),
 };
 
 const mockView = {
-  getProjection: jest.fn(() => mockProjection),
+  getProjection: mock.fn(() => mockProjection),
 };
 
 const mockSelectedMap = {
-  getView: jest.fn(() => mockView),
+  getView: mock.fn(() => mockView),
 };
 
-const mockAddFootprint = jest.fn();
-const mockUpdateFootprint = jest.fn();
+const mockAddFootprint = mock.fn();
+
+const mockUpdateFootprint = mock.fn();
 
 const mockGranuleFootprintLayer = {
   addFootprint: mockAddFootprint,
@@ -77,16 +85,18 @@ function renderComponent(props, store) {
 }
 
 function getHandler(eventName) {
-  const call = util.events.on.mock.calls.find(([event]) => event === eventName);
+  const call = util.events.on.mock.calls.map((call) => call.arguments).find(
+    ([event]) => event === eventName,
+  );
   return call ? call[1] : null;
 }
 
 describe('GranuleHover', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    util.events.on = jest.fn();
-    mockProjection.getCode.mockReturnValue(mockProjectionCode);
-    getActiveGranuleFootPrints.mockReturnValue({});
+    clearAllMocks();
+    util.events.on = mock.fn();
+    mockProjection.getCode.mock.mockImplementation(returns(mockProjectionCode));
+    getActiveGranuleFootPrints.mock.mockImplementation(returns({}));
   });
 
   // ── Rendering ──────────────────────────────────────────────────────────────
@@ -94,7 +104,7 @@ describe('GranuleHover', () => {
   describe('Rendering', () => {
     it('renders null (no DOM output)', () => {
       const { container } = renderComponent(buildProps());
-      expect(container.firstChild).toBeNull();
+      assert.equal(container.firstChild, null);
     });
   });
 
@@ -103,17 +113,17 @@ describe('GranuleHover', () => {
   describe('events.on registration', () => {
     it('registers a GRANULE_HOVERED handler', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledWith(GRANULE_HOVERED, expect.any(Function));
+      assertCalledWith(util.events.on, GRANULE_HOVERED, match.any(Function));
     });
 
     it('registers a GRANULE_HOVER_UPDATE handler', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledWith(GRANULE_HOVER_UPDATE, expect.any(Function));
+      assertCalledWith(util.events.on, GRANULE_HOVER_UPDATE, match.any(Function));
     });
 
     it('registers exactly two event handlers', () => {
       renderComponent(buildProps());
-      expect(util.events.on).toHaveBeenCalledTimes(2);
+      assert.equal(util.events.on.mock.callCount(), 2);
     });
   });
 
@@ -124,37 +134,37 @@ describe('GranuleHover', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', '2024-01-15');
-      expect(mockAddFootprint).toHaveBeenCalledTimes(1);
+      assert.equal(mockAddFootprint.mock.callCount(), 1);
     });
 
     it('calls addFootprint with geometry and date when platform and date are provided', () => {
       const mockGeometry = { type: 'Polygon', coordinates: [] };
-      getActiveGranuleFootPrints.mockReturnValue({ '2024-01-15': mockGeometry });
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({ '2024-01-15': mockGeometry }));
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', '2024-01-15');
-      expect(mockAddFootprint).toHaveBeenCalledWith(mockGeometry, '2024-01-15');
+      assertCalledWith(mockAddFootprint, mockGeometry, '2024-01-15');
     });
 
     it('calls addFootprint with undefined geometry when platform is falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler(null, '2024-01-15');
-      expect(mockAddFootprint).toHaveBeenCalledWith(undefined, '2024-01-15');
+      assertCalledWith(mockAddFootprint, undefined, '2024-01-15');
     });
 
     it('calls addFootprint with undefined geometry when date is falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', null);
-      expect(mockAddFootprint).toHaveBeenCalledWith(undefined, null);
+      assertCalledWith(mockAddFootprint, undefined, null);
     });
 
     it('calls addFootprint with undefined geometry when both platform and date are falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler(null, null);
-      expect(mockAddFootprint).toHaveBeenCalledWith(undefined, null);
+      assertCalledWith(mockAddFootprint, undefined, null);
     });
 
     it('does NOT call addFootprint when proj is not in granuleFootprints', () => {
@@ -162,39 +172,39 @@ describe('GranuleHover', () => {
       renderComponent(props);
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', '2024-01-15');
-      expect(mockAddFootprint).not.toHaveBeenCalled();
+      assert.equal(mockAddFootprint.mock.callCount(), 0);
     });
 
     it('calls getActiveGranuleFootPrints with state when platform and date are provided', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', '2024-01-15');
-      expect(getActiveGranuleFootPrints).toHaveBeenCalledTimes(1);
+      assert.equal(getActiveGranuleFootPrints.mock.callCount(), 1);
     });
 
     it('does NOT call getActiveGranuleFootPrints when platform is falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler(null, '2024-01-15');
-      expect(getActiveGranuleFootPrints).not.toHaveBeenCalled();
+      assert.equal(getActiveGranuleFootPrints.mock.callCount(), 0);
     });
 
     it('does NOT call getActiveGranuleFootPrints when date is falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', null);
-      expect(getActiveGranuleFootPrints).not.toHaveBeenCalled();
+      assert.equal(getActiveGranuleFootPrints.mock.callCount(), 0);
     });
 
     it('uses the correct projection code from ui.selected', () => {
-      mockProjection.getCode.mockReturnValue('EPSG:3413');
+      mockProjection.getCode.mock.mockImplementation(() => 'EPSG:3413');
       const props = buildProps({
         granuleFootprints: { 'EPSG:3413': mockGranuleFootprintLayer },
       });
       renderComponent(props);
       const handler = getHandler(GRANULE_HOVERED);
       handler('TERRA', '2024-01-15');
-      expect(mockAddFootprint).toHaveBeenCalledTimes(1);
+      assert.equal(mockAddFootprint.mock.callCount(), 1);
     });
   });
 
@@ -203,69 +213,69 @@ describe('GranuleHover', () => {
   describe('onGranuleHoverUpdate', () => {
     it('calls updateFootprint when proj exists, platform and date provided, and geometry exists', () => {
       const mockGeometry = { type: 'Polygon', coordinates: [] };
-      getActiveGranuleFootPrints.mockReturnValue({ '2024-01-15': mockGeometry });
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({ '2024-01-15': mockGeometry }));
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', '2024-01-15');
-      expect(mockUpdateFootprint).toHaveBeenCalledWith(mockGeometry, '2024-01-15');
+      assertCalledWith(mockUpdateFootprint, mockGeometry, '2024-01-15');
     });
 
     it('does NOT call updateFootprint when proj is not in granuleFootprints', () => {
       renderComponent(buildProps({ granuleFootprints: {} }));
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', '2024-01-15');
-      expect(mockUpdateFootprint).not.toHaveBeenCalled();
+      assert.equal(mockUpdateFootprint.mock.callCount(), 0);
     });
 
     it('does NOT call updateFootprint when geometry is undefined (platform falsy)', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler(null, '2024-01-15');
-      expect(mockUpdateFootprint).not.toHaveBeenCalled();
+      assert.equal(mockUpdateFootprint.mock.callCount(), 0);
     });
 
     it('does NOT call updateFootprint when geometry is undefined (date falsy)', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', null);
-      expect(mockUpdateFootprint).not.toHaveBeenCalled();
+      assert.equal(mockUpdateFootprint.mock.callCount(), 0);
     });
 
     it('does NOT call updateFootprint when geometry is not found in active footprints', () => {
-      getActiveGranuleFootPrints.mockReturnValue({});
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({}));
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', '2024-01-15');
-      expect(mockUpdateFootprint).not.toHaveBeenCalled();
+      assert.equal(mockUpdateFootprint.mock.callCount(), 0);
     });
 
     it('calls getActiveGranuleFootPrints with state when platform and date are provided', () => {
       const mockGeometry = { type: 'Polygon', coordinates: [] };
-      getActiveGranuleFootPrints.mockReturnValue({ '2024-01-15': mockGeometry });
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({ '2024-01-15': mockGeometry }));
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', '2024-01-15');
-      expect(getActiveGranuleFootPrints).toHaveBeenCalledTimes(1);
+      assert.equal(getActiveGranuleFootPrints.mock.callCount(), 1);
     });
 
     it('does NOT call getActiveGranuleFootPrints when platform is falsy', () => {
       renderComponent(buildProps());
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler(null, '2024-01-15');
-      expect(getActiveGranuleFootPrints).not.toHaveBeenCalled();
+      assert.equal(getActiveGranuleFootPrints.mock.callCount(), 0);
     });
 
     it('uses the correct projection code from ui.selected', () => {
-      mockProjection.getCode.mockReturnValue('EPSG:3413');
+      mockProjection.getCode.mock.mockImplementation(() => 'EPSG:3413');
       const mockGeometry = { type: 'Polygon', coordinates: [] };
-      getActiveGranuleFootPrints.mockReturnValue({ '2024-01-15': mockGeometry });
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({ '2024-01-15': mockGeometry }));
       const props = buildProps({
         granuleFootprints: { 'EPSG:3413': mockGranuleFootprintLayer },
       });
       renderComponent(props);
       const handler = getHandler(GRANULE_HOVER_UPDATE);
       handler('TERRA', '2024-01-15');
-      expect(mockUpdateFootprint).toHaveBeenCalledTimes(1);
+      assert.equal(mockUpdateFootprint.mock.callCount(), 1);
     });
   });
 
@@ -279,11 +289,9 @@ describe('GranuleHover', () => {
       renderComponent(props, store);
       const handler = getHandler(GRANULE_HOVERED);
       const mockGeometry = { type: 'Polygon' };
-      getActiveGranuleFootPrints.mockReturnValue({ '2024-01-15': mockGeometry });
+      getActiveGranuleFootPrints.mock.mockImplementation(returns({ '2024-01-15': mockGeometry }));
       handler('TERRA', '2024-01-15');
-      expect(getActiveGranuleFootPrints).toHaveBeenCalledWith(
-        expect.objectContaining(customState),
-      );
+      assertCalledWith(getActiveGranuleFootPrints, match.objectContaining(customState));
     });
   });
 });

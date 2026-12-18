@@ -1,30 +1,32 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { render } from '@testing-library/react';
 import GranuleAlertModalBody from './smart-handoff-granule-alert';
 
 describe('GranuleAlertModalBody', () => {
   it('renders the modal heading', () => {
     const { getByRole } = render(<GranuleAlertModalBody />);
-    expect(getByRole('heading', { level: 1 }).textContent).toContain('NONE');
+    assert.ok(getByRole('heading', { level: 1 }).textContent.includes('NONE'));
   });
 
   it('renders the explanatory paragraphs and the numbered list', () => {
     const { container } = render(<GranuleAlertModalBody />);
-    expect(container.querySelectorAll('p').length).toBe(3);
-    expect(container.querySelectorAll('ol li').length).toBe(2);
+    assert.equal(container.querySelectorAll('p').length, 3);
+    assert.equal(container.querySelectorAll('ol li').length, 2);
   });
 
   it('renders external reference links that open in a new tab safely', () => {
     const { container } = render(<GranuleAlertModalBody />);
     const links = container.querySelectorAll('a[target="_blank"]');
-    expect(links.length).toBe(2);
+    assert.equal(links.length, 2);
     links.forEach((link) => {
-      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-      expect(link.getAttribute('href')).toMatch(/^https:\/\//);
+      assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
+      assert.match(link.getAttribute('href'), /^https:\/\//);
     });
   });
 
   it('renders within the basic-modal wrapper', () => {
     const { container } = render(<GranuleAlertModalBody />);
-    expect(container.querySelector('.basic-modal')).toBeTruthy();
+    assert.ok(container.querySelector('.basic-modal'));
   });
 });

@@ -1,3 +1,5 @@
+import { describe, test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { TextEncoder, TextDecoder } from 'util';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
@@ -13,6 +15,7 @@ import {
 } from './actions';
 import * as constants from './constants';
 import util from '../../util/util';
+import { mockFetch } from '#test/fetch';
 
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
@@ -20,6 +23,8 @@ global.TextDecoder = TextDecoder;
 const middlewares = [thunk];
 const mockStore = configureMockStore(middlewares);
 const ERROR_MESSAGE = 'There was an error';
+
+let fetchMock;
 
 describe('Modal open actions', () => {
   test(
@@ -33,9 +38,10 @@ describe('Modal open actions', () => {
         bodyText: constants.TEST_BODY,
         key: util.encodeId(`__BASIC_MODAL__${constants.TEST_HEADER}`),
       };
-      expect(
+      assert.deepEqual(
         openBasicContent(constants.TEST_HEADER, constants.TEST_BODY),
-      ).toEqual(expectedAction);
+        expectedAction,
+      );
     },
   );
 
@@ -43,7 +49,7 @@ describe('Modal open actions', () => {
     const expectedAction = {
       type: constants.TOGGLE,
     };
-    expect(onToggle()).toEqual(expectedAction);
+    assert.deepEqual(onToggle(), expectedAction);
   });
 
   test(
@@ -63,9 +69,7 @@ describe('Modal open actions', () => {
         key: customsKey,
         customProps: customsParams,
       };
-      expect(openCustomContent(customsKey, customsParams)).toEqual(
-        expectedAction,
-      );
+      assert.deepEqual(openCustomContent(customsKey, customsParams), expectedAction);
     },
   );
 
@@ -79,9 +83,7 @@ describe('Modal open actions', () => {
         template: templateModalKey,
         headerText: constants.TEST_HEADER,
       };
-      expect(renderTemplate(constants.TEST_HEADER, templateModalKey)).toEqual(
-        expectedAction,
-      );
+      assert.deepEqual(renderTemplate(constants.TEST_HEADER, templateModalKey), expectedAction);
     },
   );
 
@@ -89,21 +91,21 @@ describe('Modal open actions', () => {
     const expectedAction = {
       type: constants.CLOSE,
     };
-    expect(onClose()).toEqual(expectedAction);
+    assert.deepEqual(onClose(), expectedAction);
   });
 
   test(`toggleAboutModal returns ${constants.OPEN_ABOUT} when isOpen is true [modal-actions-open-about]`, () => {
     const expectedAction = {
       type: constants.OPEN_ABOUT,
     };
-    expect(toggleAboutModal(true)).toEqual(expectedAction);
+    assert.deepEqual(toggleAboutModal(true), expectedAction);
   });
 
   test(`toggleAboutModal returns ${constants.CLOSE_ABOUT} when isOpen is false [modal-actions-close-about]`, () => {
     const expectedAction = {
       type: constants.CLOSE_ABOUT,
     };
-    expect(toggleAboutModal(false)).toEqual(expectedAction);
+    assert.deepEqual(toggleAboutModal(false), expectedAction);
   });
 });
 
@@ -113,7 +115,7 @@ describe('toggleCustomContent actions', () => {
     const params = { headerText: constants.TEST_HEADER };
     const store = mockStore({ modal: { id: key, isOpen: true } });
     store.dispatch(toggleCustomContent(key, params));
-    expect(store.getActions()).toEqual([{ type: constants.CLOSE }]);
+    assert.deepEqual(store.getActions(), [{ type: constants.CLOSE }]);
   });
 
   test(`dispatches ${constants.OPEN_CUSTOM} when modal is closed [modal-actions-toggle-custom-open]`, () => {
@@ -121,7 +123,7 @@ describe('toggleCustomContent actions', () => {
     const params = { headerText: constants.TEST_HEADER };
     const store = mockStore({ modal: { id: key, isOpen: false } });
     store.dispatch(toggleCustomContent(key, params));
-    expect(store.getActions()).toEqual([
+    assert.deepEqual(store.getActions(), [
       {
         type: constants.OPEN_CUSTOM,
         key,
@@ -136,7 +138,7 @@ describe('toggleCustomContent actions', () => {
     const params = { headerText: constants.TEST_HEADER };
     const store = mockStore({ modal: { id: differentKey, isOpen: true } });
     store.dispatch(toggleCustomContent(key, params));
-    expect(store.getActions()).toEqual([
+    assert.deepEqual(store.getActions(), [
       {
         type: constants.OPEN_CUSTOM,
         key,
@@ -148,12 +150,12 @@ describe('toggleCustomContent actions', () => {
 
 describe('Template fetching', () => {
   beforeEach(() => {
-    fetch.resetMocks();
+    fetchMock = mockFetch();
   });
 
   test('triggers start and success action types [modal-actions-success]', () => {
     const loc = 'mock/';
-    fetch.mockResponseOnce(constants.ABOUT_MOCK_RESPONSE);
+    fetchMock.mockResponseOnce(constants.ABOUT_MOCK_RESPONSE);
     const expectedActions = [
       { type: constants.TEMPLATE_REQUEST_START },
       {
@@ -165,13 +167,13 @@ describe('Template fetching', () => {
     return store
       .dispatch(requestTemplate(constants.TEMPLATE_REQUEST, loc, 'text/html'))
       .then(() => {
-        expect(store.getActions()).toEqual(expectedActions);
+        assert.deepEqual(store.getActions(), expectedActions);
       });
   });
 
   test(`creates ${constants.TEMPLATE_REQUEST_FAILURE} Action [modal-actions-failure]`, () => {
     const loc = 'mock/';
-    fetch.mockRejectOnce(ERROR_MESSAGE);
+    fetchMock.mockRejectOnce(ERROR_MESSAGE);
     const expectedActions = [
       { type: constants.TEMPLATE_REQUEST_START },
       {
@@ -183,7 +185,7 @@ describe('Template fetching', () => {
     return store
       .dispatch(requestTemplate(constants.TEMPLATE_REQUEST, loc, 'text/html'))
       .catch(() => {
-        expect(store.getActions()).toEqual(expectedActions);
+        assert.deepEqual(store.getActions(), expectedActions);
       });
   });
 });
