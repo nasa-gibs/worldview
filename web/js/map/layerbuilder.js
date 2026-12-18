@@ -48,6 +48,8 @@ import {
 import {
   LEFT_WING_EXTENT, RIGHT_WING_EXTENT, LEFT_WING_ORIGIN, RIGHT_WING_ORIGIN, CENTER_MAP_ORIGIN,
 } from '../modules/map/constants';
+import { bbox as bboxStrategy } from 'ol/loadingstrategy';
+import { fetchCmrCache, getCmrCacheKey } from '../util/cmr-cache';
 
 const componentToHex = (c) => {
   const hex = c.toString(16);
@@ -993,55 +995,76 @@ export default function mapLayerBuilder(config, cache, store) {
       format: new GeoJSON(),
       projection: get(crs),
       wrapX: false,
+      strategy: bboxStrategy, // Instructs OpenLayers to supply the current visible map extent
       loader: async (extent, resolution, projection, success, failure) => {
-        // clamp extent to maximum extent allowed by the CMR api
-        const clampedExtent = extent.map((coord, i) => {
-          const condition = i <= 1 ? coord > cmrMaxExtent[i] : coord < cmrMaxExtent[i];
-          if (condition) {
-            return coord;
-          }
-          return cmrMaxExtent[i];
-        });
+        const minX = Math.max(extent[0], cmrMaxExtent[0]).toFixed(2);
+        const minY = Math.max(extent[1], cmrMaxExtent[1]).toFixed(2);
+        const maxX = Math.min(extent[2], cmrMaxExtent[2]).toFixed(2);
+        const maxY = Math.min(extent[3], cmrMaxExtent[3]).toFixed(2);
+
+        const bboxString = `${minX},${minY},${maxX},${maxY}`;
+        const temporalString = `${zeroedDate}/P0Y0M1DT0H0M`;
+
+        const cacheKey = getCmrCacheKey(conceptID, temporalString, bboxString);
+
         const { config: stateConfig } = store.getState();
         const cmrBaseUrl = stateConfig?.features?.cmr?.url;
         const granuleUrl = buildGranulesUrl(cmrBaseUrl, {
           conceptId: conceptID,
-          bbox: clampedExtent.join(','),
-          temporal: `${zeroedDate}/P0Y0M1DT0H0M`,
+          bbox: bboxString,
+          temporal: temporalString,
           pageSize: 2000,
         });
-        const { entries: granules } = await cmrSearchAfterFetch(granuleUrl);
 
-        const features = granules.map((granule) => {
-          const coords = granule.polygons[0][0].split(' ').reduce((acc, coord, i, arr) => {
-            if (i % 2 !== 0) return acc;
+        try {
+          const { entries: granules } = await fetchCmrCache(
+            granuleUrl,
+            cacheKey,
+            cmrSearchAfterFetch,
+          );
 
-            acc.push([arr[i + 1], coord]);
+          const features = (granules || []).map((granule) => {
+            if (!granule.polygons || !granule.polygons[0]) return null;
 
-            return acc;
-          }, []);
+            const coords = granule.polygons[0][0].split(' ').reduce((acc, coord, i, arr) => {
+              if (i % 2 !== 0) return acc;
+              const lat = parseFloat(coord);
+              const lon = parseFloat(arr[i + 1]);
+              if (!isNaN(lon) && !isNaN(lat)) {
+                acc.push([lon, lat]);
+              }
+              return acc;
+            }, []);
 
-          return {
-            type: 'Feature',
-            geometry: {
-              type: 'Polygon',
-              coordinates: [coords],
-            },
-            properties: {
-              granuleId: granule.id,
-            },
+            return {
+              type: 'Feature',
+              geometry: {
+                type: 'Polygon',
+                coordinates: [coords],
+              },
+              properties: {
+                granuleId: granule.id,
+              },
+            };
+          }).filter(Boolean);
+
+          const geojson = {
+            type: 'FeatureCollection',
+            features,
           };
-        });
 
-        const geojson = {
-          type: 'FeatureCollection',
-          features,
-        };
+          const formatedFeatures = cmrSource.getFormat().readFeatures(geojson, {
+            dataProjection: 'EPSG:4326',
+            featureProjection: get(crs),
+          });
 
-        const formatedFeatures = cmrSource.getFormat().readFeatures(geojson);
-
-        cmrSource.addFeatures(formatedFeatures);
-        success(formatedFeatures);
+          cmrSource.clear();
+          cmrSource.addFeatures(formatedFeatures);
+          success(formatedFeatures);
+        } catch (err) {
+          console.error('Failed to load CMR footprints:', err);
+          failure();
+        }
       },
     });
 
