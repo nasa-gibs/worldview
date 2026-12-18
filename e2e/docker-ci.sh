@@ -1,10 +1,9 @@
 #!/bin/bash
 
-# This script should be run inside the docker container to execute
-# the headless end-to-end tests
+set -e
 
 npm cache verify
-npm install --unsafe-perm
+npm ci
 npm run build
 npm start &
 npx playwright install
