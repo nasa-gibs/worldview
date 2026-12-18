@@ -60,6 +60,7 @@ function UpdateProjection(props) {
   } = props;
 
   const layerStateRef = useRef(layerState);
+  const shouldBeCompareRef = useRef(false);
 
   useEffect(() => {
     layerStateRef.current = layerState;
@@ -137,6 +138,8 @@ function UpdateProjection(props) {
     const mapUI = ui.selected;
     const { createLayer } = ui;
 
+    shouldBeCompareRef.current = config.features.compare && compare.active;
+
     if (!config.features.compare || !compare.active) {
       const compareMapDestroyed = !compare.active && compareMapUi.active;
       if (compareMapDestroyed) {
@@ -181,6 +184,8 @@ function UpdateProjection(props) {
         .catch(() => {}) // don't let a prior failure block this build
         .then(() => Promise.all(stateArrayGroups))
         .then((compareLayerGroups) => {
+          // Cancel activating Comparison Mode if it was cancelled while promises were loading
+          if (!shouldBeCompareRef.current) return;
           clearLayers(saveCache);
           mapUI?.setLayers(compareLayerGroups);
           compareMapUi.create(mapUI, compare.mode);
