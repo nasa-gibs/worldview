@@ -1,0 +1,5510 @@
+{
+  "version": 8,
+  "sprite": "https://www.arcgis.com/sharing/rest/content/items/6c03d420287646d7bcd7b9c2acf9ab6b/resources/sprites/sprite-1790715004156@2x",
+  "glyphs": "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_GCS_v2/VectorTileServer/resources/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "esri": {
+      "type": "vector",
+      "url": "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_GCS_v2/VectorTileServer",
+      "tiles": [
+        "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_GCS_v2/VectorTileServer/tile/{z}/{y}/{x}.pbf"
+      ]
+    }
+  },
+  "layers": [
+    {
+      "id": "Railroad/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Railroad",
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": 0.15,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              4
+            ],
+            [
+              14,
+              8
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Railroad/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Railroad",
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#403636",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.1
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Railroad/tracks",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Railroad",
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#403636",
+        "line-dasharray": [0.3,6],
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              1.25
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Railroad/symbol",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Railroad",
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "icon-image": "Railroad/0",
+        "icon-rotate": 90,
+        "symbol-spacing": 20,
+        "icon-rotation-alignment": "map",
+        "icon-allow-overlap": true,
+        "icon-padding": 1,
+        "visibility": "none"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Ferry/Rail ferry/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Ferry",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.4
+            ],
+            [
+              16,
+              0.3
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              3.3
+            ],
+            [
+              17,
+              5.33
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Ferry/Rail ferry/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Ferry",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#dbdbd0",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.4
+            ],
+            [
+              16,
+              0.3
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              1.3
+            ],
+            [
+              17,
+              2.7
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Ferry/Rail ferry/symbol",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Ferry",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "icon-image": "Railroad/0",
+        "symbol-spacing": 20,
+        "icon-rotation-alignment": "map",
+        "icon-allow-overlap": true,
+        "icon-rotate": 90,
+        "icon-padding": 1,
+        "visibility": "none"
+      },
+      "paint": {}
+    },
+        {
+      "id": "Road tunnel/Minor/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              10,
+              0.2
+            ],
+            [
+              12,
+              0.25
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Minor/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "maxzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              10,
+              "#332823"
+            ],
+            [
+              12,
+              "#332823"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Minor, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          6
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              "#fffaf0"
+            ],
+            [
+              13,
+              "#ffdb8c"
+            ]
+          ]
+        },
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.35
+            ],
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.15
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              1.33
+            ],
+            [
+              14,
+              2
+            ],
+            [
+              15,
+              2.67
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              17,
+              8
+            ],
+            [
+              18,
+              14
+            ],
+            [
+              22,
+              29
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Major/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              10,
+              0.2
+            ],
+            [
+              12,
+              0.25
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              3
+            ],
+            [
+              14,
+              5
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Major, ramp or traffic circle/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              10,
+              0.2
+            ],
+            [
+              12,
+              0.25
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Major/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "maxzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              10,
+              "#332823"
+            ],
+            [
+              12,
+              "#332823"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.3
+            ],
+            [
+              14,
+              3
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Major, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              12,
+              "#332C29"
+            ],
+            [
+              13,
+              "#332C29"
+            ]
+          ]
+        },
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              1
+            ],
+            [
+              13,
+              1
+            ],
+            [
+              17,
+              1
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Highway/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 7,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              7,
+              0.15
+            ],
+            [
+              10,
+              0.2
+            ],
+            [
+              12,
+              0.25
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Freeway Motorway/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 4,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              4,
+              0.15
+            ],
+            [
+              10,
+              0.2
+            ],
+            [
+              12,
+              0.25
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              5,
+              3
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Freeway Motorway Highway, ramp or traffic circle/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": 0.25,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Highway/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 7,
+      "maxzoom": 10,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              4,
+              "#24160E"
+            ],
+            [
+              9,
+              "#332C29"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.75
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Freeway Motorway/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 4,
+      "maxzoom": 10,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              7,
+              "#24160E"
+            ],
+            [
+              9,
+              "#332C29"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              5,
+              1
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/Freeway Motorway Highway, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road tunnel",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              1
+            ],
+            [
+              13,
+              1
+            ],
+            [
+              17,
+              1
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/4WD/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          10
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              3.33
+            ],
+            [
+              15,
+              4
+            ],
+            [
+              16,
+              4.67
+            ],
+            [
+              17,
+              7.3
+            ],
+            [
+              18,
+              21
+            ],
+            [
+              22,
+              36
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Service/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          8
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              3.33
+            ],
+            [
+              15,
+              4
+            ],
+            [
+              16,
+              4.67
+            ],
+            [
+              17,
+              7.3
+            ],
+            [
+              18,
+              23
+            ],
+            [
+              22,
+              38
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Local/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          7
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              3.33
+            ],
+            [
+              15,
+              4
+            ],
+            [
+              16,
+              4.67
+            ],
+            [
+              17,
+              7.3
+            ],
+            [
+              18,
+              25
+            ],
+            [
+              22,
+              40
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/4WD/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          10
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#fdfdfd",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              1.33
+            ],
+            [
+              15,
+              2
+            ],
+            [
+              16,
+              2.67
+            ],
+            [
+              17,
+              5.3
+            ],
+            [
+              18,
+              18
+            ],
+            [
+              22,
+              33
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Service/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          8
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#FDFDFD",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              1.33
+            ],
+            [
+              15,
+              2
+            ],
+            [
+              16,
+              2.67
+            ],
+            [
+              17,
+              5.3
+            ],
+            [
+              18,
+              20
+            ],
+            [
+              22,
+              35
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Local/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          7
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "line-join": "round",
+        "visibility": "none"
+      },
+      "paint": {
+        "line-color": "#FDFDFD",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              13,
+              0.25
+            ],
+            [
+              17,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              1.33
+            ],
+            [
+              15,
+              2
+            ],
+            [
+              16,
+              2.67
+            ],
+            [
+              17,
+              5.3
+            ],
+            [
+              18,
+              22
+            ],
+            [
+              22,
+              37
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.2
+            ],
+            [
+              13,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor, ramp or traffic circle/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          6
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.2
+            ],
+            [
+              13,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+        {
+      "id": "Road/Major/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              10,
+              0.15
+            ],
+            [
+              12,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.95
+            ],
+            [
+              14,
+              5
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Major, ramp or traffic circle/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              12,
+              0.2
+            ],
+            [
+              13,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+        {
+      "id": "Road/Highway/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 7,
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              7,
+              0.15
+            ],
+            [
+              10,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              3
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Freeway Motorway/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 4,
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": {
+          "base": 1,
+          "stops": [
+            [
+              4,
+              0.15
+            ],
+            [
+              7,
+              0.2
+            ]
+          ]
+        },
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              4,
+              3
+            ],
+            [
+              7,
+              3.5
+            ],
+            [
+              14,
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Freeway Motorway Highway, ramp or traffic circle/casing",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-join": "round",
+        "line-cap": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#FCFCE8",
+        "line-opacity": 0.2,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              2.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Minor, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          6
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Major/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.3
+            ],
+            [
+              14,
+              3
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Major, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Highway/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 7,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              4,
+              "#24160E"
+            ],
+            [
+              10,
+              "#332C29"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.35
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Freeway Motorway/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 4,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": {
+          "base": 1.0,
+          "stops": [
+            [
+              4,
+              "#24160E"
+            ],
+            [
+              10,
+              "#332C29"
+            ]
+          ]
+        },
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              4,
+              0.35
+            ],
+            [
+              7,
+              0.9
+            ],
+            [
+              14,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road/Freeway Motorway Highway, ramp or traffic circle/line",
+      "type": "line",
+      "source": "esri",
+      "source-layer": "Road",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_symbol",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round",
+        "visibility": "visible"
+      },
+      "paint": {
+        "line-color": "#332C29",
+        "line-opacity": 1,
+        "line-width": {
+          "base": 1.4,
+          "stops": [
+            [
+              7,
+              0.25
+            ],
+            [
+              14,
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "Road tunnel/label/Local",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#332C29",
+        "text-halo-color": "#000000",
+        "text-halo-width": 1.33
+      }
+    },
+    {
+      "id": "Road tunnel/label/Minor",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Bold"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#332C29",
+        "text-halo-color": "#000000",
+        "text-halo-width": 1.33
+      }
+    },
+    {
+      "id": "Road tunnel/label/Major, alt name",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road tunnel/label/Major",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road tunnel/label/Freeway Motorway, alt name",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        }
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road tunnel/label/Highway",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          7
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        }
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road tunnel/label/Freeway Motorway",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road tunnel/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        }
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon brown white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          72
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon brown white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#81695E"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          70
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#718574"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon red white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          68
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon red white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#B66D58"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          66
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#5B708F"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon brown white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          71
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon brown white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#81695E"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          69
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#718574"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon red white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          67
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon red white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#B66D58"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle hexagon blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          65
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle hexagon blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#5B708F"
+      }
+    },
+    {
+      "id": "Road/label/Octagon green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          74
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Octagon green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon orange black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          64
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon orange black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Hexagon green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          62
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon red white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          60
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon red white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          56
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon green yellow (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          54
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon green yellow (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFF73"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          52
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon yellow black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          50
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon yellow black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          48
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          46
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon inverse white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          44
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon inverse white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Rectangle green yellow (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          42
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle green yellow (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFF73"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          40
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle yellow black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          38
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle yellow black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Hexagon blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          58
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle red white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          36
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle red white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          34
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          32
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/V-shaped white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          30
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/V-shaped white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          28
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped red white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          26
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped red white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped yellow black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          24
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped yellow black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/U-shaped green leaf (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          22
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped green leaf (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped white green (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          20
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped white green (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/U-shaped white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          18
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Secondary Hwy red white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          16
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy red white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Secondary Hwy green white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          14
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy green white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Secondary Hwy white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          12
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "text-offset": [0, -0.1],
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Shield white black (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          10
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Shield white black (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/Shield blue white (Alt)",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          8
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Shield blue white (Alt)/{_len}",
+        "icon-rotation-alignment": "viewport",
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "text-offset": [0, -0.2],
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Octagon green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          73
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Octagon green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon orange black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          63
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon orange black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Hexagon green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          61
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon red white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          59
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon red white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Hexagon white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          55
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon green yellow",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          53
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon green yellow/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFF73"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          51
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon yellow black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          49
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon yellow black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          47
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Pentagon white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          45
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Pentagon inverse white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          43
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Pentagon inverse white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Rectangle green yellow",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          41
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle green yellow/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFF73"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          39
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle yellow black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          37
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle yellow black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Hexagon blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          57
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Hexagon blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle red white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          35
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle red white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          33
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Rectangle white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          31
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Rectangle white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/V-shaped white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          29
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/V-shaped white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          27
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped red white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          25
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped red white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped yellow black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          23
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped yellow black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/U-shaped green leaf",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          21
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped green leaf/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/U-shaped white green",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          19
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped white green/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/U-shaped white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          17
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/U-shaped white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Secondary Hwy red white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          15
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy red white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Secondary Hwy green white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          13
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy green white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#332C29"
+      }
+    },
+    {
+      "id": "Road/label/Secondary Hwy white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          11
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Secondary Hwy white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "text-offset": [0, -0.1],
+        "visibility": "visible"
+      },
+      "paint": {}
+    },
+    {
+      "id": "Road/label/Shield white black",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          9
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 9.33,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Shield white black/{_len}",
+        "icon-rotation-alignment": "viewport",
+        "text-rotation-alignment": "viewport",
+        "text-padding": 30,
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#343434"
+      }
+    },
+    {
+      "id": "Road/label/Shield blue white",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          7
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 10,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-size": 8.67,
+        "text-max-width": 8,
+        "text-field": "{_name}",
+        "icon-image": "Road/Shield blue white/{_len}",
+        "icon-rotation-alignment": "viewport",
+        "text-rotation-alignment": "viewport",
+        "text-padding": {
+          "stops": [
+            [
+              6,
+              30
+            ],
+            [
+              9,
+              20
+            ],
+            [
+              12,
+              15
+            ]
+          ]
+        },
+        "text-offset": [0, -0.2],
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FDFDFD"
+      }
+    },
+    {
+      "id": "Road/label/Local",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          5
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 13,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Bold"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              13,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#332C29",
+        "text-halo-color": "#000000",
+        "text-halo-width": 1.33
+      }
+    },
+    {
+      "id": "Road/label/Minor",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          4
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Bold"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-padding": {
+          "stops": [
+            [
+              10,
+              20
+            ],
+            [
+              18,
+              2
+            ]
+          ]
+        },
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#332C29",
+        "text-halo-color": "#FFFFFF",
+        "text-halo-width": 1.33
+      }
+    },
+    {
+      "id": "Road/label/Major, alt name",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          3
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road/label/Major",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          2
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 12,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              12,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road/label/Freeway Motorway, alt name",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          1
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road/label/Highway",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          75
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "none"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    },
+    {
+      "id": "Road/label/Freeway Motorway",
+      "type": "symbol",
+      "source": "esri",
+      "source-layer": "Road/label",
+      "filter": [
+        "all",
+        [
+          "==",
+          "_label_class",
+          0
+        ],
+        [
+          "!in",
+          "Viz",
+          3
+        ]
+      ],
+      "minzoom": 11,
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-avoid-edges": true,
+        "text-font": [
+          "Arial Regular"
+        ],
+        "text-letter-spacing": 0.09,
+        "text-max-width": 8,
+        "text-field": "{_name_global}",
+        "text-size": {
+          "base": 1.2,
+          "stops": [
+            [
+              11,
+              10
+            ],
+            [
+              16,
+              11.3
+            ],
+            [
+              17,
+              12
+            ]
+          ]
+        },
+        "visibility": "visible"
+      },
+      "paint": {
+        "text-color": "#FFFFFF",
+        "text-halo-color": "#332C29",
+        "text-halo-width": 1.75
+      }
+    }
+  ]
+}

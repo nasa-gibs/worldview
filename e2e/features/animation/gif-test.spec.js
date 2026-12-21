@@ -30,6 +30,7 @@ test('Clicking the animation widget button opens the widget', async () => {
   await closeModal(page)
   await createGifIcon.click()
   await expect(arcticRotationResetButton).toHaveText('-18')
+  await page.waitForTimeout(500)
   await rotationDialogOkButton.click()
   await page.waitForTimeout(1000)
   await expect(arcticRotationResetButton).toHaveText('0')

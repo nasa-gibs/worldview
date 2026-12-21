@@ -1,4 +1,6 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import {
+  render, screen, fireEvent, act, waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
@@ -10,14 +12,15 @@ jest.mock('../../../modules/smart-handoff/selectors', () => ({
   getBaseCmrUrl: jest.fn((state) => state.smartHandoff.baseUrl),
 }));
 jest.mock('../../../util/cmr', () => ({
-  buildGranulesUrl: jest.fn(() => 'https://cmr.example.com/granules'),
-  cmrFetch: jest.fn(() => Promise.resolve({
-    json: () => Promise.resolve({ feed: { entry: [] } }),
-  })),
+  getConceptIds: jest.fn((layerArg) => {
+    if (layerArg?.conceptIds?.length) return layerArg.conceptIds.map((c) => c.value);
+    return layerArg?.collectionConceptID ? [layerArg.collectionConceptID] : [];
+  }),
+  fetchGranulesAcrossConcepts: jest.fn(() => Promise.resolve({ ok: true, entries: [] })),
 }));
 
 import ImagerySearch from './imagery-search';
-import { cmrFetch } from '../../../util/cmr';
+import { fetchGranulesAcrossConcepts } from '../../../util/cmr';
 
 // jsdom always returns 0 for scrollHeight/clientHeight; the component's useEffect
 // loops endlessly when scrollHeight <= clientHeight.  Override both on the prototype
@@ -61,9 +64,7 @@ const renderSearch = async (layerOverride = layer, storeOverride = {}) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  cmrFetch.mockResolvedValue({
-    json: () => Promise.resolve({ feed: { entry: [] } }),
-  });
+  fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
 });
 
 describe('ImagerySearch', () => {
@@ -91,21 +92,18 @@ describe('ImagerySearch', () => {
 
   describe('granule date rendering', () => {
     it('renders returned granule dates as list items', async () => {
-      cmrFetch.mockResolvedValue({
-        json: () => Promise.resolve({
-          feed: {
-            entry: [
-              { time_start: '2023-06-14T00:00:00.000Z' },
-              { time_start: '2023-06-13T00:00:00.000Z' },
-            ],
-          },
-        }),
+      fetchGranulesAcrossConcepts.mockResolvedValue({
+        ok: true,
+        entries: [
+          { time_start: '2023-06-14T00:00:00.000Z' },
+          { time_start: '2023-06-13T00:00:00.000Z' },
+        ],
       });
       await renderSearch();
       expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0);
     });
 
-    it('shows no date list items when cmrFetch returns empty entries', async () => {
+    it('shows no date list items when fetchGranulesAcrossConcepts returns empty entries', async () => {
       await renderSearch();
       const dateItems = screen.queryAllByRole('listitem').filter((el) => el.classList.contains('lazyload-list-item'));
       expect(dateItems).toHaveLength(0);
@@ -114,18 +112,15 @@ describe('ImagerySearch', () => {
     it('deduplicates granule dates that fall on the same calendar day', async () => {
       // The useEffect takes the else-branch (scrollHeight > clientHeight), so data
       // only loads on a scroll near the bottom.  Set up the mock before scrolling.
-      cmrFetch
+      fetchGranulesAcrossConcepts
         .mockResolvedValueOnce({
-          json: () => Promise.resolve({
-            feed: {
-              entry: [
-                { time_start: '2023-06-14T01:00:00.000Z' },
-                { time_start: '2023-06-14T12:00:00.000Z' },
-              ],
-            },
-          }),
+          ok: true,
+          entries: [
+            { time_start: '2023-06-14T01:00:00.000Z' },
+            { time_start: '2023-06-14T12:00:00.000Z' },
+          ],
         })
-        .mockResolvedValue({ json: () => Promise.resolve({ feed: { entry: [] } }) });
+        .mockResolvedValue({ ok: true, entries: [] });
 
       await renderSearch();
       const list = screen.getByRole('list');
@@ -144,19 +139,16 @@ describe('ImagerySearch', () => {
     });
 
     it('renders dates sorted newest-first', async () => {
-      cmrFetch
+      fetchGranulesAcrossConcepts
         .mockResolvedValueOnce({
-          json: () => Promise.resolve({
-            feed: {
-              entry: [
-                { time_start: '2023-06-13T00:00:00.000Z' },
-                { time_start: '2023-06-14T00:00:00.000Z' },
-                { time_start: '2023-06-15T00:00:00.000Z' },
-              ],
-            },
-          }),
+          ok: true,
+          entries: [
+            { time_start: '2023-06-13T00:00:00.000Z' },
+            { time_start: '2023-06-14T00:00:00.000Z' },
+            { time_start: '2023-06-15T00:00:00.000Z' },
+          ],
         })
-        .mockResolvedValue({ json: () => Promise.resolve({ feed: { entry: [] } }) });
+        .mockResolvedValue({ ok: true, entries: [] });
 
       await renderSearch();
       const list = screen.getByRole('list');
@@ -187,6 +179,26 @@ describe('ImagerySearch', () => {
       const layerNoIds = { id: 'no-ids-layer' };
       await renderSearch(layerNoIds);
       expect(screen.getByText('Available Imagery Dates')).toBeInTheDocument();
+    });
+
+    it('queries all of the layer\'s concept IDs, not just the first', async () => {
+      const multiConceptLayer = {
+        id: 'nisar-layer',
+        conceptIds: [{ value: 'C1-VALIDATED' }, { value: 'C2-PROVISIONAL' }],
+      };
+      await renderSearch(multiConceptLayer);
+      const list = screen.getByRole('list');
+
+      // Scroll near the bottom to trigger loadOlderDates
+      await act(async () => {
+        Object.defineProperty(list, 'scrollTop', { value: 900, configurable: true });
+        Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
+        Object.defineProperty(list, 'clientHeight', { value: 200, configurable: true });
+        fireEvent.scroll(list, { target: list });
+      });
+
+      await waitFor(() => expect(fetchGranulesAcrossConcepts).toHaveBeenCalled());
+      expect(fetchGranulesAcrossConcepts.mock.calls[0][1]).toEqual(['C1-VALIDATED', 'C2-PROVISIONAL']);
     });
   });
 
@@ -227,17 +239,9 @@ describe('ImagerySearch', () => {
     });
   });
 
-  describe('cmrFetch error handling', () => {
-    it('renders without error when cmrFetch rejects (older granules)', async () => {
-      cmrFetch.mockRejectedValue(new Error('network error'));
-      await renderSearch();
-      expect(screen.getByText('Available Imagery Dates')).toBeInTheDocument();
-    });
-
-    it('renders without error when cmrFetch response.json() rejects', async () => {
-      cmrFetch.mockResolvedValue({
-        json: () => Promise.reject(new Error('bad json')),
-      });
+  describe('fetchGranulesAcrossConcepts error handling', () => {
+    it('renders without error when fetchGranulesAcrossConcepts rejects', async () => {
+      fetchGranulesAcrossConcepts.mockRejectedValue(new Error('network error'));
       await renderSearch();
       expect(screen.getByText('Available Imagery Dates')).toBeInTheDocument();
     });
@@ -246,13 +250,12 @@ describe('ImagerySearch', () => {
   describe('date selection', () => {
     it('dispatches selectDate action when a date list item is clicked', async () => {
       const { selectDate } = require('../../../modules/date/actions');
-      cmrFetch
+      fetchGranulesAcrossConcepts
         .mockResolvedValueOnce({
-          json: () => Promise.resolve({
-            feed: { entry: [{ time_start: '2023-06-14T00:00:00.000Z' }] },
-          }),
+          ok: true,
+          entries: [{ time_start: '2023-06-14T00:00:00.000Z' }],
         })
-        .mockResolvedValue({ json: () => Promise.resolve({ feed: { entry: [] } }) });
+        .mockResolvedValue({ ok: true, entries: [] });
 
       await renderSearch();
       const list = screen.getByRole('list');
@@ -283,9 +286,7 @@ describe('ImagerySearch', () => {
     });
 
     it('calls loadNewerDates when scrolled near the top (scrollPercentage <= 0.1)', async () => {
-      cmrFetch.mockResolvedValue({
-        json: () => Promise.resolve({ feed: { entry: [] } }),
-      });
+      fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
       await renderSearch();
       const list = screen.getByRole('list');
 
@@ -295,17 +296,15 @@ describe('ImagerySearch', () => {
         Object.defineProperty(list, 'clientHeight', { value: 200, configurable: true });
         fireEvent.scroll(list, { target: list });
       });
-      // cmrFetch should have been called again for newer granules
-      expect(cmrFetch).toHaveBeenCalled();
+      // fetchGranulesAcrossConcepts should have been called again for newer granules
+      expect(fetchGranulesAcrossConcepts).toHaveBeenCalled();
     });
 
     it('calls loadOlderDates when scrolled near the bottom (scrollPercentage >= 0.9)', async () => {
-      cmrFetch.mockResolvedValue({
-        json: () => Promise.resolve({ feed: { entry: [] } }),
-      });
+      fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
       await renderSearch();
       const list = screen.getByRole('list');
-      const callsBefore = cmrFetch.mock.calls.length;
+      const callsBefore = fetchGranulesAcrossConcepts.mock.calls.length;
 
       await act(async () => {
         Object.defineProperty(list, 'scrollTop', { value: 800, configurable: true });
@@ -313,16 +312,14 @@ describe('ImagerySearch', () => {
         Object.defineProperty(list, 'clientHeight', { value: 200, configurable: true });
         fireEvent.scroll(list, { target: list });
       });
-      expect(cmrFetch.mock.calls.length).toBeGreaterThan(callsBefore);
+      expect(fetchGranulesAcrossConcepts.mock.calls.length).toBeGreaterThan(callsBefore);
     });
 
     it('does not load more granules when scrolled to the middle', async () => {
-      cmrFetch.mockResolvedValue({
-        json: () => Promise.resolve({ feed: { entry: [] } }),
-      });
+      fetchGranulesAcrossConcepts.mockResolvedValue({ ok: true, entries: [] });
       await renderSearch();
       const list = screen.getByRole('list');
-      const callsBefore = cmrFetch.mock.calls.length;
+      const callsBefore = fetchGranulesAcrossConcepts.mock.calls.length;
 
       // Scroll to 50%: scrollTop=400, scrollHeight=1000, clientHeight=200 => 400/800=0.5
       await act(async () => {
@@ -331,7 +328,7 @@ describe('ImagerySearch', () => {
         Object.defineProperty(list, 'clientHeight', { value: 200, configurable: true });
         fireEvent.scroll(list, { target: list });
       });
-      expect(cmrFetch.mock.calls.length).toBe(callsBefore);
+      expect(fetchGranulesAcrossConcepts.mock.calls.length).toBe(callsBefore);
     });
   });
 });
