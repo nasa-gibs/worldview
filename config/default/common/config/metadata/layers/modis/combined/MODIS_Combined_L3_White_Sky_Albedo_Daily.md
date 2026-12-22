@@ -1,3 +1,8 @@
+**NOTE:**
+New [Terra observations ceased on December 1, 2026](https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026). While MODIS Combined Aqua and Terra products are still being produced, starting December 2, combined products will only have Aqua (afternoon overpass) observations and no longer Terra (morning overpass) observations. Users should be aware that the imagery quality will be impacted.
+
+***
+
 The White Sky Albedo (L3, Daily) layer is created from the Moderate Resolution Imaging Spectroradiometer (MODIS) MCD43A3 Albedo Model dataset is produced daily using 16 days of Terra and Aqua MODIS data at 500 meter (m) resolution. Data are temporally weighted to the ninth day of the 16 day.
 
 The MCD43A3 provides black-sky albedo (directional hemispherical reflectance) and white-sky albedo (bihemispherical reflectance) data at local solar noon. The White Sky Albedo layer is a representation of white-sky albedo for the shortwave broadband.

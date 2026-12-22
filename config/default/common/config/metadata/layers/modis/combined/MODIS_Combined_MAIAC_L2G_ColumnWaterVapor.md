@@ -1,3 +1,8 @@
+**NOTE:**
+New [Terra observations ceased on December 1, 2026](https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026). While MODIS Combined Aqua and Terra products are still being produced, starting December 2, combined products will only have Aqua (afternoon overpass) observations and no longer Terra (morning overpass) observations. Users should be aware that the imagery quality will be impacted.
+
+***
+
 The MAIAC Columnar Water Vapor shows the total amount of water vapor in the column of atmosphere. It is measured in centimeters (cm) showing the depth of liquid water if all vapor were condensed.
 
 The MAIAC Columnar Water Vapor layer is from the Moderate Resolution Imaging Spectroradiometer (MODIS) combined Terra and Aqua Multi-Angle Implementation of Atmospheric Correction (MAIAC) Land Aerosol Optical Depth level 2 product. It is available as a single layer that combines both Terra and Aqua observations.
