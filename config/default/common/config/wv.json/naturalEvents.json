@@ -62,14 +62,6 @@
             "arctic": {
                 "Wildfires": [
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands721",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -87,7 +79,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1",
@@ -100,14 +92,6 @@
                     [
                         "VIIRS_NOAA20_DayNightBand_AtSensor_M15",
                         false
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Day",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Night",
-                        true
                     ],
                     [
                         "MODIS_Aqua_Thermal_Anomalies_Day",
@@ -127,11 +111,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Day",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Night",
-                        false
+                        true
                     ],
                     [
                         "DoS_International_Boundaries",
@@ -160,10 +144,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -173,15 +153,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Brightness_Temp_Band31_Day",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Brightness_Temp_Band31_Night",
-                        false
+                        true
                     ],
                     [
                         "MODIS_Aqua_Brightness_Temp_Band31_Day",
@@ -205,10 +177,6 @@
                     ],
                     [
                         "VIIRS_NOAA21_Brightness_Temp_BandI5_Night",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Sea_Ice",
                         false
                     ],
                     [
@@ -238,10 +206,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -251,7 +215,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ]
                 ],
                 "Severe Storms": [
@@ -268,20 +232,16 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
-                        true
+                        false
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ]
                 ],
                 "Snow": [
@@ -298,14 +258,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands367",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -319,14 +271,10 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM3-I3-M11",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_NDSI_Snow_Cover",
                         false
                     ],
                     [
@@ -344,10 +292,6 @@
                 ],
                 "Volcanoes": [
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -357,14 +301,6 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Day",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Night",
                         true
                     ],
                     [
@@ -385,11 +321,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Day",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Night",
-                        false
+                        true
                     ],
                     [
                         "DoS_International_Boundaries",
@@ -408,14 +344,6 @@
             "geographic": {
                 "Wildfires": [
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands721",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -433,7 +361,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1",
@@ -445,6 +373,14 @@
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+                        false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_AtSensor_M15",
+                        false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance",
                         false
                     ],
                     [
@@ -464,14 +400,6 @@
                         false
                     ],
                     [
-                        "MODIS_Terra_Thermal_Anomalies_Day",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Night",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_Thermal_Anomalies_Day",
                         false
                     ],
@@ -489,11 +417,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Day",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Night",
-                        false
+                        true
                     ],
                     [
                         "Admin_Boundaries",
@@ -530,10 +458,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -543,7 +467,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_AtSensor_M15",
@@ -554,11 +478,11 @@
                         false
                     ],
                     [
-                        "MODIS_Terra_Brightness_Temp_Band31_Day",
+                        "VIIRS_NOAA21_DayNightBand_AtSensor_M15",
                         false
                     ],
                     [
-                        "MODIS_Terra_Brightness_Temp_Band31_Night",
+                        "VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance",
                         false
                     ],
                     [
@@ -583,10 +507,6 @@
                     ],
                     [
                         "VIIRS_NOAA21_Brightness_Temp_BandI5_Night",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Sea_Ice",
                         false
                     ],
                     [
@@ -620,14 +540,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands721",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -645,7 +557,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1",
@@ -657,14 +569,6 @@
                     ],
                     [
                         "HLS_S30_Nadir_BRDF_Adjusted_Reflectance",
-                        false
-                    ],
-                    [
-                        "MODIS_Combined_Flood_3-Day",
-                        false
-                    ],
-                    [
-                        "MODIS_Combined_Flood_2-Day",
                         false
                     ],
                     [
@@ -706,10 +610,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -719,11 +619,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_L2_Chlorophyll_A",
-                        false
+                        true
                     ],
                     [
                         "MODIS_Aqua_L2_Chlorophyll_A",
@@ -735,7 +631,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_Chlorophyll_a",
-                        false
+                        true
                     ]
                 ],
                 "Severe Storms": [
@@ -755,20 +651,16 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
-                        true
+                        false
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_AtSensor_M15",
@@ -779,12 +671,20 @@
                         false
                     ],
                     [
-                        "IMERG_Precipitation_Rate",
+                        "VIIRS_NOAA21_DayNightBand_AtSensor_M15",
                         false
                     ],
                     [
-                        "IMERG_Precipitation_Rate_30min",
+                        "VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance",
+                        false
+                    ],
+                    [
+                        "IMERG_Precipitation_Rate",
                         true
+                    ],
+                    [
+                        "IMERG_Precipitation_Rate_30min",
+                        false
                     ]
                 ],
                 "Snow": [
@@ -804,14 +704,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands367",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -825,14 +717,10 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM3-I3-M11",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_NDSI_Snow_Cover",
                         false
                     ],
                     [
@@ -845,7 +733,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_NDSI_Snow_Cover",
-                        false
+                        true
                     ],
                     [
                         "IMERG_Precipitation_Rate",
@@ -858,10 +746,6 @@
                 ],
                 "Volcanoes": [
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -871,7 +755,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "AIRS_Prata_SO2_Index_Day",
@@ -898,12 +782,8 @@
                         false
                     ],
                     [
-                        "MODIS_Terra_Thermal_Anomalies_Day",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Night",
-                        true
+                        "TROPOMI_L2_Sulfur_Dioxide_Total_Vertical_Column",
+                        false
                     ],
                     [
                         "MODIS_Aqua_Thermal_Anomalies_Day",
@@ -923,11 +803,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Day",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Night",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_AtSensor_M15",
@@ -935,6 +815,14 @@
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+                        false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_AtSensor_M15",
+                        false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance",
                         false
                     ],
                     [
@@ -956,18 +844,6 @@
                 ],
                 "Manmade": [
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands721",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_SurfaceReflectance_Bands121",
-                        false
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_Bands721",
                         false
                     ],
@@ -981,11 +857,11 @@
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
-                        true
+                        false
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA20_DayNightBand_AtSensor_M15",
@@ -994,24 +870,28 @@
                     [
                         "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
                         false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_AtSensor_M15",
+                        false
+                    ],
+                    [
+                        "VIIRS_NOAA21_DayNightBand_At_Sensor_Radiance",
+                        false
                     ]
                 ],
                 "Dust and Haze": [
-                    [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
                     [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
-                        true
+                        false
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "AIRS_L2_Dust_Score_Day",
@@ -1050,15 +930,11 @@
                         false
                     ],
                     [
+                        "TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column",
+                        false
+                    ],
+                    [
                         "MODIS_Aqua_Aerosol",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Aerosol",
-                        false
-                    ],
-                    [
-                        "MODIS_Combined_Value_Added_AOD",
                         false
                     ],
                     [
@@ -1073,14 +949,6 @@
             },
             "antarctic": {
                 "Wildfires": [
-                    [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_Bands721",
-                        false
-                    ],
                     [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
@@ -1099,19 +967,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM11-I2-I1",
                         false
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Day",
-                        true
-                    ],
-                    [
-                        "MODIS_Terra_Thermal_Anomalies_Night",
-                        true
                     ],
                     [
                         "MODIS_Aqua_Thermal_Anomalies_Day",
@@ -1131,11 +991,11 @@
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Day",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_Thermal_Anomalies_375m_Night",
-                        false
+                        true
                     ],
                     [
                         "Admin_Boundaries",
@@ -1171,10 +1031,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-                    [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
                     ],
@@ -1184,15 +1040,7 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Brightness_Temp_Band31_Day",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_Brightness_Temp_Band31_Night",
-                        false
+                        true
                     ],
                     [
                         "MODIS_Aqua_Brightness_Temp_Band31_Day",
@@ -1223,10 +1071,6 @@
                         false
                     ],
                     [
-                        "MODIS_Terra_Sea_Ice",
-                        false
-                    ],
-                    [
                         "VIIRS_NOAA20_Sea_Ice",
                         false
                     ],
@@ -1251,11 +1095,6 @@
                         "Coastlines_15m",
                         true
                     ],
-                    [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        true
-                    ],
-
                     [
                         "MODIS_Aqua_CorrectedReflectance_TrueColor",
                         false
@@ -1283,10 +1122,6 @@
                         true
                     ],
                     [
-                        "MODIS_Terra_CorrectedReflectance_TrueColor",
-                        false
-                    ],
-                    [
                         "MODIS_Terra_CorrectedReflectance_Bands367",
                         false
                     ],
@@ -1296,7 +1131,7 @@
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
-                        true
+                        false
                     ],
                     [
                         "VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11",
@@ -1304,14 +1139,10 @@
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
-                        false
+                        true
                     ],
                     [
                         "VIIRS_NOAA21_CorrectedReflectance_BandsM3-I3-M11",
-                        false
-                    ],
-                    [
-                        "MODIS_Terra_NDSI_Snow_Cover",
                         false
                     ],
                     [
