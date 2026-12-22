@@ -1,3 +1,8 @@
+**NOTE:**
+New [Terra observations ceased on December 1, 2026](https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026). While MODIS Combined Aqua and Terra products are still being produced, starting December 2, combined products will only have Aqua (afternoon overpass) observations and no longer Terra (morning overpass) observations. Users should be aware that the imagery quality will be impacted.
+
+***
+
 The Land Surface Reflectance (L3, Nadir, BRDF-Adjusted (NBAR), Daily) layer is created from the Moderate Resolution Imaging Spectroradiometer (MODIS) MCD43A4 Nadir Bidirectional Reflectance Distribution Function (BRDF)-Adjusted Land Surface Reflectance (NBAR) dataset which is produced daily using 16 days of Terra and Aqua MODIS data at 500 meter (m) resolution. The view angle effects are removed from the directional reflectances, resulting in a stable and consistent NBAR product. Data are temporally weighted to the ninth day which is reflected in the Julian date in the file name. This NBAR layer is a representation of MODIS reflectance bands 1, 4 and 3.
 
 References: MCD43A4N NRT [doi:10.5067/MODIS/MCD43A4N.NRT.061](https://doi.org/10.5067/MODIS/MCD43A4N.NRT.061); MCD43A4 [doi:10.5067/MODIS/MCD43A4.061](https://doi.org/10.5067/MODIS/MCD43A4.061)
