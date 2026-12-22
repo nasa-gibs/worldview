@@ -30,6 +30,12 @@
           "matrixSet": "31.25m"
         }
       },
+      "palette": {
+        "id": "HLS_NDVI_EVI",
+        "immutable": true,
+        "title": "Vegetation Index"
+      },
+      "disableCharting": true,
       "startDate": "2013-04-11T00:00:00Z"
     }
   }
