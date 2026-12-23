@@ -1124,6 +1124,22 @@ p.recharts-tooltip-label {
 .layer-info-modal {
   width: 510px;
 
+  .modal-header {
+    .modal-title {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .modal-header-subtitle {
+    display: block;
+    overflow: hidden;
+    font-size: 13px;
+    color: #aaa;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .modal-body {
     overflow-y: scroll;
     max-height: calc(100vh - 200px);
