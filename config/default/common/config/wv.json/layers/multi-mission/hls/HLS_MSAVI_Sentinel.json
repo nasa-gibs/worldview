@@ -19,7 +19,7 @@
         "assets": ["B8A", "B04"],
         "expression": "(2*B8A+1-sqrt((2*B8A+1)**2-8*(B8A-B04)))/2",
         "rescale": "-1,1",
-        "colormap_name": "brbg",
+        "colormap_name": "brgn",
         "bands_regex": "B[0-9][0-9A-Za-z]"
       },
       "minZoom": 7,
@@ -30,6 +30,12 @@
           "matrixSet": "31.25m"
         }
       },
+      "palette": {
+        "id": "HLS_SAVI_MSAVI",
+        "immutable": true,
+        "title": "Soil Adjusted Vegetation Index"
+      },
+      "disableCharting": true,
       "startDate": "2015-11-28T00:00:00Z"
     }
   }
