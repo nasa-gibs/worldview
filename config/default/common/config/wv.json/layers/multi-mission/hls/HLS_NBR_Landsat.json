@@ -30,6 +30,12 @@
           "matrixSet": "31.25m"
         }
       },
+      "palette": {
+        "id": "HLS_NBR_NBR2",
+        "immutable": true,
+        "title": "Burn Ratio"
+      },
+      "disableCharting": true,
       "startDate": "2013-04-11T00:00:00Z"
     }
   }
