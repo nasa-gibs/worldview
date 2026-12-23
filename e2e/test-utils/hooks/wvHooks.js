@@ -95,7 +95,7 @@ const assertCategories = async (page) => {
   const dust = page.locator('#dust-storms')
   const storms = page.locator('#severe-storms')
   const smoke = page.locator('#smoke-plumes')
-  const vegetation = page.locator('#vegetation')
+  const vegetation = page.locator('#agriculture-vegetation')
   const other = page.locator('#legacy-other')
   await expect(categoriesContainer).toBeVisible()
   await expect(legacy).toBeVisible()

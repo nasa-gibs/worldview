@@ -1,9 +1,9 @@
 {
     "categories": {
         "hazards and disasters": {
-            "Vegetation": {
-                "title": "Vegetation",
-                "id": "vegetation",
+            "Agriculture and Vegetation": {
+                "title": "Agriculture and Vegetation",
+                "id": "agriculture-vegetation",
                 "image": "vegetation.jpg",
                 "description": "",
                 "measurements": [
