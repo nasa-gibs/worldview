@@ -13,7 +13,7 @@
       "disableCharting": true,
       "disableGIF": true,
       "disableCustomPalettes": true,
-      "layergroup": "Ozone",
+      "layergroup": "Suborbital Flight Tracks",
       "vectorStyle": {
         "id": "DISCOVER-AQ_CO_B200_Flight_Track",
         "geographic": {

@@ -13,7 +13,7 @@
       "disableCharting": true,
       "disableGIF": true,
       "disableCustomPalettes": true,
-      "layergroup": "Ozone",
+      "layergroup": "Suborbital Flight Tracks",
       "vectorStyle": {
         "id": "CPEX-CV_DC8_Flight_Track",
         "geographic": {
