@@ -1,6 +1,5 @@
 {
   "version": 8,
-  "sprite": "https://www.arcgis.com/sharing/rest/content/items/8e7ff9557c3542a4977a8a2526e8ebf3/resources/sprites/sprite-1790023829166",
   "glyphs": "https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_GCS_v2/VectorTileServer/resources/fonts/{fontstack}/{range}.pbf",
   "sources": {
     "esri": {
