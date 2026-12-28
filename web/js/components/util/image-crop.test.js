@@ -1,4 +1,5 @@
 /* eslint-disable react/jsx-props-no-spreading */
+/* eslint-disable react/prop-types */
 import { render, screen, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Crop from './image-crop';
@@ -8,7 +9,7 @@ const reactCropProps = {};
 
 jest.mock('react-image-crop', () => ({
   __esModule: true,
-  default: (props) => {
+  ReactCrop: (props) => {
     Object.assign(reactCropProps, props);
     return (
       <div
