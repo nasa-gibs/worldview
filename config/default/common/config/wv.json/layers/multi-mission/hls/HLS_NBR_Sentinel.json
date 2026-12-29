@@ -16,7 +16,7 @@
      "orbitTracks": ["OrbitTracks_Sentinel-2A_Descending", "OrbitTracks_Sentinel-2B_Descending", "OrbitTracks_Sentinel-2C_Descending"],
       "orbitDirection": ["descending", "descending", "descending"],
       "bandCombo": {
-        "assets": ["B8A", "012"],
+        "assets": ["B8A", "B12"],
         "expression": "(B8A-B12)/(B8A+B12)",
         "rescale": "-1,1",
         "colormap_name": "puor",
@@ -30,6 +30,12 @@
           "matrixSet": "31.25m"
         }
       },
+      "palette": {
+        "id": "HLS_NBR_NBR2",
+        "immutable": true,
+        "title": "Burn Ratio"
+      },
+      "disableCharting": true,
       "startDate": "2015-11-28T00:00:00Z"
     }
   }

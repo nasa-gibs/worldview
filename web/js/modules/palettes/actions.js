@@ -18,6 +18,7 @@ import {
   refreshDisabledSelector,
   setDisabledSelector,
 } from './selectors';
+import { buildTitilerPalette, getTitilerColormapUrl } from './util';
 
 /**
  * Request palette using core request utility
@@ -29,6 +30,20 @@ export function requestPalette(id) {
     const { config } = getState();
     const layer = config.layers[id];
     const paletteID = layer.palette.id;
+
+    if (layer.type === 'titiler') {
+      return requestAction(
+        dispatch,
+        REQUEST_PALETTE,
+        getTitilerColormapUrl(layer),
+        'application/json',
+        paletteID,
+        {
+          parser: (rawText) => buildTitilerPalette(JSON.parse(rawText), layer, paletteID),
+        },
+      );
+    }
+
     const location = `config/palettes/${paletteID}.json`;
     return requestAction(
       dispatch,

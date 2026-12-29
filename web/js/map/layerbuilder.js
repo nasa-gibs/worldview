@@ -978,7 +978,7 @@ export default function mapLayerBuilder(config, cache, store) {
     return layer;
   };
 
-  const createTitilerLayer = async (def, options, day, state) => {
+  const createTitilerLayer = async (def, options, day, state, attributes) => {
     const { proj: { selected }, date } = state;
     const { maxExtent, crs } = selected;
     const { r, g, b } = def.bandCombo;
@@ -1092,6 +1092,8 @@ export default function mapLayerBuilder(config, cache, store) {
       minZoom: def.minZoom,
       extent: maxExtent,
     });
+    // needed here directly since map.getAllLayers() flattens the layerGroup below
+    layer.wv = attributes;
     const footprintLayer = new OlLayerVector({
       source: cmrSource,
       className,

@@ -9,7 +9,7 @@ import {
   isArray,
 } from 'lodash';
 import Promise from 'bluebird';
-import { PALETTE_STRINGS_PERMALINK_ARRAY } from './constants';
+import { PALETTE_STRINGS_PERMALINK_ARRAY, TITILER_COLORMAPS_URL } from './constants';
 import {
   setCustomSelector,
   getCount,
@@ -220,6 +220,62 @@ export function getMinValue(v) {
 
 export function getMaxValue(v) {
   return v.length ? v[v.length - 1] : v;
+}
+
+// Builds the titiler-cmr colorMaps/{name} URL for a titiler layer
+export function getTitilerColormapUrl(layer) {
+  return `${TITILER_COLORMAPS_URL}/${layer.bandCombo.colormap_name}`;
+}
+
+// Converts a titiler-cmr colorMaps/{name} response ({"0": [r,g,b,a], ...}) into
+// the palette shape palettes/selectors.js expects (state.palettes.rendered[id])
+export function buildTitilerPalette(colormap, layer, paletteId) {
+  const [rescaleMin, rescaleMax] = layer.bandCombo.rescale.split(',').map(Number);
+  const { title } = layer.palette;
+  const indices = Object.keys(colormap).map(Number)
+    .sort((a, b) => a - b);
+  const bins = indices.length;
+  const step = (rescaleMax - rescaleMin) / bins;
+  const toHex = (n) => n.toString(16).padStart(2, '0');
+
+  const colors = [];
+  const refs = [];
+  const values = [];
+  const tooltips = [];
+
+  indices.forEach((colormapIndex, i) => {
+    const [r, g, b, a] = colormap[colormapIndex];
+    colors.push(`${toHex(r)}${toHex(g)}${toHex(b)}${toHex(a)}`);
+    refs.push(`${i + 1}`);
+    const lo = Number((rescaleMin + i * step).toFixed(4));
+    const hi = Number((rescaleMin + (i + 1) * step).toFixed(4));
+    values.push([lo, hi]);
+    tooltips.push(`${lo.toFixed(4)} – ${hi.toFixed(4)}`);
+  });
+
+  const legendId = `${paletteId}_0_legend`;
+  return {
+    id: paletteId,
+    maps: [{
+      type: 'continuous',
+      entries: {
+        type: 'continuous', colors, refs, values, title,
+      },
+      legend: {
+        colors,
+        type: 'continuous',
+        tooltips,
+        ticks: [],
+        refs,
+        title,
+        id: legendId,
+        minLabel: rescaleMin,
+        maxLabel: rescaleMax,
+      },
+      disabled: [],
+      title,
+    }],
+  };
 }
 
 /**
@@ -558,9 +614,15 @@ export function preloadPalettes(layersArray, renderedPalettes, customLoadedBool)
         !loading[obj.palette.id]
       ) {
         const paletteId = obj.palette.id;
-        const location = `config/palettes/${paletteId}.json`;
-        const promise = util.fetch(location, 'application/json');
         loading[paletteId] = true;
+        let promise;
+        if (obj.type === 'titiler') {
+          promise = util.fetch(getTitilerColormapUrl(obj), 'application/json')
+            .then((data) => buildTitilerPalette(data, obj, paletteId));
+        } else {
+          const location = `config/palettes/${paletteId}.json`;
+          promise = util.fetch(location, 'application/json');
+        }
         requestArray.push(promise);
         promise.then((data) => {
           rendered[paletteId] = data;
