@@ -1,3 +1,9 @@
+**NOTE:** Effective December 16, 2026, the Moderate Resolution Imaging Spectroradiometer (MODIS) combined Terra and Aqua Near Real-Time (NRT) Flood Product (MCDWD_L3_NRT) has been [permanently discontinued](https://www.earthdata.nasa.gov/data/alerts-outages/discontinuation-modis-near-real-time-flood-map-product-mcdwd-l3-nrt) due to the decommissioning of the Terra mission.
+
+Please transition to the [Visible Infrared Imaging Radiometer Suite (VIIRS) combined NOAA-20 and NOAA-21 NRT Flood Product 2-Day and 3-Day window layers](https://worldview.earthdata.nasa.gov/?l=Reference_Labels_15m(hidden),DoS_International_Boundaries(hidden),Admin_Boundaries(hidden),Roads(hidden),Coastlines_15m,VIIRS_Combined_Flood_2-Day(disabled=4),VIIRS_Combined_Flood_3-Day(disabled=4),OCI_PACE_True_Color(hidden),VIIRS_NOAA21_CorrectedReflectance_TrueColor,VIIRS_NOAA20_CorrectedReflectance_TrueColor(hidden),MODIS_Aqua_CorrectedReflectance_TrueColor(hidden),MODIS_Terra_CorrectedReflectance_TrueColor(hidden)&lg=true) (VCDWD_L3_NRT).
+
+***
+
 The MODIS Near Real-Time (NRT) Global Flood Product (MCDWD) provides a daily global map of flooding. It is derived from the NRT MODIS Surface Reflectance (MOD09) datasets from both the Terra and Aqua satellites.
 
 The Flood Product is available for 3 compositing periods: 1-day, 2-day, and 3-day. For each composite, water detections for all observations (Terra and Aqua) over the compositing period (1, 2, or 3 days) are accumulated, and if the total exceeds the required threshold, the pixel is marked as water. These pixels are then classified as surface water (displayed in cyan in Worldview), recurring flood (yellow), or flood (red), based on separate reference water and recurring flood layers.
