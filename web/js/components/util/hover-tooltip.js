@@ -10,7 +10,7 @@ import {
  */
 function HoverTooltip(props) {
   const {
-    delay, fade, innerClassName, isMobile, labelText, placement, target,
+    delay, fade, innerClassName, isMobile, labelText, offset, placement, target,
   } = props;
 
   return !isMobile && (
@@ -23,6 +23,7 @@ function HoverTooltip(props) {
       delay={delay}
       fade={fade}
       innerClassName={innerClassName}
+      offset={offset}
     >
       {labelText}
     </UncontrolledTooltip>
@@ -34,6 +35,7 @@ HoverTooltip.defaultProps = {
   delay: { show: 50, hide: 0 },
   fade: true,
   innerClassName: '',
+  offset: undefined,
 };
 
 HoverTooltip.propTypes = {
@@ -42,6 +44,7 @@ HoverTooltip.propTypes = {
   innerClassName: PropTypes.string,
   isMobile: PropTypes.bool,
   labelText: PropTypes.string,
+  offset: PropTypes.arrayOf(PropTypes.number),
   placement: PropTypes.string,
   target: PropTypes.string,
 };

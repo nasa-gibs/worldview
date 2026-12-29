@@ -11,6 +11,7 @@ import { onToggle as onToggleAction } from '../modules/modal/actions';
 import ErrorBoundary from './error-boundary';
 import DetectOuterClick from '../components/util/detect-outer-click';
 import usePrevious from '../util/customHooks';
+import HoverTooltip from '../components/util/hover-tooltip';
 
 const InteractionWrap = ({
   condition,
@@ -56,6 +57,7 @@ function ModalContainer(props) {
   const [offsetTop, setOffsetTop] = useState(propsOffsetTop);
   const [offsetRight] = useState(propsOffsetRight);
   const [isDragging, setIsDragging] = useState(false);
+  const [isSubtitleTruncated, setIsSubtitleTruncated] = useState(false);
   const measuredElementRef = useRef();
   const widthRef = useRef(width);
   const heightRef = useRef(height);
@@ -144,6 +146,34 @@ function ModalContainer(props) {
   useEffect(() => {
     heightRef.current = height;
   }, [height]);
+
+  const subtitleElRef = useRef(null);
+  const subtitleObserverRef = useRef(null);
+  const checkSubtitleTruncation = useCallback(() => {
+    const el = subtitleElRef.current;
+    setIsSubtitleTruncated(!!el && el.scrollWidth > el.clientWidth);
+  }, []);
+  const subtitleRefCallback = useCallback((el) => {
+    if (subtitleObserverRef.current) {
+      subtitleObserverRef.current.disconnect();
+      subtitleObserverRef.current = null;
+    }
+    subtitleElRef.current = el;
+    if (!el) {
+      setIsSubtitleTruncated(false);
+      return;
+    }
+    checkSubtitleTruncation();
+    subtitleObserverRef.current = new ResizeObserver(checkSubtitleTruncation);
+    subtitleObserverRef.current.observe(el);
+  }, [checkSubtitleTruncation]);
+
+  // If you switch to a different layer while this modal is already open, the subtitle
+  // text changes but the <span> itself never unmounts, so ResizeObserver stays quiet
+  // (its box didn't resize) and we'd keep showing the old truncation state. Re-check here.
+  useEffect(() => {
+    checkSubtitleTruncation();
+  }, [customProps.subHeaderText, checkSubtitleTruncation]);
 
   const onParamChange = (e, { size }) => {
     if (e) {
@@ -290,6 +320,7 @@ function ModalContainer(props) {
     desktopOnly,
     headerComponent,
     headerText,
+    subHeaderText,
     isDraggable,
     isResizable,
     mobileOnly,
@@ -367,6 +398,22 @@ function ModalContainer(props) {
                   {(headerComponent || headerText) && (
                     <ModalHeader toggle={toggleFunction} close={closeBtn}>
                       {headerComponent ? <headerComponent /> : headerText || ''}
+                      {subHeaderText && (
+                        <>
+                          <span id={`${lowerCaseId}-subtitle`} ref={subtitleRefCallback} className="modal-header-subtitle">
+                            {subHeaderText}
+                          </span>
+                          {isSubtitleTruncated && (
+                            <HoverTooltip
+                              target={`#${lowerCaseId}-subtitle`}
+                              labelText={subHeaderText}
+                              isMobile={isMobile}
+                              placement="right"
+                              offset={[0, 50]}
+                            />
+                          )}
+                        </>
+                      )}
                     </ModalHeader>
                   )}
                   <ModalBody>
