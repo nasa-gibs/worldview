@@ -403,17 +403,17 @@ describe('DesktopAnimationWidget FPS slider', () => {
     expect(defaultProps.setSpeed).toHaveBeenCalledWith(7.5);
   });
 
-  test('onChange calls onSlide with the current speed prop (not the new value)', () => {
+  test('onChange calls onSlide with parsed float value', () => {
     renderWidget({ speed: 5 });
     fireEvent.change(screen.getByRole('slider'), { target: { value: '7.5' } });
-    expect(defaultProps.onSlide).toHaveBeenCalledWith(5);
+    expect(defaultProps.onSlide).toHaveBeenCalledWith(7.5);
   });
 
   test('onChange with integer string value parses correctly', () => {
     renderWidget({ speed: 2 });
     fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } });
     expect(defaultProps.setSpeed).toHaveBeenCalledWith(4);
-    expect(defaultProps.onSlide).toHaveBeenCalledWith(2);
+    expect(defaultProps.onSlide).toHaveBeenCalledWith(4);
   });
 });
 

@@ -68,7 +68,7 @@ function MobileAnimationWidget (props) {
 
   const onFrameSliderChange = (num) => {
     setSpeed(num);
-    onSlide(speed);
+    onSlide(num);
   };
 
   const onMobileDateChangeStart = (date) => {

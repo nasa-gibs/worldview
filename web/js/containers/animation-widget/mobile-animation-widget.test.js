@@ -264,10 +264,10 @@ describe('MobileAnimationWidget FPS slider', () => {
     expect(defaultProps.setSpeed).toHaveBeenCalledWith(7.5);
   });
 
-  test('slider onChange calls onSlide with the current speed prop', () => {
+  test('slider onChange calls onSlide with parsed float', () => {
     renderWidget({ speed: 5 });
     fireEvent.change(screen.getByRole('slider'), { target: { value: '7.5' } });
-    expect(defaultProps.onSlide).toHaveBeenCalledWith(5);
+    expect(defaultProps.onSlide).toHaveBeenCalledWith(7.5);
   });
 });
 

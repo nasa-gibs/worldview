@@ -47,7 +47,7 @@ function DesktopAnimationWidget(props) {
 
   const onFrameSliderChange = (num) => {
     setSpeed(num);
-    onSlide(speed);
+    onSlide(num);
   };
 
   const hideWidget = isDistractionFreeModeActive ? 'd-none' : '';
