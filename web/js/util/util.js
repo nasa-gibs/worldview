@@ -325,7 +325,7 @@ export default (function(selfObj) {
       case 'month':
         year = newDate.getUTCFullYear();
         month = newDate.getUTCMonth();
-        maxDay = new Date(year, month + amount + 1, 0).getUTCDate();
+        maxDay = new Date(Date.UTC(year, month + amount + 1, 0)).getUTCDate();
         if (maxDay <= date.getUTCDate()) {
           newDate.setUTCDate(maxDay);
         }
