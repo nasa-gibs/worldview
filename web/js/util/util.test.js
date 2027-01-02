@@ -95,6 +95,14 @@ describe('util', () => {
     it('adds hours', () => expect(util.dateAdd(base, 'hour', 3).getUTCHours()).toBe(15));
     it('adds days', () => expect(util.dateAdd(base, 'day', 5).getUTCDate()).toBe(20));
     it('adds months', () => expect(util.dateAdd(base, 'month', 2).getUTCMonth()).toBe(2));
+    it.each([
+      ['2020-01-31', 1, '2020-02-29'],
+      ['2021-01-31', 1, '2021-02-28'],
+      ['2021-03-31', -1, '2021-02-28'],
+    ])('clamps %s plus %i month(s) to the last UTC day', (start, months, expected) => {
+      const date = new Date(`${start}T12:34:56Z`);
+      expect(util.dateAdd(date, 'month', months)).toEqual(new Date(`${expected}T12:34:56Z`));
+    });
     it('adds years', () => expect(util.dateAdd(base, 'year', 1).getUTCFullYear()).toBe(2021));
     it('throws on invalid interval', () => expect(() => util.dateAdd(base, 'week', 1)).toThrow());
   });
